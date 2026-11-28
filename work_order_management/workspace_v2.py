@@ -64,185 +64,176 @@ EXTRA_SHORTCUTS = [
 
 BLOCK_HTML = """
 <div class="wom">
-  <div class="wom-hero">
-    <div class="wom-hero-l">
-      <div class="wom-eyebrow">Work Order Management</div>
+  <header class="wom-top">
+    <div>
       <div class="wom-hello">Welcome</div>
       <div class="wom-date"></div>
     </div>
     <div class="wom-actions">
-      <button class="wom-btn primary" data-new="Work Order Slip">+ New Work Order Slip</button>
-      <button class="wom-btn" data-new="HSE Register">+ HSE Register</button>
-      <button class="wom-btn" data-new="Work Permit">+ Work Permit</button>
+      <button class="wom-btn" data-new="Work Permit">Work Permit</button>
+      <button class="wom-btn" data-new="HSE Register">HSE Register</button>
+      <button class="wom-btn primary" data-new="Work Order Slip">+ New Work Order</button>
     </div>
-  </div>
+  </header>
 
-  <div class="wom-kpis">
-    <button class="wom-kpi k-pending" data-go="pending">
-      <span class="t">Pending work</span><span class="v" data-k="pending">–</span>
-      <span class="n">Not done yet (departments)</span></button>
-    <button class="wom-kpi k-urgent" data-go="urgent">
-      <span class="t">Urgent / Emergency</span><span class="v" data-k="urgent">–</span>
-      <span class="n">Pending, high priority</span></button>
-    <button class="wom-kpi k-wait" data-go="awaiting">
-      <span class="t">Awaiting approval</span><span class="v" data-k="awaiting">–</span>
-      <span class="n" data-k="awaiting_note">Done, with the approver</span></button>
-    <div class="wom-kpi k-repair">
-      <span class="t">Avg repair time</span><span class="v" data-k="avg_repair">–</span>
-      <span class="n" data-k="avg_note">Last 30 days</span></div>
-    <div class="wom-kpi k-approval">
-      <span class="t">Avg approval wait</span><span class="v" data-k="avg_wait">–</span>
-      <span class="n">Last 30 days</span></div>
-  </div>
+  <section class="wom-strip">
+    <button class="wom-m" data-go="pending"><span class="l"><i class="dot b"></i>Pending work</span><span class="v" data-k="pending">–</span><span class="n">With departments</span></button>
+    <button class="wom-m" data-go="urgent"><span class="l"><i class="dot r"></i>Urgent / Emergency</span><span class="v" data-k="urgent">–</span><span class="n">Pending, high priority</span></button>
+    <button class="wom-m" data-go="awaiting"><span class="l"><i class="dot o"></i>Awaiting approval</span><span class="v" data-k="awaiting">–</span><span class="n" data-k="awaiting_note">Work done, with approver</span></button>
+    <div class="wom-m"><span class="l"><i class="dot c"></i>Avg repair time</span><span class="v" data-k="avg_repair">–</span><span class="n" data-k="avg_note">Last 30 days</span></div>
+    <div class="wom-m"><span class="l"><i class="dot p"></i>Avg approval wait</span><span class="v" data-k="avg_wait">–</span><span class="n">Last 30 days</span></div>
+  </section>
 
-  <div class="wom-grid">
-    <section class="wom-card wom-snap">
-      <div class="wom-card-h">
-        <div><div class="wom-title wom-snap-title">My department</div><div class="wom-sub wom-snap-sub">Loading…</div></div>
-        <select class="wom-select" title="Department"></select>
+  <section class="wom-card wom-board">
+    <aside class="wom-depts">
+      <div class="wom-cap">Departments</div>
+      <div class="wom-dlist"><div class="wom-empty">Loading…</div></div>
+    </aside>
+    <div class="wom-detail"><div class="wom-empty">Loading…</div></div>
+  </section>
+
+  <section class="wom-card wom-waitcard">
+    <div class="wom-head">
+      <div>
+        <div class="wom-title">Waiting for approval</div>
+        <div class="wom-sub wom-wait-sub">Work is done. This time is not counted against the department.</div>
       </div>
-      <div class="wom-snap-body"><div class="wom-empty">Loading…</div></div>
-    </section>
-    <section class="wom-card">
-      <div class="wom-card-h">
-        <div><div class="wom-title">By department</div><div class="wom-sub wom-total">Loading…</div></div>
+      <div class="wom-head-r">
+        <div class="wom-seg"></div>
+        <button class="wom-link" data-awaiting>Open in list →</button>
       </div>
-      <div class="wom-legend"><span><i class="lg-u"></i>Urgent</span><span><i class="lg-p"></i>Pending</span><span><i class="lg-w"></i>Awaiting approval</span></div>
-      <div class="wom-bars"><div class="wom-empty">Loading…</div></div>
-    </section>
-    <section class="wom-card wom-wide">
-      <div class="wom-card-h">
-        <div><div class="wom-title">Work done · waiting for approval</div>
-          <div class="wom-sub wom-wait-sub">Loading…</div></div>
-        <button class="wom-link" data-awaiting>View all</button>
-      </div>
-      <div class="wom-list wom-wait"><div class="wom-empty">Loading…</div></div>
-    </section>
-  </div>
+    </div>
+    <div class="wom-wait"><div class="wom-empty">Loading…</div></div>
+  </section>
 </div>
 """
 
 BLOCK_CSS = """
-.wom { color: var(--text-color); font-size: 13px; }
+.wom { --line: var(--border-color); --soft: color-mix(in srgb, var(--text-color) 5%, transparent);
+  --b: var(--blue-500, #3b82f6); --r: var(--red-500, #ef4444); --o: var(--orange-500, #f97316);
+  --g: var(--gray-400, #9ca3af); --c: var(--cyan-500, #06b6d4); --p: var(--purple-500, #a855f7);
+  color: var(--text-color); font-size: 13px; line-height: 1.45; }
 .wom * { box-sizing: border-box; }
-.wom button { font: inherit; }
-.wom-hero { display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between;
-  padding:18px 20px; border-radius:14px; border:1px solid var(--border-color);
-  background: linear-gradient(120deg, color-mix(in srgb, var(--blue-500, #3b82f6) 14%, var(--card-bg, #fff)), var(--card-bg, #fff) 65%); }
-.wom-eyebrow { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); }
-.wom-hello { font-size:20px; font-weight:700; margin-top:2px; }
-.wom-date { font-size:13px; color:var(--text-muted); margin-top:2px; }
-.wom-actions { display:flex; flex-wrap:wrap; gap:8px; }
-.wom-btn { font-size:13px; font-weight:600; padding:8px 14px; border-radius:8px; cursor:pointer;
-  border:1px solid var(--border-color); background:var(--card-bg, #fff); color:var(--text-color); }
-.wom-btn:hover { border-color: var(--blue-500, #3b82f6); }
-.wom-btn.primary { background:var(--blue-500, #3b82f6); border-color:var(--blue-500, #3b82f6); color:#fff; }
+.wom button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
 
-.wom-kpis { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:12px; margin-top:14px; }
-@media (max-width: 1100px) { .wom-kpis { grid-template-columns: repeat(3, minmax(0,1fr)); } }
-@media (max-width: 640px) { .wom-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
-.wom-kpi { display:flex; flex-direction:column; gap:2px; text-align:left; padding:12px 14px; border-radius:12px;
-  border:1px solid var(--border-color); border-top:4px solid var(--gray-400, #9ca3af); background:var(--card-bg, #fff); color:var(--text-color); }
-button.wom-kpi { cursor:pointer; }
-button.wom-kpi:hover { box-shadow: 0 0 0 1px var(--border-color); filter: brightness(1.03); }
-.wom-kpi .t { font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); }
-.wom-kpi .v { font-size:24px; font-weight:700; font-variant-numeric: tabular-nums; line-height:1.2; }
-.wom-kpi .n { font-size:12px; color:var(--text-muted); }
-.k-pending { border-top-color: var(--blue-500, #3b82f6); }
-.k-urgent { border-top-color: var(--red-500, #ef4444); }
-.k-urgent .v { color: var(--red-500, #ef4444); }
-.k-wait { border-top-color: var(--orange-500, #f97316); }
-.k-wait .v { color: var(--orange-500, #f97316); }
-.k-repair { border-top-color: var(--cyan-500, #06b6d4); }
-.k-approval { border-top-color: var(--purple-500, #a855f7); }
+/* Header */
+.wom-top { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; margin: 4px 0 16px; }
+.wom-hello { font-size:20px; font-weight:600; letter-spacing:-.01em; }
+.wom-date { color:var(--text-muted); margin-top:2px; }
+.wom-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.wom .wom-btn { padding:7px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card-bg, #fff); font-weight:500; }
+.wom .wom-btn:hover { background: var(--soft); }
+.wom .wom-btn.primary { background:var(--b); border-color:var(--b); color:#fff; }
+.wom .wom-btn.primary:hover { filter:brightness(1.07); }
 
-.wom-grid { display:grid; grid-template-columns: 1.25fr 1fr; gap:14px; margin-top:14px; }
-@media (max-width: 900px) { .wom-grid { grid-template-columns: 1fr; } }
-.wom-card { border:1px solid var(--border-color); border-radius:14px; background:var(--card-bg, #fff); padding:14px 16px; min-width:0; }
-.wom-wide { grid-column: 1 / -1; }
-.wom-card-h { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }
-.wom-title { font-weight:700; font-size:14px; }
-.wom-sub { font-size:12.5px; color:var(--text-muted); margin-top:2px; }
-.wom-link { font-size:12.5px; font-weight:600; color:var(--blue-500, #3b82f6); background:none; border:0; cursor:pointer; padding:2px 0; white-space:nowrap; }
+/* KPI strip: one card, divided cells */
+.wom-strip { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); border:1px solid var(--line); border-radius:12px; background:var(--card-bg, #fff); overflow:hidden; }
+.wom .wom-m { display:flex; flex-direction:column; gap:4px; padding:14px 18px; border-left:1px solid var(--line); }
+.wom .wom-m:first-child { border-left:0; }
+.wom button.wom-m:hover { background: var(--soft); }
+.wom-m .l { font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:6px; }
+.wom-m .v { font-size:26px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.1; }
+.wom-m .n { font-size:12px; color:var(--text-muted); }
+.dot { display:inline-block; width:8px; height:8px; border-radius:50%; flex:none; }
+.dot.b { background:var(--b); } .dot.r { background:var(--r); } .dot.o { background:var(--o); }
+.dot.c { background:var(--c); } .dot.p { background:var(--p); } .dot.g { background:var(--g); }
+@media (max-width: 1000px) { .wom-strip { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .wom .wom-m { border-left:0; border-top:1px solid var(--line); } }
 
-.wom-list { display:flex; flex-direction:column; gap:6px; }
-.wom-row { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px; cursor:pointer;
-  border:1px solid var(--border-color); border-left:4px solid var(--blue-500, #3b82f6); background:var(--card-bg, #fff); }
-.wom-row:hover { border-color: var(--blue-500, #3b82f6); }
-.wom-row.Urgent { border-left-color:var(--orange-500, #f97316); }
-.wom-row.Emergency { border-left-color:var(--red-500, #ef4444); }
-.wom-row.wait { border-left-color:var(--gray-400, #9ca3af); }
-.wom-row .id { font-weight:700; white-space:nowrap; }
-.wom-row .m { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.wom-row .d { color:var(--text-muted); }
-.wom-pill, .wom-age { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap; border:1px solid transparent; }
-.wom-pill { color:var(--blue-500, #3b82f6); border-color: color-mix(in srgb, var(--blue-500, #3b82f6) 40%, transparent); }
-.wom-pill.Urgent { color:var(--orange-500, #f97316); border-color: color-mix(in srgb, var(--orange-500, #f97316) 40%, transparent); }
-.wom-pill.Emergency { color:var(--red-500, #ef4444); border-color: color-mix(in srgb, var(--red-500, #ef4444) 40%, transparent); }
-.wom-pill.st { color:var(--text-muted); border-color: var(--border-color); }
-.wom-age { color:var(--text-muted); border-color: var(--border-color); }
-.wom-age.a2 { color:var(--orange-500, #f97316); border-color: color-mix(in srgb, var(--orange-500, #f97316) 45%, transparent); }
-.wom-age.a3 { color:var(--red-500, #ef4444); border-color: color-mix(in srgb, var(--red-500, #ef4444) 45%, transparent); }
-.wom-buckets { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px; }
-.wom-bucket { cursor:pointer; background:transparent; }
-.wom-bucket:hover { border-color: var(--text-muted); }
-.wom-bucket.on { color:#fff; background: var(--text-muted); border-color: var(--text-muted); }
-.wom-bucket.a2.on { background: var(--orange-500, #f97316); border-color: var(--orange-500, #f97316); }
-.wom-bucket.a3.on { background: var(--red-500, #ef4444); border-color: var(--red-500, #ef4444); }
+/* Cards */
+.wom-card { margin-top:16px; border:1px solid var(--line); border-radius:12px; background:var(--card-bg, #fff); }
+.wom-title { font-size:15px; font-weight:600; }
+.wom-sub { color:var(--text-muted); margin-top:2px; }
+.wom-cap { font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); }
+.wom .wom-link { color:var(--b); font-weight:500; white-space:nowrap; }
+.wom .wom-link:hover { text-decoration:underline; }
+.wom-empty { padding:28px 8px; text-align:center; color:var(--text-muted); }
+.wom-ok { color: var(--green-600, #16a34a); }
 
-.wom-legend { display:flex; gap:14px; font-size:12px; color:var(--text-muted); margin:-4px 0 10px; }
-.wom-legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
-.lg-u, .seg-u { background: var(--red-500, #ef4444); }
-.lg-p, .seg-p { background: var(--blue-500, #3b82f6); }
-.lg-w, .seg-w { background: var(--orange-400, #fb923c); opacity:.75; }
-.wom-bars { display:flex; flex-direction:column; gap:10px; }
-.wom-bar { cursor:pointer; }
-.wom-bar-top { display:flex; justify-content:space-between; gap:8px; margin-bottom:4px; }
-.wom-bar-top .nm { font-weight:600; }
-.wom-bar-top .nums { color:var(--text-muted); font-size:12px; white-space:nowrap; }
-.wom-bar-top .nums b { color:var(--text-color); font-variant-numeric: tabular-nums; }
-.wom-track { display:flex; height:8px; border-radius:999px; overflow:hidden; background: color-mix(in srgb, var(--text-muted) 18%, transparent); }
-.wom-track span { height:100%; }
-.wom-empty { padding:18px 6px; text-align:center; color:var(--text-muted); }
-.wom-select { font:inherit; font-size:12.5px; padding:5px 8px; border-radius:8px; border:1px solid var(--border-color);
-  background:var(--card-bg, #fff); color:var(--text-color); max-width:200px; }
-.wom-snap-stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; }
-.wom-stat { text-align:left; padding:10px 12px; border-radius:10px; border:1px solid var(--border-color); background:transparent; color:var(--text-color); cursor:pointer; }
-.wom-stat:hover { border-color: var(--text-muted); }
-.wom-stat .v { display:block; font-size:22px; font-weight:700; line-height:1.15; font-variant-numeric: tabular-nums; }
-.wom-stat .t { font-size:12px; color:var(--text-muted); }
-.wom-stat.s-u .v { color: var(--red-500, #ef4444); }
-.wom-stat.s-w .v { color: var(--orange-500, #f97316); }
-.wom-h { font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); margin:14px 0 6px; }
-.wom-stack { display:flex; height:12px; border-radius:999px; overflow:hidden; background: color-mix(in srgb, var(--text-muted) 18%, transparent); }
+/* Board: department list (left) + detail (right) */
+.wom-board { display:grid; grid-template-columns: 270px minmax(0,1fr); }
+@media (max-width: 900px) { .wom-board { grid-template-columns: 1fr; } .wom-depts { border-right:0 !important; border-bottom:1px solid var(--line); } }
+.wom-depts { padding:16px 10px 12px; border-right:1px solid var(--line); }
+.wom-depts .wom-cap { padding:0 8px 8px; }
+.wom-dlist { display:flex; flex-direction:column; gap:2px; max-height:440px; overflow:auto; }
+.wom .wom-d { display:block; width:100%; padding:8px 10px; border-radius:8px; }
+.wom .wom-d:hover { background:var(--soft); }
+.wom .wom-d.on { background: color-mix(in srgb, var(--b) 12%, transparent); }
+.wom-d .r1 { display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+.wom-d .nm { font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wom-d.on .nm { color:var(--b); font-weight:600; }
+.wom-d .ct { font-variant-numeric:tabular-nums; font-weight:600; }
+.wom-d .ct small { font-weight:400; color:var(--text-muted); }
+.wom-d .trk { display:flex; height:4px; margin-top:6px; border-radius:4px; overflow:hidden; background:var(--soft); }
+.wom-d .trk span { height:100%; }
+.wom-d .sep { height:1px; background:var(--line); margin:6px 8px; }
+.wom-dsep { height:1px; background:var(--line); margin:6px 8px; }
+
+.wom-detail { padding:18px 22px 10px; min-width:0; }
+.wom-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap; }
+.wom-head-r { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.wom-chips { display:flex; gap:18px; flex-wrap:wrap; margin-top:8px; }
+.wom .wom-chip { display:flex; align-items:baseline; gap:6px; }
+.wom-chip b { font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
+.wom-chip span { color:var(--text-muted); }
+.wom .wom-chip:hover span { color:var(--text-color); }
+.wom-chip.r b { color:var(--r); } .wom-chip.o b { color:var(--o); }
+.wom-chip.zero b { color:var(--text-muted); }
+
+.wom-block { margin-top:20px; }
+.wom-block .wom-cap { margin-bottom:8px; }
+.wom-stack { display:flex; height:8px; border-radius:8px; overflow:hidden; background:var(--soft); gap:2px; }
 .wom-stack span { height:100%; cursor:pointer; }
-.wom-keys { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; }
-.wom-key { font-size:12px; color:var(--text-muted); background:none; border:0; padding:0; cursor:pointer; }
-.wom-key:hover { color: var(--text-color); }
-.wom-key i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
-.wom-key b { color: var(--text-color); font-variant-numeric: tabular-nums; }
-.c-ns { background: var(--gray-400, #9ca3af); }
-.c-ip { background: var(--blue-500, #3b82f6); }
-.c-rw { background: var(--red-500, #ef4444); }
-.c-pa { background: var(--orange-400, #fb923c); }
-.wom-aging { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:8px; }
-.wom-ag { padding:8px 10px; border-radius:10px; border:1px solid var(--border-color); background:transparent; color:var(--text-color); cursor:pointer; text-align:left; }
-.wom-ag:hover { border-color: var(--text-muted); }
-.wom-ag b { display:block; font-size:18px; font-variant-numeric: tabular-nums; }
-.wom-ag span { font-size:11.5px; color:var(--text-muted); }
-.wom-ag.g3 b { color: var(--orange-500, #f97316); }
-.wom-ag.g4 b { color: var(--red-500, #ef4444); }
-.wom-ag.g4 { border-color: color-mix(in srgb, var(--red-500, #ef4444) 40%, var(--border-color)); }
+.wom-keys { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:10px; }
+.wom .wom-key { display:flex; align-items:center; gap:6px; color:var(--text-muted); }
+.wom .wom-key:hover { color:var(--text-color); }
+.wom-key b { color:var(--text-color); font-weight:600; font-variant-numeric:tabular-nums; }
+.wom-key.zero b { color:var(--text-muted); font-weight:400; }
+.bg-ns { background:var(--g); } .bg-ip { background:var(--b); } .bg-rw { background:var(--r); } .bg-pa { background:var(--o); }
 
-.wom-ok { color:var(--green-500, #22c55e); font-weight:600; }
+.wom-ages { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.wom .wom-age { padding:10px 14px; border-left:1px solid var(--line); }
+.wom .wom-age:first-child { border-left:0; }
+.wom .wom-age:hover { background:var(--soft); }
+.wom-age b { display:block; font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
+.wom-age span { font-size:12px; color:var(--text-muted); }
+.wom-age.warn b { color:var(--o); } .wom-age.bad b { color:var(--r); }
+.wom-age.zero b { color:var(--text-muted); font-weight:400; }
+
+/* Tables */
+.wom-tbl { width:100%; border-collapse:collapse; font-size:13px; color:var(--text-color); margin:0; background:transparent; }
+.wom-tbl th { font-size:11px; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--text-muted);
+  text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.wom-tbl td { color:var(--text-color); background:transparent; padding:10px; border-bottom:1px solid var(--line); vertical-align:middle; }
+.wom-tbl tr:last-child td { border-bottom:0; }
+.wom-tbl tbody tr { cursor:pointer; }
+.wom-tbl tbody tr:hover td { background:var(--soft); }
+.wom-tbl .id { font-weight:600; white-space:nowrap; }
+.wom-tbl .mc { max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.wom-tbl .mu { color:var(--text-muted); white-space:nowrap; }
+.wom-tbl .num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.wom-pr { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; }
+.wom-pr.Emergency { color:var(--r); font-weight:600; } .wom-pr.Urgent { color:var(--o); font-weight:600; }
+.wom-tbl td.t-warn { color:var(--o); font-weight:600; } .wom-tbl td.t-bad { color:var(--r); font-weight:600; }
+
+.wom-waitcard { padding:18px 22px 10px; }
+.wom-seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+.wom .wom-seg button { padding:5px 12px; font-size:12.5px; color:var(--text-muted); border-left:1px solid var(--line); white-space:nowrap; }
+.wom .wom-seg button:first-child { border-left:0; }
+.wom .wom-seg button:hover { color:var(--text-color); }
+.wom .wom-seg button.on { background: color-mix(in srgb, var(--b) 12%, transparent); color:var(--b); font-weight:600; }
+.wom-wait { margin-top:12px; }
+.wom-more { text-align:center; color:var(--text-muted); padding:10px; }
 """
 
 BLOCK_JS = """
 const el = root_element;
 const $ = (s) => el.querySelector(s);
+const $$ = (s, box) => (box || el).querySelectorAll(s);
 const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 const SLIP = "Work Order Slip";
 const NOT_PENDING = ["Completed", "Pending Approval"];
+const API = "work_order_management.dept_alerts.";
 const short = (d) => (d || "").replace(/ - [^-]+$/, "");
 const dur = (h) => {
   if (h == null || isNaN(h)) return "–";
@@ -250,194 +241,209 @@ const dur = (h) => {
   return d ? d + "d " + hh + "h" : hh ? hh + "h " + mm + "m" : mm + " min";
 };
 const go_list = (opts) => { frappe.route_options = Object.assign({ docstatus: 1 }, opts); frappe.set_route("List", SLIP); };
+const open_slip = (name) => frappe.set_route("Form", SLIP, name);
+const empty = (msg, ok) => `<div class="wom-empty${ok ? " wom-ok" : ""}">${ok ? "&#10003; " : ""}${esc(msg)}</div>`;
+const prio = (p) => `<span class="wom-pr ${esc(p || "Normal")}"><i class="dot ${p === "Emergency" ? "r" : p === "Urgent" ? "o" : "g"}"></i>${esc(__(p || "Normal"))}</span>`;
 
-// Hero
+// ---------- Header
 const hr = new Date().getHours();
-const greet = hr < 12 ? __("Good morning") : hr < 17 ? __("Good afternoon") : __("Good evening");
-$(".wom-hello").textContent = greet + ", " + (frappe.session.user_fullname || "");
-$(".wom-date").textContent = moment().format("dddd, DD MMM YYYY");
-el.querySelectorAll("[data-new]").forEach((b) => b.addEventListener("click", () => frappe.new_doc(b.dataset.new)));
+$(".wom-hello").textContent = (hr < 12 ? __("Good morning") : hr < 17 ? __("Good afternoon") : __("Good evening")) + ", " + (frappe.session.user_fullname || "");
+$(".wom-date").textContent = moment().format("dddd, DD MMMM YYYY");
+$$("[data-new]").forEach((b) => b.addEventListener("click", () => frappe.new_doc(b.dataset.new)));
 
-// KPI tiles
-el.querySelector('[data-go="pending"]').addEventListener("click", () => go_list({ work_status: ["not in", NOT_PENDING] }));
-el.querySelector('[data-go="urgent"]').addEventListener("click", () => go_list({ work_status: ["not in", NOT_PENDING], priority: ["in", ["Urgent", "Emergency"]] }));
-el.querySelector('[data-go="awaiting"]').addEventListener("click", () => go_list({ work_status: "Pending Approval" }));
+// ---------- KPI strip (whole factory)
 const setk = (k, v) => { const n = el.querySelector('[data-k="' + k + '"]'); if (n) n.textContent = v; };
-frappe.xcall("work_order_management.dept_alerts.get_kpis").then((k) => {
+$('[data-go="pending"]').addEventListener("click", () => go_list({ work_status: ["not in", NOT_PENDING] }));
+$('[data-go="urgent"]').addEventListener("click", () => go_list({ work_status: ["not in", NOT_PENDING], priority: ["in", ["Urgent", "Emergency"]] }));
+$('[data-go="awaiting"]').addEventListener("click", () => go_list({ work_status: "Pending Approval" }));
+frappe.xcall(API + "get_kpis").then((k) => {
   setk("pending", k.pending); setk("urgent", k.urgent); setk("awaiting", k.awaiting);
   setk("avg_repair", k.approved ? dur(k.avg_repair) : "–");
   setk("avg_wait", k.approved ? dur(k.avg_wait) : "–");
-  setk("avg_note", k.approved ? __("Last 30 days · {0} approved", [k.approved]) : __("No approved work in 30 days"));
+  setk("avg_note", k.approved ? __("Last 30 days · {0} approved", [k.approved]) : __("No approved work yet"));
   if (k.oldest_wait != null) setk("awaiting_note", __("Oldest waiting {0}", [dur(k.oldest_wait)]));
 }).catch(() => {});
 
-// Department snapshot: status breakdown, aging, needs attention. Selector lets managers switch department.
-const row_html = (p, extra) => `
-  <div class="wom-row ${esc(p.priority)}" data-name="${esc(p.name)}">
-    <span class="id">${esc(p.name)}</span>
-    <span class="m">${esc(p.machine_name || "")}${extra || ""}</span>
-    <span class="wom-pill st">${esc(__(p.work_status || "Not Started"))}</span>
-    <span class="wom-pill ${esc(p.priority)}">${esc(__(p.priority || "Normal"))}</span>
-    <span class="wom-age">${esc(dur(p.age_hours))}</span>
-  </div>`;
-const bind_rows = (box) => box.querySelectorAll(".wom-row").forEach((r) => r.addEventListener("click", () => frappe.set_route("Form", SLIP, r.dataset.name)));
+// ---------- Department board: list on the left, details of the selected one on the right
 const STATUS = [
-  { key: "Not Started", cls: "c-ns" },
-  { key: "In Progress", cls: "c-ip" },
-  { key: "Rework Required", cls: "c-rw" },
-  { key: "Pending Approval", cls: "c-pa", label: "Awaiting Approval" },
+  { key: "Not Started", cls: "bg-ns" },
+  { key: "In Progress", cls: "bg-ip" },
+  { key: "Rework Required", cls: "bg-rw" },
+  { key: "Pending Approval", cls: "bg-pa", label: "Awaiting Approval" },
 ];
 const AGES = [
-  { key: "lt1", label: "< 1 day", from: 0, to: 1, cls: "g1" },
-  { key: "d1_3", label: "1–3 days", from: 1, to: 3, cls: "g2" },
-  { key: "d3_7", label: "3–7 days", from: 3, to: 7, cls: "g3" },
-  { key: "gt7", label: "7+ days", from: 7, to: null, cls: "g4" },
+  { key: "lt1", label: "Under 1 day", from: 0, to: 1 },
+  { key: "d1_3", label: "1 – 3 days", from: 1, to: 3 },
+  { key: "d3_7", label: "3 – 7 days", from: 3, to: 7, cls: "warn" },
+  { key: "gt7", label: "Over 7 days", from: 7, to: null, cls: "bad" },
 ];
-let snap = null;
-const dept_filter = () => (snap && snap.departments.length ? { assigned_department: ["in", snap.departments] } : {});
+let overview = null, snap = null, snap_mine = null, selected = null, req = 0;
+const scope_filter = () => (snap && snap.departments.length ? { assigned_department: ["in", snap.departments] } : {});
 
-function render_snapshot() {
-  const s = snap;
-  const body = $(".wom-snap-body");
-  $(".wom-snap-title").textContent = s.scope === "mine" ? __("My department") : __("Department view");
-  $(".wom-snap-sub").innerHTML = esc(s.label) + " · " +
-    (s.pending ? __("{0} pending", [s.pending]) : '<span class="wom-ok">' + __("All clear") + "</span>") +
-    (s.awaiting ? " · " + __("{0} awaiting approval", [s.awaiting]) : "");
+function render_depts() {
+  const box = $(".wom-dlist");
+  if (!overview) return;
+  const list = overview.departments || [];
+  const max = Math.max(1, ...list.map((d) => d.total + d.awaiting));
+  const item = (key, name, total, urgent, awaiting, bar) => `
+    <button class="wom-d${selected === key ? " on" : ""}" data-key="${esc(key)}">
+      <div class="r1"><span class="nm">${esc(name)}</span><span class="ct">${total} <small>${__("pending")}</small></span></div>
+      ${bar ? `<div class="trk" title="${esc(__("{0} urgent · {1} pending · {2} awaiting approval", [urgent, total - urgent, awaiting]))}">
+        <span style="width:${(urgent / max) * 100}%;background:var(--r)"></span>
+        <span style="width:${((total - urgent) / max) * 100}%;background:var(--b)"></span>
+        <span style="width:${(awaiting / max) * 100}%;background:var(--o)"></span></div>` : ""}
+    </button>`;
+  let html = "";
+  if (snap_mine && snap_mine.own.length) html += item("", __("My department"), snap_mine.pending, snap_mine.urgent, snap_mine.awaiting, false);
+  html += item("__all__", __("All departments"), overview.total || 0, 0, overview.awaiting || 0, false);
+  html += '<div class="wom-dsep"></div>';
+  html += list.length ? list.map((d) => item(d.department, d.label, d.total, d.urgent, d.awaiting, true)).join("")
+                      : empty(__("No open work orders."), true);
+  box.innerHTML = html;
+  $$(".wom-d", box).forEach((b) => b.addEventListener("click", () => select(b.dataset.key)));
+}
 
-  const total = Object.values(s.status).reduce((a, b) => a + b, 0);
-  const w = (n) => (total ? (n / total) * 100 : 0) + "%";
+function render_detail() {
+  const s = snap, box = $(".wom-detail");
+  const total = STATUS.reduce((a, x) => a + (s.status[x.key] || 0), 0);
+  const multi = s.departments.length !== 1;
+  const chip = (f, n, label, cls) => `<button class="wom-chip ${n ? cls || "" : "zero"}" data-f="${f}"><b>${n}</b><span>${label}</span></button>`;
 
-  body.innerHTML = `
-    <div class="wom-snap-stats">
-      <button class="wom-stat" data-f="pending"><span class="v">${s.pending}</span><span class="t">${__("Pending work")}</span></button>
-      <button class="wom-stat s-u" data-f="urgent"><span class="v">${s.urgent}</span><span class="t">${__("Urgent / Emergency")}</span></button>
-      <button class="wom-stat s-w" data-f="awaiting"><span class="v">${s.awaiting}</span><span class="t">${s.oldest_wait != null ? __("Awaiting · oldest {0}", [dur(s.oldest_wait)]) : __("Awaiting approval")}</span></button>
+  box.innerHTML = `
+    <div class="wom-head">
+      <div>
+        <div class="wom-title">${esc(s.scope === "mine" ? __("My department") + " · " + s.label : s.label)}</div>
+        <div class="wom-chips">
+          ${chip("pending", s.pending, __("pending"), "")}
+          ${chip("urgent", s.urgent, __("urgent"), "r")}
+          ${chip("awaiting", s.awaiting, s.oldest_wait != null ? __("awaiting approval · oldest {0}", [dur(s.oldest_wait)]) : __("awaiting approval"), "o")}
+        </div>
+      </div>
+      <button class="wom-link" data-f="pending">${__("Open in list →")}</button>
     </div>
 
-    <div class="wom-h">${__("Status")}</div>
-    <div class="wom-stack">${STATUS.map((x) => `<span class="${x.cls}" data-st="${esc(x.key)}" title="${esc(__(x.label || x.key))}: ${s.status[x.key] || 0}" style="width:${w(s.status[x.key] || 0)}"></span>`).join("")}</div>
-    <div class="wom-keys">${STATUS.map((x) => `<button class="wom-key" data-st="${esc(x.key)}"><i class="${x.cls}"></i>${esc(__(x.label || x.key))} <b>${s.status[x.key] || 0}</b></button>`).join("")}</div>
+    ${total ? `
+    <div class="wom-block">
+      <div class="wom-cap">${__("Status")}</div>
+      <div class="wom-stack">${STATUS.filter((x) => s.status[x.key]).map((x) =>
+        `<span class="${x.cls}" data-st="${esc(x.key)}" title="${esc(__(x.label || x.key))}: ${s.status[x.key]}" style="flex:${s.status[x.key]}"></span>`).join("")}</div>
+      <div class="wom-keys">${STATUS.map((x) => `<button class="wom-key${s.status[x.key] ? "" : " zero"}" data-st="${esc(x.key)}"><i class="dot ${x.cls}"></i>${esc(__(x.label || x.key))} <b>${s.status[x.key] || 0}</b></button>`).join("")}</div>
+    </div>
 
-    <div class="wom-h">${__("Age of pending work (since slip raised)")}</div>
-    <div class="wom-aging">${AGES.map((a) => `<button class="wom-ag ${a.cls}" data-age="${a.key}"><b>${s.ages[a.key] || 0}</b><span>${a.label}</span></button>`).join("")}</div>
+    <div class="wom-block">
+      <div class="wom-cap">${__("How old is the pending work")}</div>
+      <div class="wom-ages">${AGES.map((a) => {
+        const n = s.ages[a.key] || 0;
+        return `<button class="wom-age ${n ? a.cls || "" : "zero"}" data-age="${a.key}"><b>${n}</b><span>${a.label}</span></button>`;
+      }).join("")}</div>
+    </div>
 
-    <div class="wom-h">${__("Needs attention first")}</div>
-    <div class="wom-list wom-attn">${s.attention.length
-      ? s.attention.map((p) => row_html(p, s.scope !== "mine" && !(s.departments.length === 1) ? ' <span class="d">· ' + esc(short(p.assigned_department)) + "</span>" : "")).join("")
-      : '<div class="wom-empty wom-ok">&#10003; ' + __("Nothing pending.") + "</div>"}</div>`;
+    <div class="wom-block">
+      <div class="wom-cap">${__("Do these first")}</div>
+      ${s.attention.length ? `
+      <table class="wom-tbl"><thead><tr>
+        <th>${__("Slip")}</th><th>${__("Machine")}</th>${multi ? `<th>${__("Department")}</th>` : ""}
+        <th>${__("Status")}</th><th>${__("Priority")}</th><th class="num">${__("Open for")}</th></tr></thead>
+      <tbody>${s.attention.map((p) => `
+        <tr data-name="${esc(p.name)}">
+          <td class="id">${esc(p.name)}</td>
+          <td class="mc">${esc(p.machine_name || "")}</td>
+          ${multi ? `<td class="mu">${esc(short(p.assigned_department))}</td>` : ""}
+          <td class="mu">${esc(__(p.work_status || "Not Started"))}</td>
+          <td>${prio(p.priority)}</td>
+          <td class="num ${p.age_hours >= 168 ? "t-bad" : p.age_hours >= 72 ? "t-warn" : ""}">${esc(dur(p.age_hours))}</td>
+        </tr>`).join("")}</tbody></table>`
+      : empty(__("Nothing pending. All work is done."), true)}
+    </div>` : `<div class="wom-block">${empty(__("No open work orders here."), true)}</div>`}`;
 
-  body.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
-    const f = b.dataset.f;
-    if (f === "awaiting") return go_list(Object.assign({ work_status: "Pending Approval" }, dept_filter()));
-    const base = Object.assign({ work_status: ["not in", NOT_PENDING] }, dept_filter());
-    if (f === "urgent") base.priority = ["in", ["Urgent", "Emergency"]];
-    go_list(base);
+  $$("[data-f]", box).forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.f === "awaiting") return go_list(Object.assign({ work_status: "Pending Approval" }, scope_filter()));
+    const f = Object.assign({ work_status: ["not in", NOT_PENDING] }, scope_filter());
+    if (b.dataset.f === "urgent") f.priority = ["in", ["Urgent", "Emergency"]];
+    go_list(f);
   }));
-  body.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () =>
-    go_list(Object.assign({ work_status: b.dataset.st }, dept_filter()))));
-  body.querySelectorAll("[data-age]").forEach((b) => b.addEventListener("click", () => {
+  $$("[data-st]", box).forEach((b) => b.addEventListener("click", () => go_list(Object.assign({ work_status: b.dataset.st }, scope_filter()))));
+  $$("[data-age]", box).forEach((b) => b.addEventListener("click", () => {
     const a = AGES.find((x) => x.key === b.dataset.age);
-    const fmt = (days) => moment().subtract(days, "days").format("YYYY-MM-DD HH:mm:ss");
-    const creation = a.to == null ? ["<", fmt(a.from)] : ["between", [fmt(a.to), fmt(a.from)]];
-    go_list(Object.assign({ work_status: ["not in", NOT_PENDING], creation }, dept_filter()));
+    const at = (days) => moment().subtract(days, "days").format("YYYY-MM-DD HH:mm:ss");
+    const creation = a.to == null ? ["<", at(a.from)] : ["between", [at(a.to), at(a.from)]];
+    go_list(Object.assign({ work_status: ["not in", NOT_PENDING], creation }, scope_filter()));
   }));
-  bind_rows(body);
+  $$("tbody tr", box).forEach((r) => r.addEventListener("click", () => open_slip(r.dataset.name)));
 }
 
-function load_snapshot(dept) {
-  $(".wom-snap-body").innerHTML = '<div class="wom-empty">' + __("Loading…") + "</div>";
-  frappe.xcall("work_order_management.dept_alerts.get_department_snapshot", { department: dept || null })
-    .then((r) => { snap = r; render_snapshot(); })
-    .catch(() => { $(".wom-snap-body").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
+
+function select(key) {
+  selected = key;
+  render_depts();
+  const my = ++req;
+  $(".wom-detail").innerHTML = empty(__("Loading…"));
+  frappe.xcall(API + "get_department_snapshot", { department: key || null }).then((r) => {
+    if (my !== req) return;
+    snap = r;
+    render_detail();
+  }).catch(() => { $(".wom-detail").innerHTML = empty(__("Could not load.")); });
 }
 
-const sel = $(".wom-select");
-sel.addEventListener("change", () => load_snapshot(sel.value));
-load_snapshot(null);
+Promise.all([
+  frappe.xcall(API + "get_department_snapshot", { department: null }),
+  frappe.xcall(API + "get_department_overview"),
+]).then(([mine, ov]) => {
+  overview = ov;
+  snap_mine = mine.scope === "mine" ? mine : null;
+  selected = snap_mine ? "" : "__all__";
+  snap = mine;
+  render_depts();
+  render_detail();
+}).catch(() => { $(".wom-detail").innerHTML = empty(__("Could not load.")); });
 
-// By department: stacked bar = urgent + other pending + awaiting approval
-frappe.xcall("work_order_management.dept_alerts.get_department_overview").then((r) => {
-  const list = r.departments || [];
-  sel.innerHTML = '<option value="">' + __("My department") + '</option><option value="__all__">' + __("All departments") + "</option>" +
-    list.map((d) => `<option value="${esc(d.department)}">${esc(d.label)}</option>`).join("");
-  $(".wom-total").textContent = __("{0} pending", [r.total || 0]) + " · " + __("{0} awaiting approval", [r.awaiting || 0]);
-  const box = $(".wom-bars");
-  if (!list.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("No open work orders.") + "</div>"; return; }
-  const max = Math.max(1, ...list.map((d) => d.total + d.awaiting));
-  const w = (n) => (n ? Math.max(3, (n / max) * 100) : 0) + "%";
-  box.innerHTML = list.slice(0, 8).map((d) => `
-    <div class="wom-bar" data-dept="${esc(d.department)}">
-      <div class="wom-bar-top"><span class="nm">${esc(d.label)}</span>
-        <span class="nums"><b>${d.total}</b> ${__("pending")}${d.urgent ? ' (<b style="color:var(--red-500)">' + d.urgent + "</b> " + __("urgent") + ")" : ""} · <b>${d.awaiting}</b> ${__("awaiting")}</span></div>
-      <div class="wom-track"><span class="seg-u" style="width:${w(d.urgent)}"></span><span class="seg-p" style="width:${w(d.total - d.urgent)}"></span><span class="seg-w" style="width:${w(d.awaiting)}"></span></div>
-    </div>`).join("");
-  box.querySelectorAll(".wom-bar").forEach((b) => b.addEventListener("click", () =>
-    go_list({ assigned_department: b.dataset.dept, work_status: ["!=", "Completed"] })));
-}).catch(() => { $(".wom-bars").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
-
-// Waiting for approval, oldest first. Bucket chips (0-4h / 4-24h / 24h+) filter the list.
+// ---------- Waiting for approval (oldest first) with a time filter
 const H = (x) => x.waiting_hours || 0;
 const BUCKETS = [
-  { key: "b1", label: "0–4 h", cls: "", test: (x) => H(x) < 4 },
-  { key: "b2", label: "4–24 h", cls: "a2", test: (x) => H(x) >= 4 && H(x) < 24 },
-  { key: "b3", label: "24 h+", cls: "a3", test: (x) => H(x) >= 24 },
+  { key: "", label: "All", test: () => true },
+  { key: "b1", label: "0–4 h", test: (x) => H(x) < 4 },
+  { key: "b2", label: "4–24 h", test: (x) => H(x) >= 4 && H(x) < 24 },
+  { key: "b3", label: "Over 24 h", test: (x) => H(x) >= 24 },
 ];
-let wait_rows = [];
-let wait_bucket = null;
+let wait_rows = [], bucket = "";
+const cur_bucket = () => BUCKETS.find((b) => b.key === bucket);
 
 $("[data-awaiting]").addEventListener("click", () => {
-  const b = BUCKETS.find((x) => x.key === wait_bucket);
-  const names = b ? wait_rows.filter(b.test).map((x) => x.name) : null;
+  const names = bucket ? wait_rows.filter(cur_bucket().test).map((x) => x.name) : null;
   go_list(names && names.length ? { name: ["in", names] } : { work_status: "Pending Approval" });
 });
 
 function render_wait() {
-  const box = $(".wom-wait");
-  const b = BUCKETS.find((x) => x.key === wait_bucket);
-  const rows = b ? wait_rows.filter(b.test) : wait_rows;
-  const limit = b ? 50 : 8;
+  const box = $(".wom-wait"), seg = $(".wom-seg");
+  if (!wait_rows.length) {
+    seg.style.display = "none";
+    box.innerHTML = empty(__("Nothing is waiting for approval."), true);
+    return;
+  }
+  seg.innerHTML = BUCKETS.map((b) => `<button class="${b.key === bucket ? "on" : ""}" data-b="${b.key}">${esc(__(b.label))} · ${wait_rows.filter(b.test).length}</button>`).join("");
+  $$("button", seg).forEach((b) => b.addEventListener("click", () => { bucket = b.dataset.b; render_wait(); }));
 
-  el.querySelectorAll(".wom-bucket").forEach((c) => c.classList.toggle("on", c.dataset.b === wait_bucket));
-  $("[data-awaiting]").textContent = b ? __("Open these in list") : __("View all");
-
-  if (!wait_rows.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("All finished work is approved.") + "</div>"; return; }
-  if (!rows.length) { box.innerHTML = '<div class="wom-empty">' + __("Nothing waiting {0}.", [b.label]) + "</div>"; return; }
-  box.innerHTML = rows.slice(0, limit).map((p) => {
-    const cls = H(p) >= 24 ? "a3" : H(p) >= 4 ? "a2" : "";
-    return `
-    <div class="wom-row wait" data-name="${esc(p.name)}">
-      <span class="id">${esc(p.name)}</span>
-      <span class="m">${esc(p.machine_name || "")} <span class="d">· ${esc(__("done by {0}", [short(p.assigned_department)]))}</span></span>
-      <span class="wom-pill ${esc(p.priority)}">${esc(__(p.priority || "Normal"))}</span>
-      <span class="wom-age ${cls}">${esc(__("waiting {0}", [dur(p.waiting_hours)]))}</span>
-    </div>`;
-  }).join("") + (rows.length > limit ? '<div class="wom-sub" style="text-align:center">+' + (rows.length - limit) + " " + __("more") + "</div>" : "");
-  bind_rows(box);
+  const rows = wait_rows.filter(cur_bucket().test), limit = bucket ? 50 : 8;
+  if (!rows.length) { box.innerHTML = empty(__("Nothing in this range.")); return; }
+  box.innerHTML = `
+    <table class="wom-tbl"><thead><tr>
+      <th>${__("Slip")}</th><th>${__("Machine")}</th><th>${__("Done by")}</th><th>${__("Priority")}</th><th class="num">${__("Waiting for")}</th></tr></thead>
+    <tbody>${rows.slice(0, limit).map((p) => `
+      <tr data-name="${esc(p.name)}">
+        <td class="id">${esc(p.name)}</td>
+        <td class="mc">${esc(p.machine_name || "")}</td>
+        <td class="mu">${esc(short(p.assigned_department))}</td>
+        <td>${prio(p.priority)}</td>
+        <td class="num ${H(p) >= 24 ? "t-bad" : H(p) >= 4 ? "t-warn" : ""}">${esc(dur(p.waiting_hours))}</td>
+      </tr>`).join("")}</tbody></table>` +
+    (rows.length > limit ? `<div class="wom-more">+${rows.length - limit} ${__("more")} · <button class="wom-link" data-more>${__("Open in list →")}</button></div>` : "");
+  $$("tbody tr", box).forEach((r) => r.addEventListener("click", () => open_slip(r.dataset.name)));
+  const more = box.querySelector("[data-more]");
+  if (more) more.addEventListener("click", () => $("[data-awaiting]").click());
 }
 
-frappe.xcall("work_order_management.dept_alerts.get_awaiting_approval").then((r) => {
-  wait_rows = r.rows || [];
-  if (!wait_rows.length) {
-    $(".wom-wait-sub").innerHTML = '<span class="wom-ok">' + __("Nothing waiting for approval.") + "</span>";
-    return render_wait();
-  }
-  $(".wom-wait-sub").innerHTML =
-    __("{0} work orders are done and waiting for the approver. This time is not counted against the departments.", [wait_rows.length]) +
-    '<div class="wom-buckets">' +
-    BUCKETS.map((bk) => `<button class="wom-age wom-bucket ${bk.cls}" data-b="${bk.key}" title="${esc(__("Show only {0}", [bk.label]))}">${wait_rows.filter(bk.test).length} · ${bk.label}</button>`).join("") +
-    '<button class="wom-link wom-bucket-clear" style="display:none">' + __("Show all") + "</button></div>";
-  el.querySelectorAll(".wom-bucket").forEach((c) => c.addEventListener("click", () => {
-    wait_bucket = wait_bucket === c.dataset.b ? null : c.dataset.b;
-    el.querySelector(".wom-bucket-clear").style.display = wait_bucket ? "" : "none";
-    render_wait();
-  }));
-  el.querySelector(".wom-bucket-clear").addEventListener("click", () => {
-    wait_bucket = null;
-    el.querySelector(".wom-bucket-clear").style.display = "none";
-    render_wait();
-  });
-  render_wait();
-}).catch(() => { $(".wom-wait").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
+frappe.xcall(API + "get_awaiting_approval").then((r) => { wait_rows = r.rows || []; render_wait(); })
+  .catch(() => { $(".wom-wait").innerHTML = empty(__("Could not load.")); });
 """
 
 
