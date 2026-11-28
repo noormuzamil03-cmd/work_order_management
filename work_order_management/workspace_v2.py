@@ -96,12 +96,12 @@ BLOCK_HTML = """
   </div>
 
   <div class="wom-grid">
-    <section class="wom-card">
+    <section class="wom-card wom-snap">
       <div class="wom-card-h">
-        <div><div class="wom-title wom-mine-title">My department</div><div class="wom-sub wom-mydept">Loading…</div></div>
-        <button class="wom-link" data-mine>View all</button>
+        <div><div class="wom-title wom-snap-title">My department</div><div class="wom-sub wom-snap-sub">Loading…</div></div>
+        <select class="wom-select" title="Department"></select>
       </div>
-      <div class="wom-list wom-mine"><div class="wom-empty">Loading…</div></div>
+      <div class="wom-snap-body"><div class="wom-empty">Loading…</div></div>
     </section>
     <section class="wom-card">
       <div class="wom-card-h">
@@ -204,6 +204,36 @@ button.wom-kpi:hover { box-shadow: 0 0 0 1px var(--border-color); filter: bright
 .wom-track { display:flex; height:8px; border-radius:999px; overflow:hidden; background: color-mix(in srgb, var(--text-muted) 18%, transparent); }
 .wom-track span { height:100%; }
 .wom-empty { padding:18px 6px; text-align:center; color:var(--text-muted); }
+.wom-select { font:inherit; font-size:12.5px; padding:5px 8px; border-radius:8px; border:1px solid var(--border-color);
+  background:var(--card-bg, #fff); color:var(--text-color); max-width:200px; }
+.wom-snap-stats { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:10px; }
+.wom-stat { text-align:left; padding:10px 12px; border-radius:10px; border:1px solid var(--border-color); background:transparent; color:var(--text-color); cursor:pointer; }
+.wom-stat:hover { border-color: var(--text-muted); }
+.wom-stat .v { display:block; font-size:22px; font-weight:700; line-height:1.15; font-variant-numeric: tabular-nums; }
+.wom-stat .t { font-size:12px; color:var(--text-muted); }
+.wom-stat.s-u .v { color: var(--red-500, #ef4444); }
+.wom-stat.s-w .v { color: var(--orange-500, #f97316); }
+.wom-h { font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); margin:14px 0 6px; }
+.wom-stack { display:flex; height:12px; border-radius:999px; overflow:hidden; background: color-mix(in srgb, var(--text-muted) 18%, transparent); }
+.wom-stack span { height:100%; cursor:pointer; }
+.wom-keys { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; }
+.wom-key { font-size:12px; color:var(--text-muted); background:none; border:0; padding:0; cursor:pointer; }
+.wom-key:hover { color: var(--text-color); }
+.wom-key i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.wom-key b { color: var(--text-color); font-variant-numeric: tabular-nums; }
+.c-ns { background: var(--gray-400, #9ca3af); }
+.c-ip { background: var(--blue-500, #3b82f6); }
+.c-rw { background: var(--red-500, #ef4444); }
+.c-pa { background: var(--orange-400, #fb923c); }
+.wom-aging { display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:8px; }
+.wom-ag { padding:8px 10px; border-radius:10px; border:1px solid var(--border-color); background:transparent; color:var(--text-color); cursor:pointer; text-align:left; }
+.wom-ag:hover { border-color: var(--text-muted); }
+.wom-ag b { display:block; font-size:18px; font-variant-numeric: tabular-nums; }
+.wom-ag span { font-size:11.5px; color:var(--text-muted); }
+.wom-ag.g3 b { color: var(--orange-500, #f97316); }
+.wom-ag.g4 b { color: var(--red-500, #ef4444); }
+.wom-ag.g4 { border-color: color-mix(in srgb, var(--red-500, #ef4444) 40%, var(--border-color)); }
+
 .wom-ok { color:var(--green-500, #22c55e); font-weight:600; }
 """
 
@@ -241,50 +271,95 @@ frappe.xcall("work_order_management.dept_alerts.get_kpis").then((k) => {
   if (k.oldest_wait != null) setk("awaiting_note", __("Oldest waiting {0}", [dur(k.oldest_wait)]));
 }).catch(() => {});
 
-// My department (or, for users without a department, the oldest pending work)
+// Department snapshot: status breakdown, aging, needs attention. Selector lets managers switch department.
 const row_html = (p, extra) => `
   <div class="wom-row ${esc(p.priority)}" data-name="${esc(p.name)}">
     <span class="id">${esc(p.name)}</span>
     <span class="m">${esc(p.machine_name || "")}${extra || ""}</span>
     <span class="wom-pill st">${esc(__(p.work_status || "Not Started"))}</span>
     <span class="wom-pill ${esc(p.priority)}">${esc(__(p.priority || "Normal"))}</span>
-    <span class="wom-age">${esc(frappe.datetime.prettyDate(p.creation))}</span>
+    <span class="wom-age">${esc(dur(p.age_hours))}</span>
   </div>`;
 const bind_rows = (box) => box.querySelectorAll(".wom-row").forEach((r) => r.addEventListener("click", () => frappe.set_route("Form", SLIP, r.dataset.name)));
-const order = { Emergency: 0, Urgent: 1, Normal: 2 };
-let mine_depts = [];
-$("[data-mine]").addEventListener("click", () => go_list(mine_depts.length
-  ? { assigned_department: ["in", mine_depts], work_status: ["not in", NOT_PENDING] }
-  : { work_status: ["not in", NOT_PENDING] }));
+const STATUS = [
+  { key: "Not Started", cls: "c-ns" },
+  { key: "In Progress", cls: "c-ip" },
+  { key: "Rework Required", cls: "c-rw" },
+  { key: "Pending Approval", cls: "c-pa", label: "Awaiting Approval" },
+];
+const AGES = [
+  { key: "lt1", label: "< 1 day", from: 0, to: 1, cls: "g1" },
+  { key: "d1_3", label: "1–3 days", from: 1, to: 3, cls: "g2" },
+  { key: "d3_7", label: "3–7 days", from: 3, to: 7, cls: "g3" },
+  { key: "gt7", label: "7+ days", from: 7, to: null, cls: "g4" },
+];
+let snap = null;
+const dept_filter = () => (snap && snap.departments.length ? { assigned_department: ["in", snap.departments] } : {});
 
-frappe.xcall("work_order_management.dept_alerts.get_my_pending").then((r) => {
-  mine_depts = r.departments || [];
-  const box = $(".wom-mine");
-  if (!mine_depts.length) {
-    $(".wom-mine-title").textContent = __("Oldest pending work");
-    return frappe.xcall("work_order_management.dept_alerts.get_oldest_pending").then((o) => {
-      const rows = o.rows || [];
-      $(".wom-mydept").textContent = rows.length ? __("All departments · oldest first") : "";
-      if (!rows.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("No pending work.") + "</div>"; return; }
-      box.innerHTML = rows.map((p) => row_html(p, ' <span class="d">· ' + esc(short(p.assigned_department)) + "</span>")).join("");
-      bind_rows(box);
-    });
-  }
-  const rows = r.pending || [];
-  const waiting = (r.awaiting || []).length;
-  $(".wom-mydept").innerHTML = esc((r.labels || []).join(", ")) + " · " +
-    (rows.length ? __("{0} pending", [rows.length]) : '<span class="wom-ok">' + __("All clear") + "</span>") +
-    (waiting ? " · " + __("{0} awaiting approval", [waiting]) : "");
-  if (!rows.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("Nothing pending for your department.") + "</div>"; return; }
-  rows.sort((a, b) => (order[a.priority] ?? 3) - (order[b.priority] ?? 3));
-  box.innerHTML = rows.slice(0, 7).map((p) => row_html(p)).join("") +
-    (rows.length > 7 ? '<div class="wom-sub" style="text-align:center">+' + (rows.length - 7) + " " + __("more") + "</div>" : "");
-  bind_rows(box);
-}).catch(() => { $(".wom-mine").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
+function render_snapshot() {
+  const s = snap;
+  const body = $(".wom-snap-body");
+  $(".wom-snap-title").textContent = s.scope === "mine" ? __("My department") : __("Department view");
+  $(".wom-snap-sub").innerHTML = esc(s.label) + " · " +
+    (s.pending ? __("{0} pending", [s.pending]) : '<span class="wom-ok">' + __("All clear") + "</span>") +
+    (s.awaiting ? " · " + __("{0} awaiting approval", [s.awaiting]) : "");
+
+  const total = Object.values(s.status).reduce((a, b) => a + b, 0);
+  const w = (n) => (total ? (n / total) * 100 : 0) + "%";
+
+  body.innerHTML = `
+    <div class="wom-snap-stats">
+      <button class="wom-stat" data-f="pending"><span class="v">${s.pending}</span><span class="t">${__("Pending work")}</span></button>
+      <button class="wom-stat s-u" data-f="urgent"><span class="v">${s.urgent}</span><span class="t">${__("Urgent / Emergency")}</span></button>
+      <button class="wom-stat s-w" data-f="awaiting"><span class="v">${s.awaiting}</span><span class="t">${s.oldest_wait != null ? __("Awaiting · oldest {0}", [dur(s.oldest_wait)]) : __("Awaiting approval")}</span></button>
+    </div>
+
+    <div class="wom-h">${__("Status")}</div>
+    <div class="wom-stack">${STATUS.map((x) => `<span class="${x.cls}" data-st="${esc(x.key)}" title="${esc(__(x.label || x.key))}: ${s.status[x.key] || 0}" style="width:${w(s.status[x.key] || 0)}"></span>`).join("")}</div>
+    <div class="wom-keys">${STATUS.map((x) => `<button class="wom-key" data-st="${esc(x.key)}"><i class="${x.cls}"></i>${esc(__(x.label || x.key))} <b>${s.status[x.key] || 0}</b></button>`).join("")}</div>
+
+    <div class="wom-h">${__("Age of pending work (since slip raised)")}</div>
+    <div class="wom-aging">${AGES.map((a) => `<button class="wom-ag ${a.cls}" data-age="${a.key}"><b>${s.ages[a.key] || 0}</b><span>${a.label}</span></button>`).join("")}</div>
+
+    <div class="wom-h">${__("Needs attention first")}</div>
+    <div class="wom-list wom-attn">${s.attention.length
+      ? s.attention.map((p) => row_html(p, s.scope !== "mine" && !(s.departments.length === 1) ? ' <span class="d">· ' + esc(short(p.assigned_department)) + "</span>" : "")).join("")
+      : '<div class="wom-empty wom-ok">&#10003; ' + __("Nothing pending.") + "</div>"}</div>`;
+
+  body.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
+    const f = b.dataset.f;
+    if (f === "awaiting") return go_list(Object.assign({ work_status: "Pending Approval" }, dept_filter()));
+    const base = Object.assign({ work_status: ["not in", NOT_PENDING] }, dept_filter());
+    if (f === "urgent") base.priority = ["in", ["Urgent", "Emergency"]];
+    go_list(base);
+  }));
+  body.querySelectorAll("[data-st]").forEach((b) => b.addEventListener("click", () =>
+    go_list(Object.assign({ work_status: b.dataset.st }, dept_filter()))));
+  body.querySelectorAll("[data-age]").forEach((b) => b.addEventListener("click", () => {
+    const a = AGES.find((x) => x.key === b.dataset.age);
+    const fmt = (days) => moment().subtract(days, "days").format("YYYY-MM-DD HH:mm:ss");
+    const creation = a.to == null ? ["<", fmt(a.from)] : ["between", [fmt(a.to), fmt(a.from)]];
+    go_list(Object.assign({ work_status: ["not in", NOT_PENDING], creation }, dept_filter()));
+  }));
+  bind_rows(body);
+}
+
+function load_snapshot(dept) {
+  $(".wom-snap-body").innerHTML = '<div class="wom-empty">' + __("Loading…") + "</div>";
+  frappe.xcall("work_order_management.dept_alerts.get_department_snapshot", { department: dept || null })
+    .then((r) => { snap = r; render_snapshot(); })
+    .catch(() => { $(".wom-snap-body").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
+}
+
+const sel = $(".wom-select");
+sel.addEventListener("change", () => load_snapshot(sel.value));
+load_snapshot(null);
 
 // By department: stacked bar = urgent + other pending + awaiting approval
 frappe.xcall("work_order_management.dept_alerts.get_department_overview").then((r) => {
   const list = r.departments || [];
+  sel.innerHTML = '<option value="">' + __("My department") + '</option><option value="__all__">' + __("All departments") + "</option>" +
+    list.map((d) => `<option value="${esc(d.department)}">${esc(d.label)}</option>`).join("");
   $(".wom-total").textContent = __("{0} pending", [r.total || 0]) + " · " + __("{0} awaiting approval", [r.awaiting || 0]);
   const box = $(".wom-bars");
   if (!list.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("No open work orders.") + "</div>"; return; }

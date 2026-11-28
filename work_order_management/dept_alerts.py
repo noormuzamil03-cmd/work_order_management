@@ -234,3 +234,77 @@ def get_oldest_pending() -> dict:
         limit_page_length=7,
     )
     return {"rows": rows}
+
+
+AGE_BUCKETS = (("lt1", 0, 24), ("d1_3", 24, 72), ("d3_7", 72, 168), ("gt7", 168, None))
+STATUS_ORDER = ("Not Started", "In Progress", "Rework Required", AWAITING)
+PRIORITY_RANK = {"Emergency": 0, "Urgent": 1, "Normal": 2}
+
+
+@frappe.whitelist()
+def get_department_snapshot(department: str | None = None) -> dict:
+    """Ek department (ya user ke apne departments, ya sab) ki open work orders ka khulasa:
+    status breakdown, umar (aging), urgent, aur sab se pehle dekhne wale slips.
+    Sirf woh slips jo user ko dekhne ki permission hai."""
+    own = [
+        d for d in frappe.get_all(
+            "Employee", filters={"user_id": frappe.session.user, "status": "Active"}, pluck="department"
+        ) if d
+    ]
+    if department == "__all__":
+        depts, label, scope = None, _("All departments"), "all"
+    elif department:
+        depts, label, scope = department_tree(department), department.rsplit(" - ", 1)[0], "dept"
+    elif own:
+        depts = sorted({x for d in own for x in department_tree(d)})
+        label, scope = ", ".join(d.rsplit(" - ", 1)[0] for d in own), "mine"
+    else:
+        depts, label, scope = None, _("All departments"), "all"
+
+    filters = {"docstatus": 1, "work_status": ["!=", "Completed"]}
+    if depts:
+        filters["assigned_department"] = ["in", depts]
+    rows = frappe.get_list(
+        DOCTYPE,
+        filters=filters,
+        fields=["name", "priority", "work_status", "machine_name", "assigned_department", "creation",
+                "work_order_completion"],
+        limit_page_length=0,
+    )
+
+    now = now_datetime()
+    status = {s: 0 for s in STATUS_ORDER}
+    ages = {k: 0 for k, _a, _b in AGE_BUCKETS}
+    urgent = 0
+    pending_rows = []
+    awaiting_rows = []
+    for r in rows:
+        st = r.work_status or "Not Started"
+        status[st] = status.get(st, 0) + 1
+        if st == AWAITING:
+            awaiting_rows.append(r)
+            continue
+        r["age_hours"] = round(max(time_diff_in_hours(now, r.creation), 0), 1)
+        for key, lo, hi in AGE_BUCKETS:
+            if r.age_hours >= lo and (hi is None or r.age_hours < hi):
+                ages[key] += 1
+                break
+        if r.priority in ("Urgent", "Emergency"):
+            urgent += 1
+        pending_rows.append(r)
+
+    add_waiting_since(awaiting_rows)
+    pending_rows.sort(key=lambda r: (PRIORITY_RANK.get(r.priority, 3), -r.age_hours))
+    return {
+        "scope": scope,
+        "label": label,
+        "departments": depts or [],
+        "own": own,
+        "pending": len(pending_rows),
+        "urgent": urgent,
+        "awaiting": len(awaiting_rows),
+        "oldest_wait": max((r["waiting_hours"] or 0 for r in awaiting_rows), default=None),
+        "status": status,
+        "ages": ages,
+        "attention": pending_rows[:6],
+    }
