@@ -16,27 +16,38 @@ SLIP = "Work Order Slip"
 BLOCK = "WOM Command Center"
 
 
-def _filters(*conds):
-    return json.dumps([[SLIP, *c, False] for c in conds])
+COMPLETION = "Work Order Completion"
+
+
+def _filters(*conds, doctype=SLIP):
+    return json.dumps([[doctype, *c, False] for c in conds])
 
 
 SUBMITTED = ("docstatus", "=", 1)
-# Open = kaam abhi baqi (department ke paas). "Pending Approval" = kaam ho chuka, approver ke paas.
-OPEN = ("work_status", "not in", ["Completed", "Pending Approval"])
+NOT_CANCELLED = ("docstatus", "!=", 2)
 
+# Upar command center mein pending / urgent / awaiting pehle se hain, is liye yahan sirf
+# woh numbers jo kahin aur nazar nahi aate: aaj aur is mahine kitna kaam aaya, kitna mukammal hua.
+# (label, color, doctype, filters)
 NUMBER_CARDS = [
-    ("WOS Not Started", "Blue", _filters(SUBMITTED, ("work_status", "=", "Not Started"))),
-    ("WOS In Progress", "Orange", _filters(SUBMITTED, ("work_status", "=", "In Progress"))),
-    ("WOS Urgent Open", "Red", _filters(SUBMITTED, OPEN, ("priority", "in", ["Urgent", "Emergency"]))),
+    ("WOS Raised Today", "Blue", SLIP, _filters(NOT_CANCELLED, ("date", "Timespan", "today"))),
+    ("WOS Raised This Month", "Cyan", SLIP, _filters(NOT_CANCELLED, ("date", "Timespan", "this month"))),
+    ("WOC Approved Today", "Green", COMPLETION,
+     _filters(SUBMITTED, ("approved_on", "Timespan", "today"), doctype=COMPLETION)),
+    ("WOC Approved This Month", "Green", COMPLETION,
+     _filters(SUBMITTED, ("approved_on", "Timespan", "this month"), doctype=COMPLETION)),
 ]
 CARD_LABELS = {
-    "WOS Not Started": "Not Started",
-    "WOS In Progress": "In Progress",
-    "WOS Urgent Open": "Urgent / Emergency (open)",
-    "WOS Completed This Month": "Completed This Month",
     "WOS Raised Today": "Raised Today",
-    "WOS Awaiting Approval": "Work Done · Awaiting Approval",
+    "WOS Raised This Month": "Raised This Month",
+    "WOC Approved Today": "Approved Today",
+    "WOC Approved This Month": "Approved This Month",
 }
+# Purane cards jo ab command center dikhata hai (duplicate) — build() inhein hata deta hai.
+OLD_CARDS = ("WOS Not Started", "WOS In Progress", "WOS Urgent Open", "WOS Completed This Month",
+             "WOS Awaiting Approval")
+# In doctypes ke "New" buttons upar command center mein hain, is liye shortcut dobara nahi dikhate.
+HERO_NEW = ("Work Order Slip", "HSE Register", "Work Permit")
 
 CHARTS = [
     {
@@ -468,7 +479,7 @@ def _hid():
 def build():
     # ---- Number cards
     card_names = []
-    for label, color, filters in NUMBER_CARDS:
+    for label, color, doctype, filters in NUMBER_CARDS:
         card_names.append(
             _upsert(
                 "Number Card",
@@ -476,7 +487,7 @@ def build():
                 {
                     "label": label,
                     "type": "Document Type",
-                    "document_type": SLIP,
+                    "document_type": doctype,
                     "function": "Count",
                     "filters_json": filters,
                     "color": color,
@@ -526,13 +537,14 @@ def build():
 
     content = [
         {"id": _hid(), "type": "custom_block", "data": {"custom_block_name": block, "col": 12}},
-        header("Overview"),
+        header("Today &amp; This Month"),
     ]
     # Workspace content refers to the child-row LABEL (not the Number Card / Chart document name)
-    content += [{"id": _hid(), "type": "number_card", "data": {"number_card_name": CARD_LABELS.get(n, n), "col": 4}}
+    content += [{"id": _hid(), "type": "number_card", "data": {"number_card_name": CARD_LABELS.get(n, n), "col": 3}}
                 for n in card_names]
     content.append(header("Quick Actions"))
-    content += [{"id": _hid(), "type": "shortcut", "data": {"shortcut_name": s.label, "col": 3}} for s in ws.shortcuts]
+    content += [{"id": _hid(), "type": "shortcut", "data": {"shortcut_name": s.label, "col": 3}}
+                for s in ws.shortcuts if not (s.doc_view == "New" and s.link_to in HERO_NEW)]
     content.append(header("Analytics"))
     content += [{"id": _hid(), "type": "chart", "data": {"chart_name": CHART_LABELS.get(n, n), "col": 12}}
                 for n in chart_names]
@@ -543,6 +555,10 @@ def build():
 
     ws.content = json.dumps(content)
     ws.save(ignore_permissions=True)
+
+    for old in OLD_CARDS:
+        if old not in card_names and frappe.db.exists("Number Card", old):
+            frappe.delete_doc("Number Card", old, ignore_permissions=True, force=True)
     frappe.db.commit()
     frappe.clear_cache()
     print(f"Workspace '{WS}' updated: {len(card_names)} cards, {len(chart_names)} charts, "
