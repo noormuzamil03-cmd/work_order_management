@@ -1,3 +1,5 @@
+import json
+
 import frappe
 from frappe import _
 from frappe.model.document import Document
@@ -53,6 +55,7 @@ class WorkOrderCompletion(Document):
         shift: DF.Link | None
         slip_date: DF.Date | None
         slip_time: DF.Time | None
+        stage_log: DF.LongText | None
         total_hours: DF.Float
         work_order_slip: DF.Link
         work_status: DF.Literal["Pending", "Completed"]
@@ -115,9 +118,12 @@ class WorkOrderCompletion(Document):
 
         # Leaving "Pending Approval" (Approve or Send Back for Rework): close the waiting period
         if prev_state == "Pending Approval" and state != "Pending Approval":
-            self.close_approval_wait(current)
+            waited = self.close_approval_wait(current)
             if state == "Rework Required":
                 self.rework_count = cint(self.rework_count) + 1
+                self.log_stage("rework", current, waited=waited, remarks=self.approver_remarks)
+            elif state == "Approved":
+                self.log_stage("approved", current, waited=waited)
 
         # Entering "Pending Approval": work is done now
         if state == "Pending Approval" and prev_state != "Pending Approval":
@@ -128,8 +134,11 @@ class WorkOrderCompletion(Document):
             if repair < 0:
                 frappe.throw(_("Completion Date/Time cannot be before the Slip Date/Time."))
             self.downtime_hours = round(repair, 2)
+            self.log_stage("sent", current, repair=self.downtime_hours)
 
     def close_approval_wait(self, current):
+        """Close the running 'Pending Approval' period; returns hours waited in this round."""
+        waited = 0
         since = self.pending_since
         if not since and self.completion_date:
             # Records sent for approval before this tracking existed
@@ -138,6 +147,18 @@ class WorkOrderCompletion(Document):
             waited = max(time_diff_in_hours(current, get_datetime(since)), 0)
             self.approval_wait_hours = round(flt(self.approval_wait_hours) + waited, 2)
         self.pending_since = None
+        return round(waited, 2)
+
+    def log_stage(self, event, at, **extra):
+        """Timeline for the form: sent / rework / approved, with who and how long."""
+        try:
+            log = json.loads(self.stage_log or "[]")
+        except Exception:
+            log = []
+        entry = {"event": event, "at": str(at), "by": frappe.session.user}
+        entry.update({k: v for k, v in extra.items() if v not in (None, "")})
+        log.append(entry)
+        self.stage_log = json.dumps(log)
 
     def slip_datetime(self, slip):
         return get_datetime(f"{slip.date} {slip.time or '00:00:00'}")
