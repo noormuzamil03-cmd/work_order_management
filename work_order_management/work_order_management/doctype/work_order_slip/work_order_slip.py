@@ -53,6 +53,19 @@ class WorkOrderSlip(Document):
             # No Employee record (e.g. Administrator): show the user's full name
             self.requested_by_name = frappe.db.get_value("User", user, "full_name") or user
 
+    def before_submit(self):
+        # Submit se pehle slip kisi ko assign honi chahiye (Assigned To).
+        # Form par yeh assign popup se hota hai; yeh check API / doosre raston ke liye bhi hai.
+        assigned = frappe.db.exists(
+            "ToDo",
+            {"reference_type": self.doctype, "reference_name": self.name, "status": ["!=", "Cancelled"]},
+        )
+        if not assigned:
+            frappe.throw(
+                _("Please assign this work order to someone (Assigned To) before submitting."),
+                title=_("Assignment Required"),
+            )
+
     def on_submit(self):
         self.db_set("work_status", "Not Started")
 

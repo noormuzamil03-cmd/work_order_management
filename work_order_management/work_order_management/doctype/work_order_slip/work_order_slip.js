@@ -200,3 +200,126 @@ function wos_set_headline(frm) {
 		color
 	);
 }
+
+
+/* ---------- Submit se pehle assign: popup ke andar hi assign karein ---------- */
+frappe.ui.form.on("Work Order Slip", {
+    before_submit(frm) {
+        const assigned = (frm.get_docinfo().assignments || []).length
+            || JSON.parse(frm.doc._assign || "[]").length;
+        if (assigned) return;
+
+        frappe.validated = false; // submit roko, pehle assign
+        wos_assign_dialog(frm);
+    },
+});
+
+function wos_assign_dialog(frm) {
+    const esc = frappe.utils.escape_html;
+    const prio = frm.doc.priority || "Normal";
+    const prio_color = { Normal: "green", Urgent: "orange", Emergency: "red" }[prio] || "gray";
+    const todo_priority = prio === "Normal" ? "Medium" : "High";
+
+    const info = (label, value) => `
+        <div style="min-width:0">
+            <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:.04em">${label}</div>
+            <div style="font-weight:600;color:var(--text-color);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(value || "—")}</div>
+        </div>`;
+
+    const d = new frappe.ui.Dialog({
+        title: __("Assign before submitting"),
+        size: "large",
+        fields: [
+            {
+                fieldtype: "HTML",
+                fieldname: "intro",
+                options: `
+                    <div style="display:flex;gap:12px;align-items:flex-start;padding:12px 14px;margin-bottom:12px;
+                                border-radius:10px;background:var(--subtle-accent,#f4f5f6);border:1px solid var(--border-color)">
+                        <div style="flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+                                    background:var(--blue-100,#dbeafe);color:var(--blue-600,#2563eb);font-size:17px">&#128100;</div>
+                        <div style="flex:1;min-width:0">
+                            <div style="font-weight:600;color:var(--text-color)">${__("This work order is not assigned to anyone yet")}</div>
+                            <div style="color:var(--text-muted);font-size:13px;margin-top:2px">
+                                ${__("Choose who will do this work. The slip will be submitted right after assigning.")}
+                            </div>
+                        </div>
+                        <span class="indicator-pill ${prio_color}" style="flex:none">${esc(prio)}</span>
+                    </div>
+                    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:0 2px 6px">
+                        ${info(__("Slip"), frm.doc.name)}
+                        ${info(__("Department"), frm.doc.requesting_department)}
+                        ${info(__("Machine"), frm.doc.machine_name)}
+                        ${info(__("Assigned Dept."), frm.doc.assigned_department)}
+                    </div>`,
+            },
+            { fieldtype: "Section Break" },
+            {
+                fieldtype: "MultiSelectPills",
+                fieldname: "assign_to",
+                label: __("Assign To"),
+                reqd: 1,
+                description: __("Type a name and pick one or more users."),
+                get_data: (txt) => frappe.db.get_link_options("User", txt, { user_type: "System User", enabled: 1 }),
+            },
+            {
+                fieldtype: "Check",
+                fieldname: "assign_to_me",
+                label: __("Assign to me"),
+                change() {
+                    const f = d.fields_dict.assign_to;
+                    const me = frappe.session.user;
+                    let v = f.get_value() || [];
+                    v = d.get_value("assign_to_me") ? [...new Set([...v, me])] : v.filter((u) => u !== me);
+                    f.set_value(v);
+                },
+            },
+            { fieldtype: "Column Break" },
+            {
+                fieldtype: "Date",
+                fieldname: "date",
+                label: __("Complete By"),
+                description: __("Optional"),
+            },
+            { fieldtype: "Section Break" },
+            {
+                fieldtype: "Small Text",
+                fieldname: "comment",
+                label: __("Note for the assignee"),
+                description: __("Optional — any instruction for the person doing the work."),
+            },
+        ],
+        primary_action_label: __("Assign & Submit"),
+        primary_action(values) {
+            const users = values.assign_to || [];
+            if (!users.length) {
+                frappe.msgprint({ title: __("Select a user"), message: __("Please choose at least one person to assign."), indicator: "orange" });
+                return;
+            }
+            d.get_primary_btn().prop("disabled", true);
+            frappe.call({
+                method: "frappe.desk.form.assign_to.add",
+                args: {
+                    doctype: frm.doctype,
+                    name: frm.doc.name,
+                    assign_to: users,
+                    date: values.date,
+                    priority: todo_priority,
+                    description: values.comment || __("Work Order {0}", [frm.doc.name]),
+                },
+                freeze: true,
+                freeze_message: __("Assigning..."),
+            }).then(() => {
+                d.hide();
+                frappe.show_alert({ message: __("Assigned. Submitting..."), indicator: "green" });
+                return frm.reload_doc().then(() => frm.save("Submit"));
+            }).catch(() => d.get_primary_btn().prop("disabled", false));
+        },
+        secondary_action_label: __("Cancel"),
+        secondary_action() {
+            d.hide();
+        },
+    });
+
+    d.show();
+}

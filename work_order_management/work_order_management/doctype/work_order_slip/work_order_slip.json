@@ -101,7 +101,8 @@
    "fieldname": "machine_name",
    "fieldtype": "Data",
    "in_list_view": 1,
-   "label": "Machine Name"
+   "label": "Machine Name",
+   "reqd": 1
   },
   {
    "fieldname": "sb_defect",
@@ -210,7 +211,7 @@
    "link_fieldname": "work_order_slip"
   }
  ],
- "modified": "2026-10-08 11:48:58.007867",
+ "modified": "2026-11-28 14:30:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Order Slip",
