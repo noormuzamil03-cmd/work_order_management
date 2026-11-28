@@ -37,9 +37,6 @@ OLD_CARDS = ("WOS Not Started", "WOS In Progress", "WOS Urgent Open", "WOS Compl
              "WOS Awaiting Approval", "WOS Raised Today", "WOS Raised This Month",
              "WOC Approved Today", "WOC Approved This Month")
 OLD_CHARTS = ("WOS by Status", "WOS Open by Department", "WOS Daily Trend", "WOS Open by Priority")
-# In doctypes ke "New" buttons upar command center mein hain, is liye shortcut dobara nahi dikhate.
-HERO_NEW = ("Work Order Slip", "HSE Register", "Work Permit")
-
 CHARTS = []
 CHART_LABELS = {
     "WOS by Status": "Work Orders by Status",
@@ -526,7 +523,7 @@ def build():
     ]
     content.append(header("Quick Actions"))
     content += [{"id": _hid(), "type": "shortcut", "data": {"shortcut_name": s.label, "col": 3}}
-                for s in ws.shortcuts if not (s.doc_view == "New" and s.link_to in HERO_NEW)]
+                for s in ws.shortcuts]
     cards = [l.label for l in ws.links if l.type == "Card Break"]
     if cards:
         content.append(header("Reports &amp; Masters"))
