@@ -28,9 +28,6 @@ NUMBER_CARDS = [
     ("WOS Not Started", "Blue", _filters(SUBMITTED, ("work_status", "=", "Not Started"))),
     ("WOS In Progress", "Orange", _filters(SUBMITTED, ("work_status", "=", "In Progress"))),
     ("WOS Urgent Open", "Red", _filters(SUBMITTED, OPEN, ("priority", "in", ["Urgent", "Emergency"]))),
-    ("WOS Completed This Month", "Green", _filters(("work_status", "=", "Completed"), ("date", "Timespan", "this month"))),
-    ("WOS Raised Today", "Cyan", _filters(("date", "Timespan", "today"))),
-    ("WOS Awaiting Approval", "Grey", _filters(SUBMITTED, ("work_status", "=", "Pending Approval"))),
 ]
 CARD_LABELS = {
     "WOS Not Started": "Not Started",
