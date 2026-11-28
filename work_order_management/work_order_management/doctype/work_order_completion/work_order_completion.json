@@ -36,6 +36,8 @@
   "completion_date",
   "completion_time",
   "downtime_hours",
+  "approval_wait_hours",
+  "total_hours",
   "cb_5",
   "received_by",
   "received_by_employee",
@@ -48,6 +50,8 @@
   "cb_approval",
   "approved_by",
   "approved_on",
+  "rework_count",
+  "pending_since",
   "workflow_state",
   "amended_from"
  ],
@@ -222,12 +226,32 @@
    "read_only": 1
   },
   {
-   "description": "From slip date/time to completion date/time",
+   "description": "Slip se kaam mukammal hone (Send for Approval) tak. Approval ka intezar is mein shamil nahi.",
    "fieldname": "downtime_hours",
    "fieldtype": "Float",
-   "label": "Downtime (Hours)",
-   "precision": "1",
+   "label": "Downtime / Repair Time (Hours)",
+   "precision": "2",
    "read_only": 1
+  },
+  {
+   "fieldname": "approval_wait_hours",
+   "fieldtype": "Float",
+   "label": "Approval Wait (Hours)",
+   "precision": "2",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1,
+   "description": "Send for Approval se Approve tak ka intezar (har round ka jama)."
+  },
+  {
+   "fieldname": "total_hours",
+   "fieldtype": "Float",
+   "label": "Total Time (Hours)",
+   "precision": "2",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1,
+   "description": "Slip se Approve tak poora waqt."
   },
   {
    "fieldname": "cb_5",
@@ -294,6 +318,24 @@
    "read_only": 1
   },
   {
+   "fieldname": "rework_count",
+   "fieldtype": "Int",
+   "label": "Rework Count",
+   "read_only": 1,
+   "no_copy": 1,
+   "allow_on_submit": 1,
+   "description": "Kitni dafa Send Back for Rework hua."
+  },
+  {
+   "fieldname": "pending_since",
+   "fieldtype": "Datetime",
+   "label": "Pending Approval Since",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1,
+   "allow_on_submit": 1
+  },
+  {
    "allow_on_submit": 1,
    "fieldname": "workflow_state",
    "fieldtype": "Link",
@@ -335,7 +377,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-08 11:48:58.203016",
+ "modified": "2026-11-28 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Order Completion",

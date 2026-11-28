@@ -10,7 +10,7 @@
 	.wo .title { font-size: 17px; font-weight: bold; margin-top: 2px; }
 	.wo .meta { text-align: right; font-size: 12px; color: #555; line-height: 1.5; }
 	.wo .rule { border-bottom: 2px solid #222; margin: 6px 0 8px; }
-	.wo .summary td { border: 1px solid #bbb; padding: 5px 8px; text-align: center; width: 25%; }
+	.wo .summary td { border: 1px solid #bbb; padding: 5px 8px; text-align: center; width: 20%; }
 	.wo .summary .num { font-size: 18px; font-weight: bold; display: block; }
 	.wo .summary .lbl { font-size: 10.5px; color: #555; text-transform: uppercase; letter-spacing: .5px; }
 	.wo .grid { table-layout: fixed; margin-top: 8px; }
@@ -20,6 +20,7 @@
 	.wo .nowrap { white-space: nowrap; }
 	.wo .open { color: #c0392b; font-weight: bold; }
 	.wo .done { color: #1e8449; font-weight: bold; }
+	.wo .wait { color: #b9770e; font-weight: bold; }
 	.wo .muted { color: #777; }
 	.wo .grid td { unicode-bidi: plaintext; }
 	.wo .sign { position: absolute; left: 0; right: 0; bottom: 0; page-break-inside: avoid; break-inside: avoid; }
@@ -38,6 +39,7 @@
 	var esc = function (t) { return t ? frappe.utils.escape_html(String(t)) : "-"; };
 	var rows = data.filter(function (r) { return r.work_order; });
 	var completed = rows.filter(function (r) { return r.status === "Completed"; }).length;
+	var awaiting = rows.filter(function (r) { return r.status === "Pending Approval"; }).length;
 	var repeated = rows.filter(function (r) { return r.complaint_type === "Repeated"; }).length;
 %}
 
@@ -66,7 +68,8 @@
 		<tr>
 			<td><span class="num">{%= rows.length %}</span><span class="lbl">Total Work Orders</span></td>
 			<td><span class="num">{%= completed %}</span><span class="lbl">Completed</span></td>
-			<td><span class="num">{%= rows.length - completed %}</span><span class="lbl">Open</span></td>
+			<td><span class="num">{%= awaiting %}</span><span class="lbl">Work Done &middot; Awaiting Approval</span></td>
+			<td><span class="num">{%= rows.length - completed - awaiting %}</span><span class="lbl">Open (Repair Pending)</span></td>
 			<td><span class="num">{%= repeated %}</span><span class="lbl">Repeated Complaints</span></td>
 		</tr>
 	</table>
@@ -85,7 +88,7 @@
 				<th>Work Order</th>
 				<th>Fault Date / Time</th>
 				<th>OK Date / Time</th>
-				<th>Downtime (DD:HH:MM)</th>
+				<th>Repair / Approval Wait (DD:HH:MM)</th>
 				<th>Shift</th>
 				<th>Issuing Dept.</th>
 				<th>Receiving Dept.</th>
@@ -100,20 +103,20 @@
 			{% if (!rows.length) { %}
 				<tr><td colspan="13" class="empty">No work orders found for the selected filters.</td></tr>
 			{% } %}
-			{% for (var i = 0; i < rows.length; i++) { var r = rows[i]; var is_open = r.status !== "Completed"; %}
+			{% for (var i = 0; i < rows.length; i++) { var r = rows[i]; var is_open = r.status !== "Completed" && r.status !== "Pending Approval"; var is_wait = r.status === "Pending Approval"; %}
 			<tr>
 				<td>{%= i + 1 %}</td>
 				<td class="nowrap"><b>{%= esc(r.work_order) %}</b></td>
 				<td class="nowrap">{%= fmt_date(r.fault_date) %}<br><span class="muted">{%= r.fault_time || "-" %}</span></td>
 				<td class="nowrap">{%= fmt_date(r.ok_date) %}<br><span class="muted">{%= r.ok_time || "-" %}</span></td>
-				<td class="nowrap {%= is_open ? "open" : "" %}">{%= esc(r.downtime) %}</td>
+				<td class="nowrap"><span class="{%= is_open ? "open" : "" %}">{%= esc(r.downtime) %}</span>{% if (r.approval_wait) { %}<br><span class="{%= is_wait ? "wait" : "muted" %}">Wait: {%= esc(r.approval_wait) %}</span>{% } %}</td>
 				<td>{%= esc(r.shift) %}</td>
 				<td>{%= esc(r.issuing_department) %}</td>
 				<td>{%= esc(r.receiving_department) %}</td>
 				<td>{%= esc(r.fault_description) %}</td>
 				<td>{%= esc(r.remarks) %}</td>
 				<td>{%= r.completed_by_names ? esc(r.completed_by_names) : esc(who(r.completed_by)) %}</td>
-				<td class="{%= is_open ? "open" : "done" %}">{%= esc(r.status) %}</td>
+				<td class="{%= is_open ? "open" : (is_wait ? "wait" : "done") %}">{%= esc(r.status) %}{% if (r.rework_count) { %}<br><span class="muted">Rework: {%= r.rework_count %}</span>{% } %}</td>
 				<td class="nowrap">{%= esc(r.complaint_type) %}</td>
 			</tr>
 			{% } %}

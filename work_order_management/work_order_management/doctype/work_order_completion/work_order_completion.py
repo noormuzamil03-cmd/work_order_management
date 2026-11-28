@@ -1,7 +1,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import add_days, get_datetime, now_datetime, nowdate, nowtime, time_diff_in_hours
+from frappe.utils import add_days, cint, flt, get_datetime, now_datetime, nowdate, nowtime, time_diff_in_hours
 
 # Workflow stage -> status shown on the Work Order Slip
 SLIP_STATUS = {
@@ -25,6 +25,7 @@ class WorkOrderCompletion(Document):
 
         amended_from: DF.Link | None
         approved_by: DF.Link | None
+        approval_wait_hours: DF.Float
         approved_on: DF.Datetime | None
         approver_remarks: DF.SmallText | None
         asset: DF.Data | None
@@ -39,6 +40,7 @@ class WorkOrderCompletion(Document):
         downtime_hours: DF.Float
         machine_name: DF.Data | None
         parts: DF.Table[WorkOrderCompletionPart]
+        pending_since: DF.Datetime | None
         priority: DF.Data | None
         received_by: DF.Link | None
         received_by_card: DF.Data | None
@@ -47,9 +49,11 @@ class WorkOrderCompletion(Document):
         reference_no: DF.Data | None
         remarks: DF.SmallText | None
         requesting_department: DF.Link | None
+        rework_count: DF.Int
         shift: DF.Link | None
         slip_date: DF.Date | None
         slip_time: DF.Time | None
+        total_hours: DF.Float
         work_order_slip: DF.Link
         work_status: DF.Literal["Pending", "Completed"]
         workflow_state: DF.Link | None
@@ -71,12 +75,8 @@ class WorkOrderCompletion(Document):
         if other:
             frappe.throw(_("A Work Order Completion ({0}) already exists for this slip.").format(other))
 
-        # Completion date/time = the moment the work is sent for approval
-        before = self.get_doc_before_save()
-        if self.workflow_state == "Pending Approval" and (not before or before.workflow_state != "Pending Approval"):
-            current = now_datetime()
-            self.completion_date = current.strftime("%Y-%m-%d")
-            self.completion_time = current.strftime("%H:%M:%S")
+        # ---- Time tracking per stage (see track_stage_times) ----
+        self.track_stage_times(slip)
 
         # Never leave completion date/time empty
         if not self.completion_date or not self.completion_time:
@@ -95,7 +95,52 @@ class WorkOrderCompletion(Document):
             self.completion_date = self.completion_date or nowdate()
             self.completion_time = self.completion_time or nowtime()
 
-        self.downtime_hours = self.get_downtime(slip)
+        if not self.workflow_state:
+            # No workflow (old records / direct save): plain slip -> completion time
+            self.downtime_hours = self.get_downtime(slip)
+
+    # ------------------------------------------------------------------
+    # Stage times
+    #   Repair time (downtime_hours) : slip -> work sent for approval,
+    #                                  minus earlier approval waits (rework rounds)
+    #   Approval wait               : every "Pending Approval" period, summed
+    #   Total                       : slip -> approved
+    # The approver's delay is never counted against the repairing department.
+    # ------------------------------------------------------------------
+    def track_stage_times(self, slip):
+        before = self.get_doc_before_save()
+        prev_state = before.workflow_state if before else None
+        state = self.workflow_state
+        current = now_datetime()
+
+        # Leaving "Pending Approval" (Approve or Send Back for Rework): close the waiting period
+        if prev_state == "Pending Approval" and state != "Pending Approval":
+            self.close_approval_wait(current)
+            if state == "Rework Required":
+                self.rework_count = cint(self.rework_count) + 1
+
+        # Entering "Pending Approval": work is done now
+        if state == "Pending Approval" and prev_state != "Pending Approval":
+            self.completion_date = current.strftime("%Y-%m-%d")
+            self.completion_time = current.strftime("%H:%M:%S")
+            self.pending_since = current
+            repair = time_diff_in_hours(current, self.slip_datetime(slip)) - flt(self.approval_wait_hours)
+            if repair < 0:
+                frappe.throw(_("Completion Date/Time cannot be before the Slip Date/Time."))
+            self.downtime_hours = round(repair, 2)
+
+    def close_approval_wait(self, current):
+        since = self.pending_since
+        if not since and self.completion_date:
+            # Records sent for approval before this tracking existed
+            since = get_datetime(f"{self.completion_date} {self.completion_time or '00:00:00'}")
+        if since:
+            waited = max(time_diff_in_hours(current, get_datetime(since)), 0)
+            self.approval_wait_hours = round(flt(self.approval_wait_hours) + waited, 2)
+        self.pending_since = None
+
+    def slip_datetime(self, slip):
+        return get_datetime(f"{slip.date} {slip.time or '00:00:00'}")
 
     def validate_ready_for_approval(self):
         required = (
@@ -124,6 +169,11 @@ class WorkOrderCompletion(Document):
             frappe.throw(_("You can approve only when Work Status is 'Completed'."))
         self.approved_by = frappe.session.user
         self.approved_on = now_datetime()
+        slip = frappe.db.get_value("Work Order Slip", self.work_order_slip, ["date", "time"], as_dict=True)
+        if slip and slip.date:
+            self.total_hours = round(max(time_diff_in_hours(self.approved_on, self.slip_datetime(slip)), 0), 2)
+            if not flt(self.downtime_hours):
+                self.downtime_hours = round(max(self.total_hours - flt(self.approval_wait_hours), 0), 2)
 
     def get_downtime(self, slip):
         if not (slip.date and self.completion_date):

@@ -145,8 +145,58 @@ frappe.ui.form.on("Work Order Slip", {
 		}
 
 		frm.dashboard.add_indicator(
-			__("Work Status: {0}", [__(frm.doc.work_status)]),
+			__("Work Status: {0}", [__(frm.doc.work_status === "Pending Approval" ? "Awaiting Approval" : frm.doc.work_status)]),
 			WOS_COLORS[frm.doc.work_status] || "blue"
 		);
+
+		wos_set_headline(frm);
 	},
 });
+
+/* ---------- Headline: kis ke paas pending hai ---------- */
+
+function wos_set_headline(frm) {
+	if (frm.doc.docstatus !== 1 || !frm.doc.assigned_department) return;
+	const esc = frappe.utils.escape_html;
+	const dept = esc((frm.doc.assigned_department || "").replace(/ - [^-]+$/, ""));
+	const status = frm.doc.work_status || "Not Started";
+
+	if (status === "Completed") {
+		frm.dashboard.set_headline_alert(`<span class="indicator green">${__("Completed and approved")}</span>`, "green");
+		return;
+	}
+
+	if (status === "Pending Approval") {
+		const show = (since) => {
+			const age = since ? " · " + __("waiting since {0}", [frappe.datetime.prettyDate(since)]) : "";
+			frm.dashboard.set_headline_alert(
+				`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+					<span class="indicator-pill orange">${__("Awaiting Approval")}</span>
+					<span>${__("Work done by {0}. Waiting for the approver.", [`<b>${dept}</b>`])}</span>
+					<span class="text-muted">${age}</span>
+				</div>`,
+				"orange"
+			);
+		};
+		if (!frm.doc.work_order_completion) return show(null);
+		frappe.db
+			.get_value("Work Order Completion", frm.doc.work_order_completion, ["pending_since", "completion_date", "completion_time"])
+			.then((r) => {
+				const c = r.message || {};
+				show(c.pending_since || (c.completion_date ? `${c.completion_date} ${c.completion_time || "00:00:00"}` : null));
+			})
+			.catch(() => show(null));
+		return;
+	}
+
+	const prio = frm.doc.priority || "Normal";
+	const color = { Normal: "blue", Urgent: "orange", Emergency: "red" }[prio] || "blue";
+	frm.dashboard.set_headline_alert(
+		`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+			<span class="indicator-pill ${color}">${__(prio)}</span>
+			<span>${__("Pending with {0}", [`<b>${dept}</b>`])}</span>
+			<span class="text-muted">· ${__(status)}</span>
+		</div>`,
+		color
+	);
+}

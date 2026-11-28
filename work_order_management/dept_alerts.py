@@ -4,9 +4,14 @@ pata chale (bell notification) aur list mein un ke pending slips highlight hon."
 
 import frappe
 from frappe import _
+from frappe.utils import get_datetime, now_datetime, time_diff_in_hours
 
 DOCTYPE = "Work Order Slip"
-DONE_STATUSES = ("Completed",)
+COMPLETION = "Work Order Completion"
+AWAITING = "Pending Approval"
+# Department ke liye "pending" sirf woh jin par kaam abhi baqi hai.
+# "Pending Approval" = kaam ho chuka, approver ke paas hai -> department ke khilaf nahi ginna.
+DONE_STATUSES = ("Completed", AWAITING)
 
 
 def department_tree(department):
@@ -104,31 +109,83 @@ def get_my_pending() -> dict:
         order_by="creation desc",
         limit_page_length=500,
     )
+    awaiting = frappe.get_list(
+        DOCTYPE,
+        filters={"docstatus": 1, "assigned_department": ["in", depts], "work_status": AWAITING},
+        fields=["name", "priority", "work_status", "machine_name", "assigned_department", "work_order_completion"],
+        order_by="creation asc",
+        limit_page_length=500,
+    )
+    add_waiting_since(awaiting)
     return {
         "departments": depts,
         "labels": [d.rsplit(" - ", 1)[0] for d in own],
         "pending": pending,
+        "awaiting": awaiting,
     }
+
+
+def add_waiting_since(slips):
+    """Har slip mein 'waiting_since' (kaam kab approval ke liye bheja) aur 'waiting_hours'."""
+    names = [s.work_order_completion for s in slips if s.get("work_order_completion")]
+    info = {}
+    if names:
+        for c in frappe.get_all(
+            COMPLETION,
+            filters={"name": ["in", names]},
+            fields=["name", "pending_since", "completion_date", "completion_time"],
+        ):
+            since = c.pending_since or (
+                get_datetime(f"{c.completion_date} {c.completion_time or '00:00:00'}") if c.completion_date else None
+            )
+            info[c.name] = since
+    now = now_datetime()
+    for s in slips:
+        since = info.get(s.get("work_order_completion"))
+        s["waiting_since"] = since
+        s["waiting_hours"] = round(max(time_diff_in_hours(now, since), 0), 1) if since else None
 
 
 @frappe.whitelist()
 def get_department_overview() -> dict:
-    """Pending (submitted, not completed) slips per assigned department,
-    sirf woh jo user ko dekhne ki permission hai."""
+    """Har assigned department ke open slips: kaam baqi (pending) aur approval ka intezar (awaiting).
+    Sirf woh jo user ko dekhne ki permission hai."""
     rows = frappe.get_list(
         DOCTYPE,
-        filters={"docstatus": 1, "work_status": ["not in", DONE_STATUSES]},
-        fields=["assigned_department", "priority", "count(name) as count"],
-        group_by="assigned_department, priority",
+        filters={"docstatus": 1, "work_status": ["!=", "Completed"]},
+        fields=["assigned_department", "priority", "work_status", "count(name) as count"],
+        group_by="assigned_department, priority, work_status",
         order_by="assigned_department asc",
         limit_page_length=0,
     )
     out = {}
     for r in rows:
         dept = r.assigned_department or "Not set"
-        d = out.setdefault(dept, {"department": dept, "label": dept.rsplit(" - ", 1)[0], "total": 0, "urgent": 0})
+        d = out.setdefault(dept, {"department": dept, "label": dept.rsplit(" - ", 1)[0],
+                                  "total": 0, "urgent": 0, "awaiting": 0})
+        if r.work_status == AWAITING:
+            d["awaiting"] += r.count
+            continue
         d["total"] += r.count
         if r.priority in ("Urgent", "Emergency"):
             d["urgent"] += r.count
-    data = sorted(out.values(), key=lambda x: (-x["total"], x["label"]))
-    return {"departments": data, "total": sum(d["total"] for d in data)}
+    data = sorted(out.values(), key=lambda x: (-x["total"], -x["awaiting"], x["label"]))
+    return {
+        "departments": data,
+        "total": sum(d["total"] for d in data),
+        "awaiting": sum(d["awaiting"] for d in data),
+    }
+
+
+@frappe.whitelist()
+def get_awaiting_approval() -> dict:
+    """Woh slips jin ka kaam ho chuka aur approval ka intezar hai, sab se purani pehle."""
+    slips = frappe.get_list(
+        DOCTYPE,
+        filters={"docstatus": 1, "work_status": AWAITING},
+        fields=["name", "priority", "machine_name", "assigned_department", "work_order_completion"],
+        limit_page_length=500,
+    )
+    add_waiting_since(slips)
+    slips.sort(key=lambda s: -(s["waiting_hours"] or 0))
+    return {"rows": slips, "total": len(slips)}

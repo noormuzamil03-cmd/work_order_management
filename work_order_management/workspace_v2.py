@@ -21,7 +21,8 @@ def _filters(*conds):
 
 
 SUBMITTED = ("docstatus", "=", 1)
-OPEN = ("work_status", "not in", ["Completed"])
+# Open = kaam abhi baqi (department ke paas). "Pending Approval" = kaam ho chuka, approver ke paas.
+OPEN = ("work_status", "not in", ["Completed", "Pending Approval"])
 
 NUMBER_CARDS = [
     ("WOS Not Started", "Blue", _filters(SUBMITTED, ("work_status", "=", "Not Started"))),
@@ -29,7 +30,7 @@ NUMBER_CARDS = [
     ("WOS Urgent Open", "Red", _filters(SUBMITTED, OPEN, ("priority", "in", ["Urgent", "Emergency"]))),
     ("WOS Completed This Month", "Green", _filters(("work_status", "=", "Completed"), ("date", "Timespan", "this month"))),
     ("WOS Raised Today", "Cyan", _filters(("date", "Timespan", "today"))),
-    ("WOS Drafts", "Grey", _filters(("docstatus", "=", 0))),
+    ("WOS Awaiting Approval", "Grey", _filters(SUBMITTED, ("work_status", "=", "Pending Approval"))),
 ]
 CARD_LABELS = {
     "WOS Not Started": "Not Started",
@@ -37,7 +38,7 @@ CARD_LABELS = {
     "WOS Urgent Open": "Urgent / Emergency (open)",
     "WOS Completed This Month": "Completed This Month",
     "WOS Raised Today": "Raised Today",
-    "WOS Drafts": "Drafts (not submitted)",
+    "WOS Awaiting Approval": "Work Done · Awaiting Approval",
 }
 
 CHARTS = [
@@ -79,9 +80,9 @@ CHARTS = [
 ]
 CHART_LABELS = {
     "WOS by Status": "Work Orders by Status",
-    "WOS Open by Department": "Open Work Orders by Department",
+    "WOS Open by Department": "Pending Work by Department (approval excluded)",
     "WOS Daily Trend": "Work Orders Raised (last 30 days)",
-    "WOS Open by Priority": "Open Work Orders by Priority",
+    "WOS Open by Priority": "Pending Work by Priority",
 }
 
 EXTRA_SHORTCUTS = [
@@ -116,6 +117,14 @@ BLOCK_HTML = """
         <div><div class="wom-title">Pending by department</div><div class="wom-sub wom-total">Loading…</div></div>
       </div>
       <div class="wom-bars"><div class="wom-empty">Loading…</div></div>
+    </section>
+    <section class="wom-card wom-wide">
+      <div class="wom-card-h">
+        <div><div class="wom-title">Work done · waiting for approval</div>
+          <div class="wom-sub wom-wait-sub">Loading…</div></div>
+        <button class="wom-link" data-awaiting>View all</button>
+      </div>
+      <div class="wom-list wom-wait"><div class="wom-empty">Loading…</div></div>
     </section>
   </div>
 </div>
@@ -164,6 +173,13 @@ BLOCK_CSS = """
 .wom-fill { height:100%; border-radius:999px; background:var(--primary, #7c5cfc); }
 .wom-empty { padding:18px 6px; text-align:center; color:var(--text-muted); font-size:13px; }
 .wom-ok { color:var(--green-600, #16a34a); font-weight:600; }
+.wom-wide { grid-column: 1 / -1; }
+.wom-row.wait { border-left-color:var(--gray-400, #9ca3af); }
+.wom-age { font-size:12px; font-weight:700; padding:1px 8px; border-radius:999px; white-space:nowrap;
+  background:var(--gray-100, #f3f4f6); color:var(--gray-700, #374151); }
+.wom-age.a2 { background:var(--orange-100, #ffedd5); color:var(--orange-700, #c2410c); }
+.wom-age.a3 { background:var(--red-100, #fee2e2); color:var(--red-700, #b91c1c); }
+.wom-buckets { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
 """
 
 BLOCK_JS = """
@@ -182,7 +198,7 @@ el.querySelectorAll("[data-new]").forEach((b) => b.addEventListener("click", () 
 let mine_depts = [];
 $("[data-mine]").addEventListener("click", () => {
   if (!mine_depts.length) return frappe.set_route("List", SLIP);
-  frappe.route_options = { docstatus: 1, assigned_department: ["in", mine_depts], work_status: ["!=", "Completed"] };
+  frappe.route_options = { docstatus: 1, assigned_department: ["in", mine_depts], work_status: ["not in", ["Completed", "Pending Approval"]] };
   frappe.set_route("List", SLIP);
 });
 
@@ -213,21 +229,61 @@ frappe.xcall("work_order_management.dept_alerts.get_my_pending").then((r) => {
 
 frappe.xcall("work_order_management.dept_alerts.get_department_overview").then((r) => {
   const list = r.departments || [];
-  $(".wom-total").textContent = __("{0} open work orders", [r.total || 0]);
+  $(".wom-total").textContent = __("{0} pending (work not done)", [r.total || 0]) +
+    (r.awaiting ? " · " + __("{0} awaiting approval", [r.awaiting]) : "");
   const box = $(".wom-bars");
   if (!list.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("No open work orders.") + "</div>"; return; }
-  const max = Math.max(...list.map((d) => d.total));
+  const max = Math.max(1, ...list.map((d) => d.total));
   box.innerHTML = list.slice(0, 8).map((d) => `
     <div class="wom-bar" data-dept="${esc(d.department)}">
       <div class="wom-bar-top"><span>${esc(d.label)}</span>
-        <span>${d.urgent ? '<span class="u">' + d.urgent + " " + __("urgent") + "</span> · " : ""}<b>${d.total}</b></span></div>
+        <span>${d.urgent ? '<span class="u">' + d.urgent + " " + __("urgent") + "</span> · " : ""}${d.awaiting ? '<span class="wom-sub">' + d.awaiting + " " + __("awaiting approval") + "</span> · " : ""}<b>${d.total}</b></span></div>
       <div class="wom-track"><div class="wom-fill" style="width:${Math.max(4, Math.round((d.total / max) * 100))}%"></div></div>
     </div>`).join("");
   box.querySelectorAll(".wom-bar").forEach((b) => b.addEventListener("click", () => {
-    frappe.route_options = { docstatus: 1, assigned_department: b.dataset.dept, work_status: ["!=", "Completed"] };
+    frappe.route_options = { docstatus: 1, assigned_department: b.dataset.dept, work_status: ["not in", ["Completed", "Pending Approval"]] };
     frappe.set_route("List", SLIP);
   }));
 }).catch(() => { $(".wom-bars").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
+
+$("[data-awaiting]").addEventListener("click", () => {
+  frappe.route_options = { docstatus: 1, work_status: "Pending Approval" };
+  frappe.set_route("List", SLIP);
+});
+
+const age_label = (h) => {
+  if (h == null) return "";
+  if (h < 1) return Math.round(h * 60) + " min";
+  if (h < 24) return h.toFixed(1) + " h";
+  return Math.floor(h / 24) + "d " + Math.round(h % 24) + "h";
+};
+frappe.xcall("work_order_management.dept_alerts.get_awaiting_approval").then((r) => {
+  const rows = r.rows || [];
+  const box = $(".wom-wait");
+  const b1 = rows.filter((x) => (x.waiting_hours || 0) < 4).length;
+  const b2 = rows.filter((x) => (x.waiting_hours || 0) >= 4 && (x.waiting_hours || 0) < 24).length;
+  const b3 = rows.filter((x) => (x.waiting_hours || 0) >= 24).length;
+  $(".wom-wait-sub").innerHTML = rows.length
+    ? __("{0} work orders are done and waiting for the approver. This time is not counted against the departments.", [rows.length]) +
+      '<div class="wom-buckets"><span class="wom-age">' + b1 + " · 0-4 h</span>" +
+      '<span class="wom-age a2">' + b2 + " · 4-24 h</span>" +
+      '<span class="wom-age a3">' + b3 + " · 24 h+</span></div>"
+    : '<span class="wom-ok">' + __("Nothing waiting for approval.") + "</span>";
+  if (!rows.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("All done work is approved.") + "</div>"; return; }
+  box.innerHTML = rows.slice(0, 8).map((p) => {
+    const h = p.waiting_hours || 0;
+    const cls = h >= 24 ? "a3" : h >= 4 ? "a2" : "";
+    const dept = (p.assigned_department || "").replace(/ - [^-]+$/, "");
+    return `
+    <div class="wom-row wait" data-name="${esc(p.name)}">
+      <span class="id">${esc(p.name)}</span>
+      <span class="m">${esc(p.machine_name || "")} <span class="wom-sub">· ${esc(dept)}</span></span>
+      <span class="wom-pill ${esc(p.priority)}">${esc(__(p.priority || "Normal"))}</span>
+      <span class="wom-age ${cls}">${esc(age_label(p.waiting_hours))}</span>
+    </div>`;
+  }).join("") + (rows.length > 8 ? '<div class="wom-sub" style="text-align:center">+' + (rows.length - 8) + " " + __("more") + "</div>" : "");
+  box.querySelectorAll(".wom-row").forEach((row) => row.addEventListener("click", () => frappe.set_route("Form", SLIP, row.dataset.name)));
+}).catch(() => { $(".wom-wait").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
 """
 
 

@@ -34,9 +34,7 @@ frappe.ui.form.on("Work Order Completion", {
 		const help = WOC_HELP[frm.doc.workflow_state || "Draft"];
 		frm.set_intro(help ? __(help[0]) : "", help ? help[1] : "");
 
-		if (frm.doc.downtime_hours) {
-			frm.dashboard.add_indicator(__("Downtime: {0} hours", [frm.doc.downtime_hours]), "blue");
-		}
+		woc_time_indicators(frm);
 	},
 
 	work_status(frm) {
@@ -51,17 +49,45 @@ frappe.ui.form.on("Work Order Completion", {
 	completion_time(frm) { frm.trigger("calc_downtime"); },
 
 	calc_downtime(frm) {
-		const d = frm.doc;
-		if (!d.slip_date || !d.completion_date) {
-			frm.set_value("downtime_hours", 0);
-			return;
-		}
-		const start = moment(`${d.slip_date} ${d.slip_time || "00:00:00"}`);
-		const end = moment(`${d.completion_date} ${d.completion_time || "00:00:00"}`);
-		const hours = end.diff(start, "minutes") / 60;
-		frm.set_value("downtime_hours", hours >= 0 ? Math.round(hours * 10) / 10 : 0);
+		// Downtime / Repair Time ab server khud nikalta hai (Send for Approval par).
 	},
 });
+
+/* ---------- Stage times: repair vs approval wait ---------- */
+function woc_hours(h) {
+	h = flt(h);
+	const d = Math.floor(h / 24);
+	const rest = h - d * 24;
+	const hh = Math.floor(rest);
+	const mm = Math.round((rest - hh) * 60);
+	return (d ? d + "d " : "") + hh + "h " + String(mm).padStart(2, "0") + "m";
+}
+
+function woc_time_indicators(frm) {
+	const d = frm.doc;
+	const state = d.workflow_state || "Draft";
+	if (["Pending Approval", "Approved"].includes(state) && d.downtime_hours) {
+		frm.dashboard.add_indicator(__("Repair Time: {0}", [woc_hours(d.downtime_hours)]), "blue");
+	}
+	if (state === "Pending Approval") {
+		const since = d.pending_since || (d.completion_date ? `${d.completion_date} ${d.completion_time || "00:00:00"}` : null);
+		if (since) {
+			const running = moment().diff(moment(since), "minutes") / 60;
+			frm.dashboard.add_indicator(
+				__("Waiting for approval: {0}", [woc_hours(flt(d.approval_wait_hours) + Math.max(running, 0))]),
+				"orange"
+			);
+		}
+	} else if (flt(d.approval_wait_hours)) {
+		frm.dashboard.add_indicator(__("Approval Wait: {0}", [woc_hours(d.approval_wait_hours)]), "gray");
+	}
+	if (state === "Approved" && d.total_hours) {
+		frm.dashboard.add_indicator(__("Total: {0}", [woc_hours(d.total_hours)]), "green");
+	}
+	if (cint(d.rework_count)) {
+		frm.dashboard.add_indicator(__("Rework: {0}", [d.rework_count]), "red");
+	}
+}
 
 /* ---------- Urdu / English typing and right-to-left display ---------- */
 (function () {

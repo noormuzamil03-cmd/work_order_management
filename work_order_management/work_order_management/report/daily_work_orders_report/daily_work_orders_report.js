@@ -52,8 +52,14 @@ frappe.query_reports["Daily Work Orders Report"] = {
 			};
 			value = `<span class="indicator-pill ${colors[data.status] || "gray"}">${value}</span>`;
 		}
-		if (column.fieldname === "downtime" && data && String(data.downtime || "").includes("(open)")) {
+		if (["downtime", "total_time"].includes(column.fieldname) && data && String(data[column.fieldname] || "").includes("(open)")) {
 			value = `<span style="color: var(--red-500);">${value}</span>`;
+		}
+		if (column.fieldname === "approval_wait" && data && String(data.approval_wait || "").includes("(waiting)")) {
+			value = `<span style="color: var(--orange-600); font-weight: 600;">${value}</span>`;
+		}
+		if (column.fieldname === "rework_count" && data && data.rework_count > 0) {
+			value = `<span style="color: var(--red-500); font-weight: 600;">${value}</span>`;
 		}
 		return value;
 	},
