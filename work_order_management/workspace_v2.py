@@ -211,7 +211,12 @@ button.wom-kpi:hover { box-shadow: 0 0 0 1px var(--border-color); filter: bright
 .wom-age { color:var(--text-muted); border-color: var(--border-color); }
 .wom-age.a2 { color:var(--orange-500, #f97316); border-color: color-mix(in srgb, var(--orange-500, #f97316) 45%, transparent); }
 .wom-age.a3 { color:var(--red-500, #ef4444); border-color: color-mix(in srgb, var(--red-500, #ef4444) 45%, transparent); }
-.wom-buckets { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+.wom-buckets { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:6px; }
+.wom-bucket { cursor:pointer; background:transparent; }
+.wom-bucket:hover { border-color: var(--text-muted); }
+.wom-bucket.on { color:#fff; background: var(--text-muted); border-color: var(--text-muted); }
+.wom-bucket.a2.on { background: var(--orange-500, #f97316); border-color: var(--orange-500, #f97316); }
+.wom-bucket.a3.on { background: var(--red-500, #ef4444); border-color: var(--red-500, #ef4444); }
 
 .wom-legend { display:flex; gap:14px; font-size:12px; color:var(--text-muted); margin:-4px 0 10px; }
 .wom-legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
@@ -323,21 +328,34 @@ frappe.xcall("work_order_management.dept_alerts.get_department_overview").then((
     go_list({ assigned_department: b.dataset.dept, work_status: ["!=", "Completed"] })));
 }).catch(() => { $(".wom-bars").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
 
-// Waiting for approval, oldest first
-$("[data-awaiting]").addEventListener("click", () => go_list({ work_status: "Pending Approval" }));
-frappe.xcall("work_order_management.dept_alerts.get_awaiting_approval").then((r) => {
-  const rows = r.rows || [];
+// Waiting for approval, oldest first. Bucket chips (0-4h / 4-24h / 24h+) filter the list.
+const H = (x) => x.waiting_hours || 0;
+const BUCKETS = [
+  { key: "b1", label: "0–4 h", cls: "", test: (x) => H(x) < 4 },
+  { key: "b2", label: "4–24 h", cls: "a2", test: (x) => H(x) >= 4 && H(x) < 24 },
+  { key: "b3", label: "24 h+", cls: "a3", test: (x) => H(x) >= 24 },
+];
+let wait_rows = [];
+let wait_bucket = null;
+
+$("[data-awaiting]").addEventListener("click", () => {
+  const b = BUCKETS.find((x) => x.key === wait_bucket);
+  const names = b ? wait_rows.filter(b.test).map((x) => x.name) : null;
+  go_list(names && names.length ? { name: ["in", names] } : { work_status: "Pending Approval" });
+});
+
+function render_wait() {
   const box = $(".wom-wait");
-  const H = (x) => x.waiting_hours || 0;
-  const b1 = rows.filter((x) => H(x) < 4).length, b2 = rows.filter((x) => H(x) >= 4 && H(x) < 24).length, b3 = rows.filter((x) => H(x) >= 24).length;
-  $(".wom-wait-sub").innerHTML = rows.length
-    ? __("{0} work orders are done and waiting for the approver. This time is not counted against the departments.", [rows.length]) +
-      '<div class="wom-buckets"><span class="wom-age">' + b1 + " · 0–4 h</span>" +
-      '<span class="wom-age a2">' + b2 + " · 4–24 h</span>" +
-      '<span class="wom-age a3">' + b3 + " · 24 h+</span></div>"
-    : '<span class="wom-ok">' + __("Nothing waiting for approval.") + "</span>";
-  if (!rows.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("All finished work is approved.") + "</div>"; return; }
-  box.innerHTML = rows.slice(0, 8).map((p) => {
+  const b = BUCKETS.find((x) => x.key === wait_bucket);
+  const rows = b ? wait_rows.filter(b.test) : wait_rows;
+  const limit = b ? 50 : 8;
+
+  el.querySelectorAll(".wom-bucket").forEach((c) => c.classList.toggle("on", c.dataset.b === wait_bucket));
+  $("[data-awaiting]").textContent = b ? __("Open these in list") : __("View all");
+
+  if (!wait_rows.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("All finished work is approved.") + "</div>"; return; }
+  if (!rows.length) { box.innerHTML = '<div class="wom-empty">' + __("Nothing waiting {0}.", [b.label]) + "</div>"; return; }
+  box.innerHTML = rows.slice(0, limit).map((p) => {
     const cls = H(p) >= 24 ? "a3" : H(p) >= 4 ? "a2" : "";
     return `
     <div class="wom-row wait" data-name="${esc(p.name)}">
@@ -346,8 +364,32 @@ frappe.xcall("work_order_management.dept_alerts.get_awaiting_approval").then((r)
       <span class="wom-pill ${esc(p.priority)}">${esc(__(p.priority || "Normal"))}</span>
       <span class="wom-age ${cls}">${esc(__("waiting {0}", [dur(p.waiting_hours)]))}</span>
     </div>`;
-  }).join("") + (rows.length > 8 ? '<div class="wom-sub" style="text-align:center">+' + (rows.length - 8) + " " + __("more") + "</div>" : "");
+  }).join("") + (rows.length > limit ? '<div class="wom-sub" style="text-align:center">+' + (rows.length - limit) + " " + __("more") + "</div>" : "");
   bind_rows(box);
+}
+
+frappe.xcall("work_order_management.dept_alerts.get_awaiting_approval").then((r) => {
+  wait_rows = r.rows || [];
+  if (!wait_rows.length) {
+    $(".wom-wait-sub").innerHTML = '<span class="wom-ok">' + __("Nothing waiting for approval.") + "</span>";
+    return render_wait();
+  }
+  $(".wom-wait-sub").innerHTML =
+    __("{0} work orders are done and waiting for the approver. This time is not counted against the departments.", [wait_rows.length]) +
+    '<div class="wom-buckets">' +
+    BUCKETS.map((bk) => `<button class="wom-age wom-bucket ${bk.cls}" data-b="${bk.key}" title="${esc(__("Show only {0}", [bk.label]))}">${wait_rows.filter(bk.test).length} · ${bk.label}</button>`).join("") +
+    '<button class="wom-link wom-bucket-clear" style="display:none">' + __("Show all") + "</button></div>";
+  el.querySelectorAll(".wom-bucket").forEach((c) => c.addEventListener("click", () => {
+    wait_bucket = wait_bucket === c.dataset.b ? null : c.dataset.b;
+    el.querySelector(".wom-bucket-clear").style.display = wait_bucket ? "" : "none";
+    render_wait();
+  }));
+  el.querySelector(".wom-bucket-clear").addEventListener("click", () => {
+    wait_bucket = null;
+    el.querySelector(".wom-bucket-clear").style.display = "none";
+    render_wait();
+  });
+  render_wait();
 }).catch(() => { $(".wom-wait").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
 """
 
