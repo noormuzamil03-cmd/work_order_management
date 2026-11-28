@@ -43,23 +43,6 @@ CARD_LABELS = {
 
 CHARTS = [
     {
-        "chart_name": "WOS by Status",
-        "chart_type": "Group By",
-        "type": "Donut",
-        "group_by_type": "Count",
-        "group_by_based_on": "work_status",
-        "filters_json": _filters(SUBMITTED),
-    },
-    {
-        "chart_name": "WOS Open by Department",
-        "chart_type": "Group By",
-        "type": "Bar",
-        "group_by_type": "Count",
-        "group_by_based_on": "assigned_department",
-        "number_of_groups": 10,
-        "filters_json": _filters(SUBMITTED, OPEN),
-    },
-    {
         "chart_name": "WOS Daily Trend",
         "chart_type": "Count",
         "type": "Line",
@@ -68,14 +51,6 @@ CHARTS = [
         "timespan": "Last Month",
         "time_interval": "Daily",
         "filters_json": _filters(("docstatus", "!=", 2)),
-    },
-    {
-        "chart_name": "WOS Open by Priority",
-        "chart_type": "Group By",
-        "type": "Pie",
-        "group_by_type": "Count",
-        "group_by_based_on": "priority",
-        "filters_json": _filters(SUBMITTED, OPEN),
     },
 ]
 CHART_LABELS = {
@@ -481,7 +456,7 @@ def build():
     content.append(header("Quick Actions"))
     content += [{"id": _hid(), "type": "shortcut", "data": {"shortcut_name": s.label, "col": 3}} for s in ws.shortcuts]
     content.append(header("Analytics"))
-    content += [{"id": _hid(), "type": "chart", "data": {"chart_name": CHART_LABELS.get(n, n), "col": 6}}
+    content += [{"id": _hid(), "type": "chart", "data": {"chart_name": CHART_LABELS.get(n, n), "col": 12}}
                 for n in chart_names]
     cards = [l.label for l in ws.links if l.type == "Card Break"]
     if cards:
