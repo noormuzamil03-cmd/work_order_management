@@ -212,7 +212,20 @@ def get_kpis() -> dict:
         limit_page_length=0,
     )
     n = len(done)
+
+    # Aaj / is mahine ki activity (header mein dikhti hai)
+    from frappe.utils import get_first_day, getdate, nowdate
+
+    today, month_start = getdate(nowdate()), get_first_day(nowdate())
+    raised = frappe.get_list(DOCTYPE, filters={"docstatus": ["!=", 2], "date": [">=", month_start]},
+                             pluck="date", limit_page_length=0)
+    approved = frappe.get_list(COMPLETION, filters={"docstatus": 1, "approved_on": [">=", month_start]},
+                               pluck="approved_on", limit_page_length=0)
     return {
+        "raised_today": sum(1 for d in raised if d and getdate(d) == today),
+        "raised_month": len(raised),
+        "approved_today": sum(1 for d in approved if d and getdate(d) == today),
+        "approved_month": len(approved),
         "pending": pending,
         "urgent": urgent,
         "awaiting": len(awaiting_rows),

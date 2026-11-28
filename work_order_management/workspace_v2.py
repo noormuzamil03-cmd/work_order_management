@@ -29,38 +29,18 @@ NOT_CANCELLED = ("docstatus", "!=", 2)
 # Upar command center mein pending / urgent / awaiting pehle se hain, is liye yahan sirf
 # woh numbers jo kahin aur nazar nahi aate: aaj aur is mahine kitna kaam aaya, kitna mukammal hua.
 # (label, color, doctype, filters)
-NUMBER_CARDS = [
-    ("WOS Raised Today", "Blue", SLIP, _filters(NOT_CANCELLED, ("date", "Timespan", "today"))),
-    ("WOS Raised This Month", "Cyan", SLIP, _filters(NOT_CANCELLED, ("date", "Timespan", "this month"))),
-    ("WOC Approved Today", "Green", COMPLETION,
-     _filters(SUBMITTED, ("approved_on", "Timespan", "today"), doctype=COMPLETION)),
-    ("WOC Approved This Month", "Green", COMPLETION,
-     _filters(SUBMITTED, ("approved_on", "Timespan", "this month"), doctype=COMPLETION)),
-]
-CARD_LABELS = {
-    "WOS Raised Today": "Raised Today",
-    "WOS Raised This Month": "Raised This Month",
-    "WOC Approved Today": "Approved Today",
-    "WOC Approved This Month": "Approved This Month",
-}
+# Number cards / charts workspace par nahi: sab numbers upar command center mein hain.
+NUMBER_CARDS = []
+CARD_LABELS = {}
 # Purane cards jo ab command center dikhata hai (duplicate) — build() inhein hata deta hai.
 OLD_CARDS = ("WOS Not Started", "WOS In Progress", "WOS Urgent Open", "WOS Completed This Month",
-             "WOS Awaiting Approval")
+             "WOS Awaiting Approval", "WOS Raised Today", "WOS Raised This Month",
+             "WOC Approved Today", "WOC Approved This Month")
+OLD_CHARTS = ("WOS by Status", "WOS Open by Department", "WOS Daily Trend", "WOS Open by Priority")
 # In doctypes ke "New" buttons upar command center mein hain, is liye shortcut dobara nahi dikhate.
 HERO_NEW = ("Work Order Slip", "HSE Register", "Work Permit")
 
-CHARTS = [
-    {
-        "chart_name": "WOS Daily Trend",
-        "chart_type": "Count",
-        "type": "Line",
-        "timeseries": 1,
-        "based_on": "date",
-        "timespan": "Last Month",
-        "time_interval": "Daily",
-        "filters_json": _filters(("docstatus", "!=", 2)),
-    },
-]
+CHARTS = []
 CHART_LABELS = {
     "WOS by Status": "Work Orders by Status",
     "WOS Open by Department": "Pending Work by Department (approval excluded)",
@@ -79,6 +59,7 @@ BLOCK_HTML = """
     <div>
       <div class="wom-hello">Welcome</div>
       <div class="wom-date"></div>
+      <div class="wom-activity"></div>
     </div>
     <div class="wom-actions">
       <button class="wom-btn" data-new="Work Permit">Work Permit</button>
@@ -132,6 +113,8 @@ BLOCK_CSS = """
 .wom-hello { font-size:20px; font-weight:600; letter-spacing:-.01em; }
 .wom-date { color:var(--text-muted); margin-top:2px; }
 .wom-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.wom-activity { display:flex; flex-wrap:wrap; gap:4px 20px; margin-top:8px; color:var(--text-muted); font-size:12.5px; }
+.wom-activity b { color:var(--text-color); font-weight:600; font-variant-numeric:tabular-nums; }
 .wom .wom-btn { padding:7px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card-bg, #fff); font-weight:500; }
 .wom .wom-btn:hover { background: var(--soft); }
 .wom .wom-btn.primary { background:var(--b); border-color:var(--b); color:#fff; }
@@ -273,6 +256,9 @@ frappe.xcall(API + "get_kpis").then((k) => {
   setk("avg_wait", k.approved ? dur(k.avg_wait) : "–");
   setk("avg_note", k.approved ? __("Last 30 days · {0} approved", [k.approved]) : __("No approved work yet"));
   if (k.oldest_wait != null) setk("awaiting_note", __("Oldest waiting {0}", [dur(k.oldest_wait)]));
+  $(".wom-activity").innerHTML =
+    `<span>${__("Today")}: <b>${k.raised_today}</b> ${__("raised")} · <b>${k.approved_today}</b> ${__("approved")}</span>` +
+    `<span>${__("This month")}: <b>${k.raised_month}</b> ${__("raised")} · <b>${k.approved_month}</b> ${__("approved")}</span>`;
 }).catch(() => {});
 
 // ---------- Department board: list on the left, details of the selected one on the right
@@ -537,17 +523,10 @@ def build():
 
     content = [
         {"id": _hid(), "type": "custom_block", "data": {"custom_block_name": block, "col": 12}},
-        header("Today &amp; This Month"),
     ]
-    # Workspace content refers to the child-row LABEL (not the Number Card / Chart document name)
-    content += [{"id": _hid(), "type": "number_card", "data": {"number_card_name": CARD_LABELS.get(n, n), "col": 3}}
-                for n in card_names]
     content.append(header("Quick Actions"))
     content += [{"id": _hid(), "type": "shortcut", "data": {"shortcut_name": s.label, "col": 3}}
                 for s in ws.shortcuts if not (s.doc_view == "New" and s.link_to in HERO_NEW)]
-    content.append(header("Analytics"))
-    content += [{"id": _hid(), "type": "chart", "data": {"chart_name": CHART_LABELS.get(n, n), "col": 12}}
-                for n in chart_names]
     cards = [l.label for l in ws.links if l.type == "Card Break"]
     if cards:
         content.append(header("Reports &amp; Masters"))
@@ -556,9 +535,14 @@ def build():
     ws.content = json.dumps(content)
     ws.save(ignore_permissions=True)
 
-    for old in OLD_CARDS:
-        if old not in card_names and frappe.db.exists("Number Card", old):
-            frappe.delete_doc("Number Card", old, ignore_permissions=True, force=True)
+    # Purane number cards / charts saaf karo (agar kahin aur use ho rahe hon to chhor do)
+    for doctype, names, keep in (("Number Card", OLD_CARDS, card_names), ("Dashboard Chart", OLD_CHARTS, chart_names)):
+        for old in names:
+            if old not in keep and frappe.db.exists(doctype, old):
+                try:
+                    frappe.delete_doc(doctype, old, ignore_permissions=True)
+                except Exception:
+                    frappe.clear_last_message()
     frappe.db.commit()
     frappe.clear_cache()
     print(f"Workspace '{WS}' updated: {len(card_names)} cards, {len(chart_names)} charts, "

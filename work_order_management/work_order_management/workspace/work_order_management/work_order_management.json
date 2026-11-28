@@ -1,23 +1,6 @@
 {
- "charts": [
-  {
-   "chart_name": "WOS by Status",
-   "label": "Work Orders by Status"
-  },
-  {
-   "chart_name": "WOS Open by Department",
-   "label": "Open Work Orders by Department"
-  },
-  {
-   "chart_name": "WOS Daily Trend",
-   "label": "Work Orders Raised (last 30 days)"
-  },
-  {
-   "chart_name": "WOS Open by Priority",
-   "label": "Open Work Orders by Priority"
-  }
- ],
- "content": "[{\"id\": \"464bda3953\", \"type\": \"custom_block\", \"data\": {\"custom_block_name\": \"WOM Command Center\", \"col\": 12}}, {\"id\": \"dc50818bc2\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Overview</b></span>\", \"col\": 12}}, {\"id\": \"bef7c45292\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"WOS Not Started\", \"col\": 4}}, {\"id\": \"c1994fafa7\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"WOS In Progress\", \"col\": 4}}, {\"id\": \"65be4f2a15\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"WOS Urgent Open\", \"col\": 4}}, {\"id\": \"146823e698\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"WOS Completed This Month\", \"col\": 4}}, {\"id\": \"a350d86a0c\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"WOS Raised Today\", \"col\": 4}}, {\"id\": \"063190a2e4\", \"type\": \"number_card\", \"data\": {\"number_card_name\": \"WOS Drafts\", \"col\": 4}}, {\"id\": \"71391a5d27\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Quick Actions</b></span>\", \"col\": 12}}, {\"id\": \"4207066eaa\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Work Order Slip\", \"col\": 3}}, {\"id\": \"d7aafd0c7c\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Open Work Orders\", \"col\": 3}}, {\"id\": \"6be3ca57d1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pending Approval\", \"col\": 3}}, {\"id\": \"3863eb74b8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Rework Required\", \"col\": 3}}, {\"id\": \"58ab8ef130\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Daily Work Orders Report\", \"col\": 3}}, {\"id\": \"85129e0ebe\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Work Permit\", \"col\": 3}}, {\"id\": \"2912530ba9\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New HSE Register\", \"col\": 3}}, {\"id\": \"416accbcef\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"HSE Register\", \"col\": 3}}, {\"id\": \"7321f45810\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Analytics</b></span>\", \"col\": 12}}, {\"id\": \"e9a1084b75\", \"type\": \"chart\", \"data\": {\"chart_name\": \"WOS by Status\", \"col\": 6}}, {\"id\": \"8f133808c5\", \"type\": \"chart\", \"data\": {\"chart_name\": \"WOS Open by Department\", \"col\": 6}}, {\"id\": \"5ad0e17d66\", \"type\": \"chart\", \"data\": {\"chart_name\": \"WOS Daily Trend\", \"col\": 6}}, {\"id\": \"107f8fbef5\", \"type\": \"chart\", \"data\": {\"chart_name\": \"WOS Open by Priority\", \"col\": 6}}, {\"id\": \"320e985c41\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\", \"col\": 12}}, {\"id\": \"dcd8426dfd\", \"type\": \"card\", \"data\": {\"card_name\": \"Work Orders\", \"col\": 4}}, {\"id\": \"656063820f\", \"type\": \"card\", \"data\": {\"card_name\": \"Reports\", \"col\": 4}}, {\"id\": \"654b5512b8\", \"type\": \"card\", \"data\": {\"card_name\": \"Setup\", \"col\": 4}}]",
+ "charts": [],
+ "content": "[{\"id\": \"464bda3953\", \"type\": \"custom_block\", \"data\": {\"custom_block_name\": \"WOM Command Center\", \"col\": 12}}, {\"id\": \"71391a5d27\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Quick Actions</b></span>\", \"col\": 12}}, {\"id\": \"4207066eaa\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Work Order Slip\", \"col\": 3}}, {\"id\": \"d7aafd0c7c\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Open Work Orders\", \"col\": 3}}, {\"id\": \"6be3ca57d1\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Pending Approval\", \"col\": 3}}, {\"id\": \"3863eb74b8\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Rework Required\", \"col\": 3}}, {\"id\": \"58ab8ef130\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"Daily Work Orders Report\", \"col\": 3}}, {\"id\": \"85129e0ebe\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New Work Permit\", \"col\": 3}}, {\"id\": \"2912530ba9\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"New HSE Register\", \"col\": 3}}, {\"id\": \"416accbcef\", \"type\": \"shortcut\", \"data\": {\"shortcut_name\": \"HSE Register\", \"col\": 3}}, {\"id\": \"320e985c41\", \"type\": \"header\", \"data\": {\"text\": \"<span class=\\\"h4\\\"><b>Reports &amp; Masters</b></span>\", \"col\": 12}}, {\"id\": \"dcd8426dfd\", \"type\": \"card\", \"data\": {\"card_name\": \"Work Orders\", \"col\": 4}}, {\"id\": \"656063820f\", \"type\": \"card\", \"data\": {\"card_name\": \"Reports\", \"col\": 4}}, {\"id\": \"654b5512b8\", \"type\": \"card\", \"data\": {\"card_name\": \"Setup\", \"col\": 4}}]",
  "creation": "2026-10-08 12:22:42.101239",
  "custom_blocks": [
   {
@@ -148,32 +131,7 @@
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Order Management",
- "number_cards": [
-  {
-   "label": "Not Started",
-   "number_card_name": "WOS Not Started"
-  },
-  {
-   "label": "In Progress",
-   "number_card_name": "WOS In Progress"
-  },
-  {
-   "label": "Urgent / Emergency (open)",
-   "number_card_name": "WOS Urgent Open"
-  },
-  {
-   "label": "Completed This Month",
-   "number_card_name": "WOS Completed This Month"
-  },
-  {
-   "label": "Raised Today",
-   "number_card_name": "WOS Raised Today"
-  },
-  {
-   "label": "Drafts (not submitted)",
-   "number_card_name": "WOS Drafts"
-  }
- ],
+ "number_cards": [],
  "owner": "Administrator",
  "parent_page": "",
  "public": 1,
