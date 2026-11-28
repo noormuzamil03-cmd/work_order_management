@@ -22,11 +22,64 @@ def _mine_sql(alias, user):
     return f"({alias}.`owner` = {u} or {alias}.`_assign` like {like})"
 
 
+# ---------------- Department visibility ----------------
+# Submitted slips assigned to the user's department (or its sub-departments)
+# are visible to that department's users, so they know what is pending.
+
+def user_departments(user):
+    """Departments of the user's active Employee record, including child departments.
+    Cached per request."""
+    cache = getattr(frappe.local, "wom_user_departments", None)
+    if cache is None:
+        cache = {}
+        frappe.local.wom_user_departments = cache
+    if user in cache:
+        return cache[user]
+
+    from work_order_management.dept_alerts import department_tree
+
+    own = [
+        d
+        for d in frappe.get_all(
+            "Employee", filters={"user_id": user, "status": "Active"}, pluck="department"
+        )
+        if d
+    ]
+    depts = sorted({x for d in own for x in department_tree(d)})
+    cache[user] = depts
+    return depts
+
+
+def _dept_sql(alias, user):
+    depts = user_departments(user)
+    if not depts:
+        return ""
+    values = ", ".join(frappe.db.escape(d) for d in depts)
+    return f"({alias}.`docstatus` = 1 and {alias}.`assigned_department` in ({values}))"
+
+
+def _visible_slip_sql(alias, user):
+    """Own / assigned slips, plus submitted slips assigned to the user's department."""
+    conditions = [_mine_sql(alias, user)]
+    dept = _dept_sql(alias, user)
+    if dept:
+        conditions.append(dept)
+    return "(" + " or ".join(conditions) + ")"
+
+
+def _is_department_slip(doc, user):
+    return (
+        doc.get("docstatus") == 1
+        and bool(doc.get("assigned_department"))
+        and doc.get("assigned_department") in user_departments(user)
+    )
+
+
 def slip_condition_for(user, alias="`tabWork Order Slip`"):
     """Empty string means no restriction (also used by the Daily Work Orders Report)."""
     if has_full_access(user):
         return ""
-    return _mine_sql(alias, user)
+    return _visible_slip_sql(alias, user)
 
 
 # ---------------- Hooks: lists, reports, search ----------------
@@ -41,10 +94,10 @@ def completion_query(user=None):
     if has_full_access(user):
         return ""
     alias = "`tabWork Order Completion`"
-    # Own / assigned completions, plus completions of slips the user created or was assigned
+    # Own / assigned completions, plus completions of slips the user can see
     return (
         f"({_mine_sql(alias, user)} or {alias}.`work_order_slip` in "
-        f"(select s.name from `tabWork Order Slip` s where {_mine_sql('s', user)}))"
+        f"(select s.name from `tabWork Order Slip` s where {_visible_slip_sql('s', user)}))"
     )
 
 
@@ -69,7 +122,9 @@ def slip_has_permission(doc, ptype=None, user=None):
     user = user or frappe.session.user
     if has_full_access(user) or doc.is_new():
         return None  # normal role permissions apply
-    return None if _is_mine(doc, user) else False
+    if _is_mine(doc, user) or _is_department_slip(doc, user):
+        return None
+    return False
 
 
 def completion_has_permission(doc, ptype=None, user=None):
@@ -79,6 +134,45 @@ def completion_has_permission(doc, ptype=None, user=None):
     slip_name = doc.get("work_order_slip")
     if slip_name and frappe.db.exists(SLIP, slip_name):
         slip = frappe.get_doc(SLIP, slip_name)
-        if _is_mine(slip, user):
+        if _is_mine(slip, user) or _is_department_slip(slip, user):
             return None
     return False
+
+
+# ---------------- Employee search (Completed By / Received By) ----------------
+# ERPNext ka standard Employee search (employee_query) har user par us ki
+# User Permission laga deta hai, is liye aam users ko sirf apna naam milta tha.
+# Ye search sirf Work Order Completion ke fields ke liye saare Active employees dikhata hai.
+
+@frappe.whitelist()
+def employee_search(
+    doctype: str,
+    txt: str,
+    searchfield: str,
+    start: int = 0,
+    page_len: int = 20,
+    filters: dict | str | None = None,
+) -> list:
+    if not frappe.has_permission(COMPLETION, "read"):
+        frappe.throw("Not permitted", frappe.PermissionError)
+
+    txt = (txt or "").strip()
+    return frappe.db.sql(
+        """
+        select name, employee_name, department
+        from `tabEmployee`
+        where status = 'Active'
+            and (name like %(like)s or employee_name like %(like)s)
+        order by
+            case when name = %(txt)s then 0 when name like %(prefix)s then 1 else 2 end,
+            employee_name
+        limit %(start)s, %(page_len)s
+        """,
+        {
+            "txt": txt,
+            "like": f"%{txt}%",
+            "prefix": f"{txt}%",
+            "start": int(start or 0),
+            "page_len": int(page_len or 20),
+        },
+    )

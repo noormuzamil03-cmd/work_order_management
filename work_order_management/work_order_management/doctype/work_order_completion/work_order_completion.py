@@ -96,7 +96,6 @@ class WorkOrderCompletion(Document):
             self.completion_time = self.completion_time or nowtime()
 
         self.downtime_hours = self.get_downtime(slip)
-        self.validate_team()
 
     def validate_ready_for_approval(self):
         required = (
@@ -119,21 +118,6 @@ class WorkOrderCompletion(Document):
             "name": ["!=", self.name],
         })
         self.complaint_type = "Repeated" if repeated else "New"
-
-    def validate_team(self):
-        """Completed By employees must belong to the assigned department or its sub-departments."""
-        if not self.assigned_department or not self.get("completed_by_employees"):
-            return
-        node = frappe.db.get_value("Department", self.assigned_department, ["lft", "rgt"], as_dict=True)
-        if not node:
-            return
-        allowed = set(frappe.get_all(
-            "Department", filters={"lft": [">=", node.lft], "rgt": ["<=", node.rgt]}, pluck="name"
-        ))
-        for row in self.completed_by_employees:
-            if frappe.db.get_value("Employee", row.employee, "department") not in allowed:
-                frappe.throw(_("{0} is not in the assigned department {1}.").format(
-                    row.employee_name or row.employee, self.assigned_department))
 
     def before_submit(self):
         if self.work_status != "Completed":

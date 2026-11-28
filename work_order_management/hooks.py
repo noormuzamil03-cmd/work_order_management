@@ -321,3 +321,11 @@ has_permission = {
     "Work Order Slip": "work_order_management.permissions.slip_has_permission",
     "Work Order Completion": "work_order_management.permissions.completion_has_permission",
 }
+
+# Assigned department ke users ko notification
+doc_events = {
+    "Work Order Slip": {
+        "on_submit": "work_order_management.dept_alerts.notify_department",
+        "on_update_after_submit": "work_order_management.dept_alerts.notify_department",
+    },
+}

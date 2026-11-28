@@ -1,0 +1,52 @@
+{
+ "doctype": "DocType",
+ "name": "HSE Register",
+ "module": "Work Order Management",
+ "custom": 0,
+ "autoname": "HSE-.####",
+ "naming_rule": "Expression (old style)",
+ "title_field": "employee_name",
+ "show_title_field_in_link": 0,
+ "search_fields": "employee_name,area,card_no",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "engine": "InnoDB",
+ "field_order": ["date", "time", "area", "column_break_1", "color", "status", "close_date", "section_employee", "employee", "employee_name", "column_break_2", "card_no", "extension_no", "section_receiver", "receiver", "receiver_name", "column_break_3", "receiver_card_no", "section_detail", "detail", "hse_signed"],
+ "fields": [
+  {"fieldname": "date", "label": "Date", "fieldtype": "Date", "reqd": 1, "default": "Today", "in_list_view": 1},
+  {"fieldname": "time", "label": "Time", "fieldtype": "Time", "default": "Now"},
+  {"fieldname": "area", "label": "Area / Location", "fieldtype": "Select", "reqd": 1, "options": "\nP.U 2\nP.U Plant\nC-2\nC-4\nC-5\nWet-1\nWet-3\nTower\nDyeing\nBoiler\nDOTP\nD.O.P\nStep Plant\nOld Colour\nTPU\nM-1", "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "column_break_1", "fieldtype": "Column Break"},
+  {"fieldname": "color", "label": "Color", "fieldtype": "Select", "options": "Green\nRed\nBlue\nYellow", "default": "Green", "reqd": 1, "in_list_view": 1, "in_standard_filter": 1},
+  {"fieldname": "status", "label": "Status", "fieldtype": "Select", "options": "OK\nPending", "default": "OK", "in_standard_filter": 1},
+  {"fieldname": "close_date", "label": "Close Date", "fieldtype": "Date"},
+  {"fieldname": "section_employee", "label": "Employee", "fieldtype": "Section Break"},
+  {"fieldname": "employee", "label": "Employee Name", "fieldtype": "Link", "options": "Employee", "reqd": 1, "in_standard_filter": 1},
+  {"fieldname": "employee_name", "label": "Employee Name", "fieldtype": "Data", "read_only": 1, "fetch_from": "employee.employee_name", "in_list_view": 1},
+  {"fieldname": "column_break_2", "fieldtype": "Column Break"},
+  {"fieldname": "card_no", "label": "Card No", "fieldtype": "Data", "read_only": 1, "in_list_view": 1},
+  {"fieldname": "extension_no", "label": "Extension No", "fieldtype": "Data", "length": 10},
+  {"fieldname": "section_receiver", "label": "Receiver", "fieldtype": "Section Break"},
+  {"fieldname": "receiver", "label": "Receiver Name", "fieldtype": "Link", "options": "Employee"},
+  {"fieldname": "receiver_name", "label": "Receiver Name", "fieldtype": "Data", "read_only": 1, "fetch_from": "receiver.employee_name"},
+  {"fieldname": "column_break_3", "fieldtype": "Column Break"},
+  {"fieldname": "receiver_card_no", "label": "Receiver Card No", "fieldtype": "Data", "read_only": 1},
+  {"fieldname": "section_detail", "label": "Detail", "fieldtype": "Section Break"},
+  {"fieldname": "detail", "label": "Detail (Urdu)", "fieldtype": "Small Text"},
+  {"fieldname": "hse_signed", "label": "HSE Incharge has signed", "fieldtype": "Check"}
+ ],
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1, "email": 1, "share": 1},
+  {"role": "HR Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1, "email": 1, "share": 1},
+  {"role": "HR User", "read": 1, "write": 1, "create": 1, "delete": 1, "report": 1, "export": 1, "print": 1, "email": 1, "share": 1}
+ ],
+ "links": [
+  {"link_doctype": "Work Permit", "link_fieldname": "hse_register"}
+ ],
+ "creation": "2026-11-25 16:25:00.000000",
+ "modified": "2026-11-25 16:55:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "states": []
+}

@@ -7,6 +7,9 @@
  "field_order": [
   "details_tab",
   "header_section",
+  "hse_register",
+  "hse_employee_name",
+  "hse_area",
   "permit_no",
   "permit_color",
   "column_break_h",
@@ -109,6 +112,28 @@
    "fieldtype": "Section Break",
    "label": "Work Permit (Written Authorization)",
    "description": "ATS Synthetic (Private) Limited"
+  },
+  {
+   "fieldname": "hse_register",
+   "fieldtype": "Link",
+   "label": "HSE Register No",
+   "options": "HSE Register",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "hse_employee_name",
+   "fieldtype": "Data",
+   "label": "HSE Employee Name",
+   "fetch_from": "hse_register.employee_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "hse_area",
+   "fieldtype": "Data",
+   "label": "HSE Area / Location",
+   "fetch_from": "hse_register.area",
+   "read_only": 1
   },
   {
    "fieldname": "permit_no",
@@ -402,7 +427,7 @@
   {
    "fieldname": "sign_production_incharge",
    "fieldtype": "Signature",
-   "label": "Signature \u00b7 Production In-charge"
+   "label": "Signature · Production In-charge"
   },
   {
    "fieldname": "column_break_s1",
@@ -411,7 +436,7 @@
   {
    "fieldname": "sign_permit_issuer",
    "fieldtype": "Signature",
-   "label": "Signature \u00b7 Permit Issuer"
+   "label": "Signature · Permit Issuer"
   },
   {
    "fieldname": "declaration_section",
@@ -429,7 +454,7 @@
   {
    "fieldname": "sign_maintenance_incharge",
    "fieldtype": "Signature",
-   "label": "Signature \u00b7 Maintenance In-charge"
+   "label": "Signature · Maintenance In-charge"
   },
   {
    "fieldname": "column_break_s2",
@@ -438,7 +463,7 @@
   {
    "fieldname": "sign_permit_receiver",
    "fieldtype": "Signature",
-   "label": "Signature \u00b7 Permit Receiver"
+   "label": "Signature · Permit Receiver"
   },
   {
    "fieldname": "hse_section",
@@ -457,7 +482,7 @@
   {
    "fieldname": "sign_hse_incharge",
    "fieldtype": "Signature",
-   "label": "Signature \u00b7 HSE In-charge"
+   "label": "Signature · HSE In-charge"
   },
   {
    "fieldname": "closeout_tab",
@@ -485,7 +510,7 @@
   {
    "fieldname": "sign_receiver_closeout",
    "fieldtype": "Signature",
-   "label": "Signature \u00b7 Permit Receiver"
+   "label": "Signature · Permit Receiver"
   },
   {
    "fieldname": "column_break_r1",
@@ -523,7 +548,7 @@
   {
    "fieldname": "sign_issuer_closeout",
    "fieldtype": "Signature",
-   "label": "Signature \u00b7 Permit Issuer"
+   "label": "Signature · Permit Issuer"
   },
   {
    "fieldname": "column_break_i1",
@@ -584,7 +609,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-02 15:59:58.000000",
+ "modified": "2026-11-25 16:45:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",
