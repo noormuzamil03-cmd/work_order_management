@@ -189,3 +189,48 @@ def get_awaiting_approval() -> dict:
     add_waiting_since(slips)
     slips.sort(key=lambda s: -(s["waiting_hours"] or 0))
     return {"rows": slips, "total": len(slips)}
+
+
+@frappe.whitelist()
+def get_kpis() -> dict:
+    """Workspace ke KPI tiles. Sab counts user ki permission ke hisaab se."""
+    from frappe.utils import add_days, flt
+
+    def count(filters):
+        return len(frappe.get_list(DOCTYPE, filters=filters, pluck="name", limit_page_length=0))
+
+    open_filters = {"docstatus": 1, "work_status": ["not in", DONE_STATUSES]}
+    pending = count(open_filters)
+    urgent = count(dict(open_filters, priority=["in", ["Urgent", "Emergency"]]))
+    awaiting_rows = get_awaiting_approval()["rows"]
+
+    since = add_days(now_datetime(), -30)
+    done = frappe.get_list(
+        COMPLETION,
+        filters={"docstatus": 1, "approved_on": [">=", since]},
+        fields=["downtime_hours", "approval_wait_hours", "total_hours"],
+        limit_page_length=0,
+    )
+    n = len(done)
+    return {
+        "pending": pending,
+        "urgent": urgent,
+        "awaiting": len(awaiting_rows),
+        "oldest_wait": max((r["waiting_hours"] or 0 for r in awaiting_rows), default=None),
+        "approved": n,
+        "avg_repair": round(sum(flt(r.downtime_hours) for r in done) / n, 2) if n else None,
+        "avg_wait": round(sum(flt(r.approval_wait_hours) for r in done) / n, 2) if n else None,
+    }
+
+
+@frappe.whitelist()
+def get_oldest_pending() -> dict:
+    """Sab se purane pending (kaam baqi) slips - un users ke liye jin ka department set nahi."""
+    rows = frappe.get_list(
+        DOCTYPE,
+        filters={"docstatus": 1, "work_status": ["not in", DONE_STATUSES]},
+        fields=["name", "priority", "work_status", "machine_name", "assigned_department", "creation"],
+        order_by="creation asc",
+        limit_page_length=7,
+    )
+    return {"rows": rows}

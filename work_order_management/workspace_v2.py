@@ -93,7 +93,7 @@ EXTRA_SHORTCUTS = [
 BLOCK_HTML = """
 <div class="wom">
   <div class="wom-hero">
-    <div>
+    <div class="wom-hero-l">
       <div class="wom-eyebrow">Work Order Management</div>
       <div class="wom-hello">Welcome</div>
       <div class="wom-date"></div>
@@ -104,18 +104,38 @@ BLOCK_HTML = """
       <button class="wom-btn" data-new="Work Permit">+ Work Permit</button>
     </div>
   </div>
+
+  <div class="wom-kpis">
+    <button class="wom-kpi k-pending" data-go="pending">
+      <span class="t">Pending work</span><span class="v" data-k="pending">–</span>
+      <span class="n">Not done yet (departments)</span></button>
+    <button class="wom-kpi k-urgent" data-go="urgent">
+      <span class="t">Urgent / Emergency</span><span class="v" data-k="urgent">–</span>
+      <span class="n">Pending, high priority</span></button>
+    <button class="wom-kpi k-wait" data-go="awaiting">
+      <span class="t">Awaiting approval</span><span class="v" data-k="awaiting">–</span>
+      <span class="n" data-k="awaiting_note">Done, with the approver</span></button>
+    <div class="wom-kpi k-repair">
+      <span class="t">Avg repair time</span><span class="v" data-k="avg_repair">–</span>
+      <span class="n" data-k="avg_note">Last 30 days</span></div>
+    <div class="wom-kpi k-approval">
+      <span class="t">Avg approval wait</span><span class="v" data-k="avg_wait">–</span>
+      <span class="n">Last 30 days</span></div>
+  </div>
+
   <div class="wom-grid">
     <section class="wom-card">
       <div class="wom-card-h">
-        <div><div class="wom-title">My department</div><div class="wom-sub wom-mydept">Loading…</div></div>
+        <div><div class="wom-title wom-mine-title">My department</div><div class="wom-sub wom-mydept">Loading…</div></div>
         <button class="wom-link" data-mine>View all</button>
       </div>
       <div class="wom-list wom-mine"><div class="wom-empty">Loading…</div></div>
     </section>
     <section class="wom-card">
       <div class="wom-card-h">
-        <div><div class="wom-title">Pending by department</div><div class="wom-sub wom-total">Loading…</div></div>
+        <div><div class="wom-title">By department</div><div class="wom-sub wom-total">Loading…</div></div>
       </div>
+      <div class="wom-legend"><span><i class="lg-u"></i>Urgent</span><span><i class="lg-p"></i>Pending</span><span><i class="lg-w"></i>Awaiting approval</span></div>
       <div class="wom-bars"><div class="wom-empty">Loading…</div></div>
     </section>
     <section class="wom-card wom-wide">
@@ -131,55 +151,83 @@ BLOCK_HTML = """
 """
 
 BLOCK_CSS = """
-.wom { font-family: var(--font-stack, inherit); color: var(--text-color); }
+.wom { color: var(--text-color); font-size: 13px; }
+.wom * { box-sizing: border-box; }
+.wom button { font: inherit; }
 .wom-hero { display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between;
   padding:18px 20px; border-radius:14px; border:1px solid var(--border-color);
-  background: linear-gradient(120deg, color-mix(in srgb, var(--primary, #7c5cfc) 16%, var(--card-bg, #fff)), var(--card-bg, #fff) 70%); }
+  background: linear-gradient(120deg, color-mix(in srgb, var(--blue-500, #3b82f6) 14%, var(--card-bg, #fff)), var(--card-bg, #fff) 65%); }
 .wom-eyebrow { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); }
 .wom-hello { font-size:20px; font-weight:700; margin-top:2px; }
 .wom-date { font-size:13px; color:var(--text-muted); margin-top:2px; }
 .wom-actions { display:flex; flex-wrap:wrap; gap:8px; }
-.wom-btn { font:inherit; font-size:13px; font-weight:600; padding:8px 14px; border-radius:8px; cursor:pointer;
-  border:1px solid var(--border-color); background:var(--control-bg, var(--card-bg)); color:var(--text-color); }
-.wom-btn:hover { filter:brightness(.97); }
-.wom-btn.primary { background:var(--primary, #7c5cfc); border-color:var(--primary, #7c5cfc); color:#fff; }
-.wom-grid { display:grid; grid-template-columns: 1.3fr 1fr; gap:14px; margin-top:14px; }
+.wom-btn { font-size:13px; font-weight:600; padding:8px 14px; border-radius:8px; cursor:pointer;
+  border:1px solid var(--border-color); background:var(--card-bg, #fff); color:var(--text-color); }
+.wom-btn:hover { border-color: var(--blue-500, #3b82f6); }
+.wom-btn.primary { background:var(--blue-500, #3b82f6); border-color:var(--blue-500, #3b82f6); color:#fff; }
+
+.wom-kpis { display:grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap:12px; margin-top:14px; }
+@media (max-width: 1100px) { .wom-kpis { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@media (max-width: 640px) { .wom-kpis { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+.wom-kpi { display:flex; flex-direction:column; gap:2px; text-align:left; padding:12px 14px; border-radius:12px;
+  border:1px solid var(--border-color); border-top:4px solid var(--gray-400, #9ca3af); background:var(--card-bg, #fff); color:var(--text-color); }
+button.wom-kpi { cursor:pointer; }
+button.wom-kpi:hover { box-shadow: 0 0 0 1px var(--border-color); filter: brightness(1.03); }
+.wom-kpi .t { font-size:11.5px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--text-muted); }
+.wom-kpi .v { font-size:24px; font-weight:700; font-variant-numeric: tabular-nums; line-height:1.2; }
+.wom-kpi .n { font-size:12px; color:var(--text-muted); }
+.k-pending { border-top-color: var(--blue-500, #3b82f6); }
+.k-urgent { border-top-color: var(--red-500, #ef4444); }
+.k-urgent .v { color: var(--red-500, #ef4444); }
+.k-wait { border-top-color: var(--orange-500, #f97316); }
+.k-wait .v { color: var(--orange-500, #f97316); }
+.k-repair { border-top-color: var(--cyan-500, #06b6d4); }
+.k-approval { border-top-color: var(--purple-500, #a855f7); }
+
+.wom-grid { display:grid; grid-template-columns: 1.25fr 1fr; gap:14px; margin-top:14px; }
 @media (max-width: 900px) { .wom-grid { grid-template-columns: 1fr; } }
 .wom-card { border:1px solid var(--border-color); border-radius:14px; background:var(--card-bg, #fff); padding:14px 16px; min-width:0; }
+.wom-wide { grid-column: 1 / -1; }
 .wom-card-h { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px; }
 .wom-title { font-weight:700; font-size:14px; }
 .wom-sub { font-size:12.5px; color:var(--text-muted); margin-top:2px; }
-.wom-link { font:inherit; font-size:12.5px; font-weight:600; color:var(--primary, #7c5cfc); background:none; border:0; cursor:pointer; padding:2px 0; }
+.wom-link { font-size:12.5px; font-weight:600; color:var(--blue-500, #3b82f6); background:none; border:0; cursor:pointer; padding:2px 0; white-space:nowrap; }
+
 .wom-list { display:flex; flex-direction:column; gap:6px; }
 .wom-row { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:10px; cursor:pointer;
-  border:1px solid var(--border-color); border-left:4px solid var(--blue-500, #3b82f6); }
-.wom-row:hover { background:var(--subtle-fg, #f6f6f6); }
+  border:1px solid var(--border-color); border-left:4px solid var(--blue-500, #3b82f6); background:var(--card-bg, #fff); }
+.wom-row:hover { border-color: var(--blue-500, #3b82f6); }
 .wom-row.Urgent { border-left-color:var(--orange-500, #f97316); }
 .wom-row.Emergency { border-left-color:var(--red-500, #ef4444); }
-.wom-row .id { font-weight:700; font-size:13px; white-space:nowrap; }
-.wom-row .m { flex:1; min-width:0; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.wom-row .age { font-size:12px; color:var(--text-muted); white-space:nowrap; }
-.wom-pill { font-size:11px; font-weight:700; padding:1px 8px; border-radius:999px; white-space:nowrap;
-  background:var(--blue-100, #dbeafe); color:var(--blue-700, #1d4ed8); }
-.wom-pill.Urgent { background:var(--orange-100, #ffedd5); color:var(--orange-700, #c2410c); }
-.wom-pill.Emergency { background:var(--red-100, #fee2e2); color:var(--red-700, #b91c1c); }
-.wom-pill.st { background:var(--gray-100, #f3f4f6); color:var(--gray-700, #374151); }
-.wom-bars { display:flex; flex-direction:column; gap:8px; }
-.wom-bar { cursor:pointer; }
-.wom-bar-top { display:flex; justify-content:space-between; font-size:13px; margin-bottom:3px; gap:8px; }
-.wom-bar-top b { font-variant-numeric: tabular-nums; }
-.wom-bar-top .u { color:var(--red-600, #dc2626); font-size:12px; font-weight:600; }
-.wom-track { height:8px; border-radius:999px; background:var(--gray-100, #eef0f3); overflow:hidden; }
-.wom-fill { height:100%; border-radius:999px; background:var(--primary, #7c5cfc); }
-.wom-empty { padding:18px 6px; text-align:center; color:var(--text-muted); font-size:13px; }
-.wom-ok { color:var(--green-600, #16a34a); font-weight:600; }
-.wom-wide { grid-column: 1 / -1; }
 .wom-row.wait { border-left-color:var(--gray-400, #9ca3af); }
-.wom-age { font-size:12px; font-weight:700; padding:1px 8px; border-radius:999px; white-space:nowrap;
-  background:var(--gray-100, #f3f4f6); color:var(--gray-700, #374151); }
-.wom-age.a2 { background:var(--orange-100, #ffedd5); color:var(--orange-700, #c2410c); }
-.wom-age.a3 { background:var(--red-100, #fee2e2); color:var(--red-700, #b91c1c); }
-.wom-buckets { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.wom-row .id { font-weight:700; white-space:nowrap; }
+.wom-row .m { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.wom-row .d { color:var(--text-muted); }
+.wom-pill, .wom-age { font-size:11px; font-weight:700; padding:2px 8px; border-radius:999px; white-space:nowrap; border:1px solid transparent; }
+.wom-pill { color:var(--blue-500, #3b82f6); border-color: color-mix(in srgb, var(--blue-500, #3b82f6) 40%, transparent); }
+.wom-pill.Urgent { color:var(--orange-500, #f97316); border-color: color-mix(in srgb, var(--orange-500, #f97316) 40%, transparent); }
+.wom-pill.Emergency { color:var(--red-500, #ef4444); border-color: color-mix(in srgb, var(--red-500, #ef4444) 40%, transparent); }
+.wom-pill.st { color:var(--text-muted); border-color: var(--border-color); }
+.wom-age { color:var(--text-muted); border-color: var(--border-color); }
+.wom-age.a2 { color:var(--orange-500, #f97316); border-color: color-mix(in srgb, var(--orange-500, #f97316) 45%, transparent); }
+.wom-age.a3 { color:var(--red-500, #ef4444); border-color: color-mix(in srgb, var(--red-500, #ef4444) 45%, transparent); }
+.wom-buckets { display:flex; gap:6px; flex-wrap:wrap; margin-top:6px; }
+
+.wom-legend { display:flex; gap:14px; font-size:12px; color:var(--text-muted); margin:-4px 0 10px; }
+.wom-legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.lg-u, .seg-u { background: var(--red-500, #ef4444); }
+.lg-p, .seg-p { background: var(--blue-500, #3b82f6); }
+.lg-w, .seg-w { background: var(--orange-400, #fb923c); opacity:.75; }
+.wom-bars { display:flex; flex-direction:column; gap:10px; }
+.wom-bar { cursor:pointer; }
+.wom-bar-top { display:flex; justify-content:space-between; gap:8px; margin-bottom:4px; }
+.wom-bar-top .nm { font-weight:600; }
+.wom-bar-top .nums { color:var(--text-muted); font-size:12px; white-space:nowrap; }
+.wom-bar-top .nums b { color:var(--text-color); font-variant-numeric: tabular-nums; }
+.wom-track { display:flex; height:8px; border-radius:999px; overflow:hidden; background: color-mix(in srgb, var(--text-muted) 18%, transparent); }
+.wom-track span { height:100%; }
+.wom-empty { padding:18px 6px; text-align:center; color:var(--text-muted); }
+.wom-ok { color:var(--green-500, #22c55e); font-weight:600; }
 """
 
 BLOCK_JS = """
@@ -187,102 +235,119 @@ const el = root_element;
 const $ = (s) => el.querySelector(s);
 const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 const SLIP = "Work Order Slip";
+const NOT_PENDING = ["Completed", "Pending Approval"];
+const short = (d) => (d || "").replace(/ - [^-]+$/, "");
+const dur = (h) => {
+  if (h == null || isNaN(h)) return "–";
+  const m = Math.max(0, Math.round(h * 60)), d = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60), mm = m % 60;
+  return d ? d + "d " + hh + "h" : hh ? hh + "h " + mm + "m" : mm + " min";
+};
+const go_list = (opts) => { frappe.route_options = Object.assign({ docstatus: 1 }, opts); frappe.set_route("List", SLIP); };
 
-const h = new Date().getHours();
-const greet = h < 12 ? __("Good morning") : h < 17 ? __("Good afternoon") : __("Good evening");
+// Hero
+const hr = new Date().getHours();
+const greet = hr < 12 ? __("Good morning") : hr < 17 ? __("Good afternoon") : __("Good evening");
 $(".wom-hello").textContent = greet + ", " + (frappe.session.user_fullname || "");
-$(".wom-date").textContent = frappe.datetime.str_to_user(frappe.datetime.get_today());
-
+$(".wom-date").textContent = moment().format("dddd, DD MMM YYYY");
 el.querySelectorAll("[data-new]").forEach((b) => b.addEventListener("click", () => frappe.new_doc(b.dataset.new)));
 
+// KPI tiles
+el.querySelector('[data-go="pending"]').addEventListener("click", () => go_list({ work_status: ["not in", NOT_PENDING] }));
+el.querySelector('[data-go="urgent"]').addEventListener("click", () => go_list({ work_status: ["not in", NOT_PENDING], priority: ["in", ["Urgent", "Emergency"]] }));
+el.querySelector('[data-go="awaiting"]').addEventListener("click", () => go_list({ work_status: "Pending Approval" }));
+const setk = (k, v) => { const n = el.querySelector('[data-k="' + k + '"]'); if (n) n.textContent = v; };
+frappe.xcall("work_order_management.dept_alerts.get_kpis").then((k) => {
+  setk("pending", k.pending); setk("urgent", k.urgent); setk("awaiting", k.awaiting);
+  setk("avg_repair", k.approved ? dur(k.avg_repair) : "–");
+  setk("avg_wait", k.approved ? dur(k.avg_wait) : "–");
+  setk("avg_note", k.approved ? __("Last 30 days · {0} approved", [k.approved]) : __("No approved work in 30 days"));
+  if (k.oldest_wait != null) setk("awaiting_note", __("Oldest waiting {0}", [dur(k.oldest_wait)]));
+}).catch(() => {});
+
+// My department (or, for users without a department, the oldest pending work)
+const row_html = (p, extra) => `
+  <div class="wom-row ${esc(p.priority)}" data-name="${esc(p.name)}">
+    <span class="id">${esc(p.name)}</span>
+    <span class="m">${esc(p.machine_name || "")}${extra || ""}</span>
+    <span class="wom-pill st">${esc(__(p.work_status || "Not Started"))}</span>
+    <span class="wom-pill ${esc(p.priority)}">${esc(__(p.priority || "Normal"))}</span>
+    <span class="wom-age">${esc(frappe.datetime.prettyDate(p.creation))}</span>
+  </div>`;
+const bind_rows = (box) => box.querySelectorAll(".wom-row").forEach((r) => r.addEventListener("click", () => frappe.set_route("Form", SLIP, r.dataset.name)));
+const order = { Emergency: 0, Urgent: 1, Normal: 2 };
 let mine_depts = [];
-$("[data-mine]").addEventListener("click", () => {
-  if (!mine_depts.length) return frappe.set_route("List", SLIP);
-  frappe.route_options = { docstatus: 1, assigned_department: ["in", mine_depts], work_status: ["not in", ["Completed", "Pending Approval"]] };
-  frappe.set_route("List", SLIP);
-});
+$("[data-mine]").addEventListener("click", () => go_list(mine_depts.length
+  ? { assigned_department: ["in", mine_depts], work_status: ["not in", NOT_PENDING] }
+  : { work_status: ["not in", NOT_PENDING] }));
 
 frappe.xcall("work_order_management.dept_alerts.get_my_pending").then((r) => {
   mine_depts = r.departments || [];
   const box = $(".wom-mine");
   if (!mine_depts.length) {
-    $(".wom-mydept").textContent = __("Your user is not linked to an Employee with a department.");
-    box.innerHTML = '<div class="wom-empty">' + __("Link your user in the Employee record to see your department's work orders here.") + "</div>";
-    return;
+    $(".wom-mine-title").textContent = __("Oldest pending work");
+    return frappe.xcall("work_order_management.dept_alerts.get_oldest_pending").then((o) => {
+      const rows = o.rows || [];
+      $(".wom-mydept").textContent = rows.length ? __("All departments · oldest first") : "";
+      if (!rows.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("No pending work.") + "</div>"; return; }
+      box.innerHTML = rows.map((p) => row_html(p, ' <span class="d">· ' + esc(short(p.assigned_department)) + "</span>")).join("");
+      bind_rows(box);
+    });
   }
   const rows = r.pending || [];
+  const waiting = (r.awaiting || []).length;
   $(".wom-mydept").innerHTML = esc((r.labels || []).join(", ")) + " · " +
-    (rows.length ? __("{0} pending", [rows.length]) : '<span class="wom-ok">' + __("All clear") + "</span>");
+    (rows.length ? __("{0} pending", [rows.length]) : '<span class="wom-ok">' + __("All clear") + "</span>") +
+    (waiting ? " · " + __("{0} awaiting approval", [waiting]) : "");
   if (!rows.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("Nothing pending for your department.") + "</div>"; return; }
-  const order = { Emergency: 0, Urgent: 1, Normal: 2 };
   rows.sort((a, b) => (order[a.priority] ?? 3) - (order[b.priority] ?? 3));
-  box.innerHTML = rows.slice(0, 7).map((p) => `
-    <div class="wom-row ${esc(p.priority)}" data-name="${esc(p.name)}">
-      <span class="id">${esc(p.name)}</span>
-      <span class="m">${esc(p.machine_name || "")}</span>
-      <span class="wom-pill st">${esc(__(p.work_status || "Not Started"))}</span>
-      <span class="wom-pill ${esc(p.priority)}">${esc(__(p.priority || "Normal"))}</span>
-      <span class="age">${esc(frappe.datetime.prettyDate(p.creation))}</span>
-    </div>`).join("") + (rows.length > 7 ? '<div class="wom-sub" style="text-align:center">+' + (rows.length - 7) + " " + __("more") + "</div>" : "");
-  box.querySelectorAll(".wom-row").forEach((row) => row.addEventListener("click", () => frappe.set_route("Form", SLIP, row.dataset.name)));
+  box.innerHTML = rows.slice(0, 7).map((p) => row_html(p)).join("") +
+    (rows.length > 7 ? '<div class="wom-sub" style="text-align:center">+' + (rows.length - 7) + " " + __("more") + "</div>" : "");
+  bind_rows(box);
 }).catch(() => { $(".wom-mine").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
 
+// By department: stacked bar = urgent + other pending + awaiting approval
 frappe.xcall("work_order_management.dept_alerts.get_department_overview").then((r) => {
   const list = r.departments || [];
-  $(".wom-total").textContent = __("{0} pending (work not done)", [r.total || 0]) +
-    (r.awaiting ? " · " + __("{0} awaiting approval", [r.awaiting]) : "");
+  $(".wom-total").textContent = __("{0} pending", [r.total || 0]) + " · " + __("{0} awaiting approval", [r.awaiting || 0]);
   const box = $(".wom-bars");
   if (!list.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("No open work orders.") + "</div>"; return; }
-  const max = Math.max(1, ...list.map((d) => d.total));
+  const max = Math.max(1, ...list.map((d) => d.total + d.awaiting));
+  const w = (n) => (n ? Math.max(3, (n / max) * 100) : 0) + "%";
   box.innerHTML = list.slice(0, 8).map((d) => `
     <div class="wom-bar" data-dept="${esc(d.department)}">
-      <div class="wom-bar-top"><span>${esc(d.label)}</span>
-        <span>${d.urgent ? '<span class="u">' + d.urgent + " " + __("urgent") + "</span> · " : ""}${d.awaiting ? '<span class="wom-sub">' + d.awaiting + " " + __("awaiting approval") + "</span> · " : ""}<b>${d.total}</b></span></div>
-      <div class="wom-track"><div class="wom-fill" style="width:${Math.max(4, Math.round((d.total / max) * 100))}%"></div></div>
+      <div class="wom-bar-top"><span class="nm">${esc(d.label)}</span>
+        <span class="nums"><b>${d.total}</b> ${__("pending")}${d.urgent ? ' (<b style="color:var(--red-500)">' + d.urgent + "</b> " + __("urgent") + ")" : ""} · <b>${d.awaiting}</b> ${__("awaiting")}</span></div>
+      <div class="wom-track"><span class="seg-u" style="width:${w(d.urgent)}"></span><span class="seg-p" style="width:${w(d.total - d.urgent)}"></span><span class="seg-w" style="width:${w(d.awaiting)}"></span></div>
     </div>`).join("");
-  box.querySelectorAll(".wom-bar").forEach((b) => b.addEventListener("click", () => {
-    frappe.route_options = { docstatus: 1, assigned_department: b.dataset.dept, work_status: ["not in", ["Completed", "Pending Approval"]] };
-    frappe.set_route("List", SLIP);
-  }));
+  box.querySelectorAll(".wom-bar").forEach((b) => b.addEventListener("click", () =>
+    go_list({ assigned_department: b.dataset.dept, work_status: ["!=", "Completed"] })));
 }).catch(() => { $(".wom-bars").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
 
-$("[data-awaiting]").addEventListener("click", () => {
-  frappe.route_options = { docstatus: 1, work_status: "Pending Approval" };
-  frappe.set_route("List", SLIP);
-});
-
-const age_label = (h) => {
-  if (h == null) return "";
-  if (h < 1) return Math.round(h * 60) + " min";
-  if (h < 24) return h.toFixed(1) + " h";
-  return Math.floor(h / 24) + "d " + Math.round(h % 24) + "h";
-};
+// Waiting for approval, oldest first
+$("[data-awaiting]").addEventListener("click", () => go_list({ work_status: "Pending Approval" }));
 frappe.xcall("work_order_management.dept_alerts.get_awaiting_approval").then((r) => {
   const rows = r.rows || [];
   const box = $(".wom-wait");
-  const b1 = rows.filter((x) => (x.waiting_hours || 0) < 4).length;
-  const b2 = rows.filter((x) => (x.waiting_hours || 0) >= 4 && (x.waiting_hours || 0) < 24).length;
-  const b3 = rows.filter((x) => (x.waiting_hours || 0) >= 24).length;
+  const H = (x) => x.waiting_hours || 0;
+  const b1 = rows.filter((x) => H(x) < 4).length, b2 = rows.filter((x) => H(x) >= 4 && H(x) < 24).length, b3 = rows.filter((x) => H(x) >= 24).length;
   $(".wom-wait-sub").innerHTML = rows.length
     ? __("{0} work orders are done and waiting for the approver. This time is not counted against the departments.", [rows.length]) +
-      '<div class="wom-buckets"><span class="wom-age">' + b1 + " · 0-4 h</span>" +
-      '<span class="wom-age a2">' + b2 + " · 4-24 h</span>" +
+      '<div class="wom-buckets"><span class="wom-age">' + b1 + " · 0–4 h</span>" +
+      '<span class="wom-age a2">' + b2 + " · 4–24 h</span>" +
       '<span class="wom-age a3">' + b3 + " · 24 h+</span></div>"
     : '<span class="wom-ok">' + __("Nothing waiting for approval.") + "</span>";
-  if (!rows.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("All done work is approved.") + "</div>"; return; }
+  if (!rows.length) { box.innerHTML = '<div class="wom-empty wom-ok">&#10003; ' + __("All finished work is approved.") + "</div>"; return; }
   box.innerHTML = rows.slice(0, 8).map((p) => {
-    const h = p.waiting_hours || 0;
-    const cls = h >= 24 ? "a3" : h >= 4 ? "a2" : "";
-    const dept = (p.assigned_department || "").replace(/ - [^-]+$/, "");
+    const cls = H(p) >= 24 ? "a3" : H(p) >= 4 ? "a2" : "";
     return `
     <div class="wom-row wait" data-name="${esc(p.name)}">
       <span class="id">${esc(p.name)}</span>
-      <span class="m">${esc(p.machine_name || "")} <span class="wom-sub">· ${esc(dept)}</span></span>
+      <span class="m">${esc(p.machine_name || "")} <span class="d">· ${esc(__("done by {0}", [short(p.assigned_department)]))}</span></span>
       <span class="wom-pill ${esc(p.priority)}">${esc(__(p.priority || "Normal"))}</span>
-      <span class="wom-age ${cls}">${esc(age_label(p.waiting_hours))}</span>
+      <span class="wom-age ${cls}">${esc(__("waiting {0}", [dur(p.waiting_hours)]))}</span>
     </div>`;
   }).join("") + (rows.length > 8 ? '<div class="wom-sub" style="text-align:center">+' + (rows.length - 8) + " " + __("more") + "</div>" : "");
-  box.querySelectorAll(".wom-row").forEach((row) => row.addEventListener("click", () => frappe.set_route("Form", SLIP, row.dataset.name)));
+  bind_rows(box);
 }).catch(() => { $(".wom-wait").innerHTML = '<div class="wom-empty">' + __("Could not load.") + "</div>"; });
 """
 
@@ -368,11 +433,14 @@ def build():
         {"id": _hid(), "type": "custom_block", "data": {"custom_block_name": block, "col": 12}},
         header("Overview"),
     ]
-    content += [{"id": _hid(), "type": "number_card", "data": {"number_card_name": n, "col": 4}} for n in card_names]
+    # Workspace content refers to the child-row LABEL (not the Number Card / Chart document name)
+    content += [{"id": _hid(), "type": "number_card", "data": {"number_card_name": CARD_LABELS.get(n, n), "col": 4}}
+                for n in card_names]
     content.append(header("Quick Actions"))
     content += [{"id": _hid(), "type": "shortcut", "data": {"shortcut_name": s.label, "col": 3}} for s in ws.shortcuts]
     content.append(header("Analytics"))
-    content += [{"id": _hid(), "type": "chart", "data": {"chart_name": n, "col": 6}} for n in chart_names]
+    content += [{"id": _hid(), "type": "chart", "data": {"chart_name": CHART_LABELS.get(n, n), "col": 6}}
+                for n in chart_names]
     cards = [l.label for l in ws.links if l.type == "Card Break"]
     if cards:
         content.append(header("Reports &amp; Masters"))

@@ -167,14 +167,14 @@ function woc_render_time_summary(frm) {
 			.woc-ts { margin: 2px 0 6px; }
 			.woc-cards { display:grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap:12px; }
 			@media (max-width: 768px) { .woc-cards { grid-template-columns: 1fr; } }
-			.woc-card { border:1px solid var(--border-color); border-top:4px solid var(--gray-400); border-radius:10px; padding:10px 14px; background:var(--card-bg); }
+			.woc-card { border:1px solid var(--border-color); border-top:4px solid var(--gray-400, #9ca3af); border-radius:10px; padding:10px 14px; background:var(--card-bg); }
 			.woc-card.repair { border-top-color: var(--blue-500); }
 			.woc-card.wait { border-top-color: var(--orange-500); }
 			.woc-card.total { border-top-color: var(--green-500); }
 			.woc-card-t { font-size:12px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; }
 			.woc-card-v { font-size:22px; font-weight:700; color:var(--text-color); margin:2px 0; font-variant-numeric: tabular-nums; }
 			.woc-card-n { font-size:12px; color:var(--text-muted); }
-			.woc-bar { display:flex; height:10px; border-radius:999px; overflow:hidden; background:var(--gray-100); margin:12px 0 4px; }
+			.woc-bar { display:flex; height:10px; border-radius:999px; overflow:hidden; background:color-mix(in srgb, var(--text-muted) 18%, transparent); margin:12px 0 4px; }
 			.woc-bar .r { background: var(--blue-500); }
 			.woc-bar .w { background: var(--orange-500); }
 			.woc-legend { display:flex; gap:16px; font-size:12px; color:var(--text-muted); }
@@ -192,8 +192,8 @@ function woc_render_time_summary(frm) {
 			.woc-tl b { font-weight:600; color:var(--text-color); }
 			.woc-tl span { font-size:12.5px; color:var(--text-muted); }
 			.woc-tl em { font-style:normal; font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; }
-			.woc-tl em.blue { background:var(--blue-50); color:var(--blue-700); }
-			.woc-tl em.orange { background:var(--orange-50); color:var(--orange-700); }
+			.woc-tl em.blue { color:var(--blue-500); border:1px solid color-mix(in srgb, var(--blue-500) 45%, transparent); }
+			.woc-tl em.orange { color:var(--orange-500); border:1px solid color-mix(in srgb, var(--orange-500) 45%, transparent); }
 			.woc-tl q { flex-basis:100%; font-size:12.5px; color:var(--text-muted); quotes:"“" "”"; }
 		</style>
 		<div class="woc-ts">
