@@ -1,59 +1,55 @@
 <style>
-	@page { size: A4 landscape; margin: 9mm 8mm; }
-	.wr { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; color: #1f2933; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	@page { size: legal landscape; margin: 9mm 8mm; }
+	.wr { font-family: Arial, Helvetica, sans-serif; font-size: 13px; color: #1f2933; line-height: 1.4; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 	.wr table { width: 100%; border-collapse: collapse; }
 	.wr td, .wr th { vertical-align: top; }
 
 	.wr .hd td { border: none; padding: 0; vertical-align: middle; }
-	.wr .hd .logo { height: 44px !important; width: auto !important; max-width: none !important; display: block; }
-	.wr .co { font-size: 19px; font-weight: 800; letter-spacing: .6px; color: #16233a; white-space: nowrap; }
-	.wr .ttl { font-size: 13px; font-weight: 700; color: #16233a; margin-top: 2px; letter-spacing: .3px; text-transform: uppercase; }
-	.wr .meta { text-align: right; font-size: 10px; color: #52606d; line-height: 1.55; white-space: nowrap; }
+	.wr .hd .logo { height: 58px !important; width: auto !important; max-width: none !important; display: block; }
+	.wr .co { font-size: 26px; font-weight: 800; letter-spacing: .8px; color: #16233a; white-space: nowrap; }
+	.wr .ttl { font-size: 18px; font-weight: 700; color: #1f2933; margin-top: 4px; }
+	.wr .meta { text-align: right; font-size: 13px; color: #52606d; line-height: 1.65; white-space: nowrap; }
 	.wr .meta b { color: #1f2933; }
-	.wr .bar { height: 3px; background: #16233a; margin: 7px 0 9px; }
+	.wr .bar { height: 3px; background: #16233a; margin: 9px 0 11px; }
 
-	.wr .kpi td { border: 1px solid #d9e2ec; padding: 7px 6px 6px; text-align: center; width: 12.5%; }
-	.wr .kpi .n { display: block; font-size: 17px; font-weight: 700; color: #16233a; line-height: 1.15; }
-	.wr .kpi .l { display: block; font-size: 8.5px; color: #627d98; text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+	.wr .kpi td { border: 1px solid #d0d9e2; padding: 10px 6px 9px; text-align: center; width: 12.5%; }
+	.wr .kpi .n { display: block; font-size: 24px; font-weight: 700; color: #16233a; line-height: 1.15; }
+	.wr .kpi .l { display: block; font-size: 11px; color: #52606d; text-transform: uppercase; letter-spacing: .4px; margin-top: 3px; }
 	.wr .kpi .g .n { color: #1e7d3a; } .wr .kpi .o .n { color: #b45309; } .wr .kpi .r .n { color: #c0392b; }
-	.wr .kpi .acc { border-top: 3px solid #16233a; }
+	.wr .kpi .acc { border-top: 4px solid #16233a; }
 
-	.wr .sec { font-size: 11px; font-weight: 700; color: #16233a; text-transform: uppercase; letter-spacing: .5px;
-		padding: 0 0 4px; border-bottom: 1.5px solid #16233a; margin: 12px 0 0; }
-	.wr .sub { font-weight: 400; text-transform: none; letter-spacing: 0; color: #627d98; font-size: 9.5px; }
+	.wr .sec { font-size: 15px; font-weight: 700; color: #16233a; text-transform: uppercase; letter-spacing: .5px;
+		padding: 0 0 5px; border-bottom: 2px solid #16233a; margin: 16px 0 0; }
+	.wr .sub { font-weight: 400; text-transform: none; letter-spacing: 0; color: #52606d; font-size: 12.5px; }
 
-	.wr .t th { background: #16233a; color: #fff; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px;
-		text-align: left; padding: 5px 5px; border: 1px solid #16233a; }
-	.wr .t td { padding: 4px 5px; border-bottom: 1px solid #e4e7eb; border-left: 1px solid #f0f2f4; }
-	.wr .t td:first-child { border-left: 1px solid #e4e7eb; }
-	.wr .t td:last-child { border-right: 1px solid #e4e7eb; }
-	.wr .t tbody tr:nth-child(even) td { background: #f7f9fb; }
+	.wr .t th { background: #16233a; color: #fff; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px;
+		text-align: left; padding: 7px 6px; border: 1px solid #16233a; }
+	.wr .t td { padding: 7px 6px; border: 1px solid #d5dbe1; font-size: 13px; }
+	.wr .t tbody tr:nth-child(even) td { background: #f5f7fa; }
 	.wr .t tr { page-break-inside: avoid; }
 	.wr .t thead { display: table-header-group; }
-	.wr .t tfoot td { font-weight: 700; background: #eef2f7 !important; border-top: 1.5px solid #16233a; }
+	.wr .t tfoot td { font-weight: 700; background: #e8edf3 !important; border-top: 2px solid #16233a; }
 	.wr .r { text-align: right; } .wr .c { text-align: center; }
 	.wr th.r { text-align: right; } .wr th.c { text-align: center; }
 	.wr .nw { white-space: nowrap; }
-	.wr .mu { color: #7b8794; }
+	.wr .mu { color: #616e7c; }
 	.wr .b { font-weight: 700; }
+	.wr .sm { font-size: 11.5px; }
 	.wr .red { color: #c0392b; font-weight: 700; } .wr .org { color: #b45309; font-weight: 700; } .wr .grn { color: #1e7d3a; font-weight: 700; }
-	.wr .pill { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 8.5px; font-weight: 700; border: 1px solid; white-space: nowrap; }
-	.wr .p-done { color: #1e7d3a; border-color: #9fd3ad; background: #eef9f1; }
-	.wr .p-wait { color: #b45309; border-color: #f5c98b; background: #fff7ec; }
-	.wr .p-open { color: #c0392b; border-color: #f0a9a1; background: #fdf0ee; }
-	.wr .p-prog { color: #1d4ed8; border-color: #a9c1f5; background: #eef3fe; }
-	.wr .pr { font-size: 8.5px; font-weight: 700; }
+	.wr .st { font-weight: 700; }
+	.wr .p-done { color: #1e7d3a; } .wr .p-wait { color: #b45309; } .wr .p-open { color: #c0392b; } .wr .p-prog { color: #1d4ed8; }
+	.wr .pr { font-size: 11.5px; font-weight: 700; }
 	.wr .pr-Emergency { color: #c0392b; } .wr .pr-Urgent { color: #b45309; } .wr .pr-Normal { color: #7b8794; }
-	.wr .txt { unicode-bidi: plaintext; }
+	.wr .txt { unicode-bidi: plaintext; word-wrap: break-word; }
 
 	.wr .two td.col { border: none; padding: 0; }
-	.wr .ok { padding: 10px; text-align: center; color: #1e7d3a; border: 1px dashed #9fd3ad; margin-top: 6px; }
-	.wr .empty { text-align: center; padding: 18px; color: #7b8794; }
-	.wr .note { font-size: 9px; color: #7b8794; margin-top: 6px; line-height: 1.5; }
+	.wr .ok { padding: 14px; text-align: center; color: #1e7d3a; border: 1px dashed #9fd3ad; margin-top: 7px; font-size: 13.5px; }
+	.wr .empty { text-align: center; padding: 22px; color: #7b8794; font-size: 14px; }
+	.wr .note { font-size: 11.5px; color: #616e7c; margin-top: 8px; line-height: 1.5; }
 
-	.wr .sign { margin-top: 34px; page-break-inside: avoid; }
-	.wr .sign td { border: none; text-align: center; width: 33%; padding: 0 20px; }
-	.wr .sign span { display: block; border-top: 1px solid #1f2933; padding-top: 4px; font-size: 10px; }
+	.wr .sign { margin-top: 48px; page-break-inside: avoid; }
+	.wr .sign td { border: none; text-align: center; width: 33%; padding: 0 24px; }
+	.wr .sign span { display: block; border-top: 1px solid #1f2933; padding-top: 5px; font-size: 13px; }
 </style>
 
 {%
@@ -113,7 +109,6 @@
 	var f = filters || {};
 	var period = f.from_date === f.to_date ? d_only(f.from_date) : d_only(f.from_date) + " to " + d_only(f.to_date);
 	var extra = [];
-	if (f.status) { extra.push("Status: <b>" + esc(label_status(f.status)) + "</b>"); }
 	if (f.receiving_department) { extra.push("Receiving: <b>" + esc(short(f.receiving_department)) + "</b>"); }
 	if (f.issuing_department) { extra.push("Issuing: <b>" + esc(short(f.issuing_department)) + "</b>"); }
 	if (f.priority) { extra.push("Priority: <b>" + esc(f.priority) + "</b>"); }
@@ -122,13 +117,14 @@
 <div class="wr">
 	<table class="hd">
 		<tr>
-			<td style="width: 60px;"><img class="logo" src="/files/atslogo.png" onerror="this.onerror=null;this.src=&quot;/files/ats.jpeg&quot;;"></td>
+			<td style="width: 70px;"><img class="logo" src="/files/ats.jpeg" onerror="this.onerror=null;this.src=&quot;/files/atslogo.png&quot;;"></td>
 			<td style="padding-left: 10px;">
 				<div class="co">ATS SYNTHETIC (Pvt.) Ltd.</div>
-				<div class="ttl">Work Orders Report &middot; Maintenance Performance</div>
+				<div class="ttl">Daily Work Orders Report</div>
 			</td>
 			<td class="meta">
 				Period: <b>{%= period %}</b><br>
+				Status: <b>{%= f.status ? esc(label_status(f.status)) : "All" %}</b><br>
 				{% if (extra.length) { %}{%= extra.join(" &nbsp;|&nbsp; ") %}<br>{% } %}
 				Printed: {%= frappe.datetime.str_to_user(frappe.datetime.now_datetime()).substr(0, 16) %} &nbsp;by {%= esc(frappe.session.user_fullname) %}
 			</td>
@@ -226,19 +222,22 @@
 	</table>
 
 	<div class="sec">Work order register <span class="sub">&middot; {%= rows.length %} work orders</span></div>
-	<table class="t" style="margin-top: 5px; table-layout: fixed;">
+	<table class="t" style="margin-top: 6px; table-layout: fixed;">
 		<thead><tr>
 			<th style="width: 3%;" class="c">#</th>
-			<th style="width: 8.5%;">Work order</th>
-			<th style="width: 20%;">Machine / Fault</th>
-			<th style="width: 10.5%;">Department</th>
-			<th style="width: 7.5%;">Fault at</th>
-			<th style="width: 7.5%;">Work done</th>
-			<th style="width: 8%;" class="r">Repair</th>
-			<th style="width: 8%;" class="r">Approval wait</th>
-			<th style="width: 8%;" class="r">Total</th>
-			<th style="width: 10%;">Done by</th>
-			<th style="width: 9%;">Status</th>
+			<th style="width: 7%;">Work Order</th>
+			<th style="width: 6.5%;">Fault Date / Time</th>
+			<th style="width: 6.5%;">Work Done Date / Time</th>
+			<th style="width: 6.5%;" class="r">Repair Time</th>
+			<th style="width: 6.5%;" class="r">Approval Wait</th>
+			<th style="width: 6.5%;" class="r">Total Time</th>
+			<th style="width: 5%;">Shift</th>
+			<th style="width: 7%;">Issuing Dept.</th>
+			<th style="width: 7%;">Receiving Dept.</th>
+			<th style="width: 15%;">Machine / Fault Description</th>
+			<th style="width: 9.5%;">Remarks</th>
+			<th style="width: 8.5%;">Completed By</th>
+			<th style="width: 7%;">Status</th>
 		</tr></thead>
 		<tbody>
 		{% for (var k = 0; k < rows.length; k++) { var r = rows[k]; %}
@@ -246,26 +245,23 @@
 				<td class="c mu">{%= k + 1 %}</td>
 				<td>
 					<span class="b">{%= esc(r.work_order) %}</span><br>
-					<span class="pr pr-{%= esc(r.priority) %}">{%= esc(r.priority) %}</span>{% if (r.complaint_type === "Repeated") { %} <span class="pr pr-Emergency">&middot; Repeated</span>{% } %}
-				</td>
-				<td class="txt">
-					<span class="b">{%= dash(r.machine_name) %}</span><br>
-					<span class="mu">{%= esc(r.fault_description) %}</span>
-					{% if (r.remarks) { %}<br><span class="mu" style="font-style: italic;">Remarks: {%= esc(r.remarks) %}</span>{% } %}
-				</td>
-				<td>
-					{%= esc(short(r.receiving_department)) %}<br>
-					<span class="mu">from {%= esc(short(r.issuing_department)) %}</span>
+					<span class="pr pr-{%= esc(r.priority) %}">{%= esc(r.priority) %}</span><br>
+					<span class="sm {%= r.complaint_type === "Repeated" ? "red" : "mu" %}">{%= esc(r.complaint_type) %}</span>
 				</td>
 				<td class="nw">{%= d_only(r.fault_at) %}<br><span class="mu">{%= t_only(r.fault_at) %}</span></td>
 				<td class="nw">{% if (r.ok_at) { %}{%= d_only(r.ok_at) %}<br><span class="mu">{%= t_only(r.ok_at) %}</span>{% } else { %}<span class="mu">-</span>{% } %}</td>
-				<td class="r nw {%= r.stage === "repair_open" ? "red" : "" %}">{%= human(r.repair_h) %}{% if (r.stage === "repair_open") { %}<br><span style="font-size: 8px;">open</span>{% } %}</td>
-				<td class="r nw {%= r.stage === "waiting" ? "org" : "" %}">{%= r.wait_h === null || r.wait_h === undefined ? "<span class=\"mu\">-</span>" : human(r.wait_h) %}{% if (r.stage === "waiting") { %}<br><span style="font-size: 8px;">waiting</span>{% } %}</td>
-				<td class="r nw {%= r.stage === "done" ? "b" : "mu" %}">{%= human(r.total_h) %}{% if (r.stage !== "done") { %}<br><span style="font-size: 8px;">running</span>{% } %}</td>
-				<td class="txt">{%= dash(r.completed_by_names) %}{% if (r.approved_by_name) { %}<br><span class="mu">Appr: {%= esc(r.approved_by_name) %}</span>{% } %}</td>
+				<td class="r nw {%= r.stage === "repair_open" ? "red" : "" %}">{%= human(r.repair_h) %}{% if (r.stage === "repair_open") { %}<br><span class="sm">open</span>{% } %}</td>
+				<td class="r nw {%= r.stage === "waiting" ? "org" : "" %}">{%= r.wait_h === null || r.wait_h === undefined ? "<span class=\"mu\">-</span>" : human(r.wait_h) %}{% if (r.stage === "waiting") { %}<br><span class="sm">waiting</span>{% } %}</td>
+				<td class="r nw {%= r.stage === "done" ? "b" : "mu" %}">{%= human(r.total_h) %}{% if (r.stage !== "done") { %}<br><span class="sm">running</span>{% } %}</td>
+				<td>{%= dash(r.shift) %}</td>
+				<td>{%= esc(short(r.issuing_department)) %}</td>
+				<td>{%= esc(short(r.receiving_department)) %}</td>
+				<td class="txt">{% if (r.machine_name) { %}<span class="b">{%= esc(r.machine_name) %}</span><br>{% } %}{%= dash(r.fault_description) %}</td>
+				<td class="txt">{%= dash(r.remarks) %}</td>
+				<td class="txt">{%= dash(r.completed_by_names) %}{% if (r.approved_by_name) { %}<br><span class="mu sm">Approved: {%= esc(r.approved_by_name) %}</span>{% } %}</td>
 				<td>
-					<span class="pill {%= pill_cls(r.status) %}">{%= esc(label_status(r.status)) %}</span>
-					{% if (r.rework_count) { %}<br><span class="red" style="font-size: 8.5px;">Rework &times; {%= r.rework_count %}</span>{% } %}
+					<span class="st {%= pill_cls(r.status) %}">{%= esc(label_status(r.status)) %}</span>
+					{% if (r.rework_count) { %}<br><span class="red sm">Rework &times; {%= r.rework_count %}</span>{% } %}
 				</td>
 			</tr>
 		{% } %}
