@@ -6,7 +6,7 @@
 #   Total         : fault -> approve
 # Jo kaam abhi chal raha hai us ka waqt "abhi tak" ginta hai (open / waiting).
 #
-# Screen par: summary, department chart, detail. Print (.html) mein department performance,
+# Screen par: summary aur detail. Print (.html) mein department performance,
 # 24 ghante se purane exceptions aur detail register.
 
 import frappe
@@ -25,7 +25,7 @@ def execute(filters=None):
         frappe.throw(_("From Date cannot be after To Date"))
 
     data = get_data(filters)
-    return get_columns(), data, None, get_chart(data), get_summary(data)
+    return get_columns(), data, None, None, get_summary(data)
 
 
 # ---------------------------------------------------------------- columns
@@ -186,7 +186,7 @@ def set_times(r):
         r.total_time = human(total, " · running")
 
 
-# ---------------------------------------------------------------- summary + chart
+# ---------------------------------------------------------------- summary
 
 def short(d):
     return str(d).rsplit(" - ", 1)[0] if d else _("Not set")
@@ -215,27 +215,3 @@ def get_summary(data):
         {"value": repeated, "label": _("Repeated Complaints"), "datatype": "Int", "indicator": "Red" if repeated else "Gray"},
     ]
 
-
-def get_chart(data):
-    """Receiving department: kitne work orders kis haal mein (stacked)."""
-    if not data:
-        return None
-    depts = {}
-    for r in data:
-        d = depts.setdefault(short(r.receiving_department), {"Completed": 0, "Pending Approval": 0, "Open": 0})
-        d[r.status if r.status in WORK_DONE else "Open"] += 1
-    labels = sorted(depts, key=lambda k: -sum(depts[k].values()))[:12]
-    return {
-        "data": {
-            "labels": labels,
-            "datasets": [
-                {"name": _("Completed"), "values": [depts[k]["Completed"] for k in labels]},
-                {"name": _("Awaiting Approval"), "values": [depts[k]["Pending Approval"] for k in labels]},
-                {"name": _("Open"), "values": [depts[k]["Open"] for k in labels]},
-            ],
-        },
-        "type": "bar",
-        "barOptions": {"stacked": 1},
-        "colors": ["#22c55e", "#f59e0b", "#ef4444"],
-        "height": 240,
-    }
