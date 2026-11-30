@@ -25,6 +25,7 @@
 	.wr .t th { background: #e9ecef; color: #1f2933; font-size: 13px; font-weight: 700; text-align: left; padding: 8px 7px; border: 1px solid #b8c0c8; vertical-align: top; }
 	.wr .t td { padding: 8px 7px; border: 1px solid #b8c0c8; font-size: 13.5px; overflow-wrap: break-word; word-wrap: break-word; }
 	.wr .wo { white-space: nowrap; }
+	.wr .lb { color: #616e7c; font-size: 12px; }
 	.wr .t tbody tr:nth-child(even) td { background: #f5f7fa; }
 	.wr .t tr { page-break-inside: avoid; }
 	.wr .t thead { display: table-header-group; }
@@ -226,17 +227,15 @@
 		<thead><tr>
 			<th style="width: 3%;">#</th>
 			<th style="width: 7.5%;">Work Order</th>
-			<th style="width: 8%;">Fault Date / Time</th>
-			<th style="width: 8%;">OK Date / Time</th>
-			<th style="width: 7.5%;">Repair Time</th>
-			<th style="width: 7.5%;">Approval Wait</th>
-			<th style="width: 6%;">Shift</th>
-			<th style="width: 7.5%;">Issuing Dept.</th>
-			<th style="width: 7.5%;">Receiving Dept.</th>
-			<th style="width: 13%;">Fault Description</th>
-			<th style="width: 9%;">Remarks</th>
-			<th style="width: 9%;">Completed By</th>
-			<th style="width: 6.5%;">Status</th>
+			<th style="width: 8.5%;">Fault Date / Time</th>
+			<th style="width: 8.5%;">OK Date / Time</th>
+			<th style="width: 12.5%;">Repair / Approval Wait</th>
+			<th style="width: 6.5%;">Shift</th>
+			<th style="width: 11.5%;">Issuing / Receiving Dept.</th>
+			<th style="width: 15%;">Fault Description</th>
+			<th style="width: 10%;">Remarks</th>
+			<th style="width: 9.5%;">Completed By</th>
+			<th style="width: 7.5%;">Status</th>
 		</tr></thead>
 		<tbody>
 		{% for (var k = 0; k < rows.length; k++) { var r = rows[k]; %}
@@ -249,12 +248,16 @@
 				</td>
 				<td>{%= d_only(r.fault_at) %}<br><span class="mu">{%= t_only(r.fault_at) %}</span></td>
 				<td>{% if (r.ok_at) { %}{%= d_only(r.ok_at) %}<br><span class="mu">{%= t_only(r.ok_at) %}</span>{% } else { %}<span class="mu">-</span>{% } %}</td>
-				<td class="{%= r.stage === "repair_open" ? "red" : "" %}">{%= human(r.repair_h) %}{% if (r.stage === "repair_open") { %}<br><span class="sm">open</span>{% } %}</td>
-				<td class="{%= r.stage === "waiting" ? "org" : "" %}">{%= r.wait_h === null || r.wait_h === undefined ? "<span class=\"mu\">-</span>" : human(r.wait_h) %}{% if (r.stage === "waiting") { %}<br><span class="sm">waiting</span>{% } %}</td>
+				<td>
+					<span class="lb">Repair:</span> <span class="{%= r.stage === "repair_open" ? "red" : "b" %}">{%= human(r.repair_h) %}{%= r.stage === "repair_open" ? " (open)" : "" %}</span><br>
+					<span class="lb">Approval:</span> <span class="{%= r.stage === "waiting" ? "org" : "" %}">{%= r.wait_h === null || r.wait_h === undefined ? "-" : human(r.wait_h) %}{%= r.stage === "waiting" ? " (waiting)" : "" %}</span>
+				</td>
 				<td>{%= dash(r.shift) %}</td>
-				<td>{%= esc(short(r.issuing_department)) %}</td>
-				<td>{%= esc(short(r.receiving_department)) %}</td>
-				<td class="txt">{% if (r.machine_name) { %}<span class="b">{%= esc(r.machine_name) %}</span><br>{% } %}{%= dash(r.fault_description) %}</td>
+				<td>
+					<span class="lb">From:</span> {%= esc(short(r.issuing_department)) %}<br>
+					<span class="lb">To:</span> <span class="b">{%= esc(short(r.receiving_department)) %}</span>
+				</td>
+				<td class="txt">{%= dash(r.fault_description) %}</td>
 				<td class="txt">{%= dash(r.remarks) %}</td>
 				<td class="txt">{%= dash(r.completed_by_names) %}</td>
 				<td>
