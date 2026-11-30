@@ -323,9 +323,22 @@ has_permission = {
 }
 
 # Assigned department ke users ko notification
+# Har page par: assignment popup (Work Order Alert)
+app_include_js = ["/assets/work_order_management/js/wom_alerts.js"]
+
 doc_events = {
     "Work Order Slip": {
         "on_submit": "work_order_management.dept_alerts.notify_department",
-        "on_update_after_submit": "work_order_management.dept_alerts.notify_department",
+        "on_update": "work_order_management.alerts.on_slip_change",
+        "on_update_after_submit": [
+            "work_order_management.dept_alerts.notify_department",
+            "work_order_management.alerts.on_slip_change",
+        ],
+        "on_cancel": "work_order_management.alerts.on_slip_change",
+        "on_trash": "work_order_management.alerts.on_slip_change",
+    },
+    "ToDo": {
+        "after_insert": "work_order_management.alerts.on_todo_insert",
+        "on_update": "work_order_management.alerts.on_todo_update",
     },
 }
