@@ -22,14 +22,13 @@
 		padding: 0 0 5px; border-bottom: 2px solid #16233a; margin: 16px 0 0; }
 	.wr .sub { font-weight: 400; text-transform: none; letter-spacing: 0; color: #52606d; font-size: 12.5px; }
 
-	.wr .t th { background: #16233a; color: #fff; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px;
-		text-align: left; padding: 7px 6px; border: 1px solid #16233a; }
-	.wr .t td { padding: 7px 6px; border: 1px solid #d5dbe1; font-size: 13px; overflow-wrap: break-word; word-wrap: break-word; }
+	.wr .t th { background: #e9ecef; color: #1f2933; font-size: 13px; font-weight: 700; text-align: left; padding: 8px 7px; border: 1px solid #b8c0c8; vertical-align: top; }
+	.wr .t td { padding: 8px 7px; border: 1px solid #b8c0c8; font-size: 13.5px; overflow-wrap: break-word; word-wrap: break-word; }
 	.wr .wo { white-space: nowrap; }
 	.wr .t tbody tr:nth-child(even) td { background: #f5f7fa; }
 	.wr .t tr { page-break-inside: avoid; }
 	.wr .t thead { display: table-header-group; }
-	.wr .t tfoot td { font-weight: 700; background: #e8edf3 !important; border-top: 2px solid #16233a; }
+	.wr .t tfoot td { font-weight: 700; background: #e9ecef !important; }
 	.wr .r { text-align: right; } .wr .c { text-align: center; }
 	.wr th.r { text-align: right; } .wr th.c { text-align: center; }
 	.wr .nw { white-space: nowrap; }
@@ -225,41 +224,39 @@
 	<div class="sec">Work order register <span class="sub">&middot; {%= rows.length %} work orders</span></div>
 	<table class="t" style="margin-top: 6px; table-layout: fixed;">
 		<thead><tr>
-			<th style="width: 3%;" class="c">#</th>
+			<th style="width: 3%;">#</th>
 			<th style="width: 7.5%;">Work Order</th>
-			<th style="width: 7%;">Fault Date / Time</th>
-			<th style="width: 7%;">Work Done Date / Time</th>
-			<th style="width: 6.5%;" class="r">Repair Time</th>
-			<th style="width: 6.5%;" class="r">Approval Wait</th>
-			<th style="width: 6.5%;" class="r">Total Time</th>
-			<th style="width: 5%;">Shift</th>
-			<th style="width: 7%;">Issuing Dept.</th>
-			<th style="width: 7%;">Receiving Dept.</th>
-			<th style="width: 13.5%;">Machine / Fault Description</th>
-			<th style="width: 8%;">Remarks</th>
-			<th style="width: 8.5%;">Completed By</th>
-			<th style="width: 7%;">Status</th>
+			<th style="width: 8%;">Fault Date / Time</th>
+			<th style="width: 8%;">OK Date / Time</th>
+			<th style="width: 7.5%;">Repair Time</th>
+			<th style="width: 7.5%;">Approval Wait</th>
+			<th style="width: 6%;">Shift</th>
+			<th style="width: 7.5%;">Issuing Dept.</th>
+			<th style="width: 7.5%;">Receiving Dept.</th>
+			<th style="width: 13%;">Fault Description</th>
+			<th style="width: 9%;">Remarks</th>
+			<th style="width: 9%;">Completed By</th>
+			<th style="width: 6.5%;">Status</th>
 		</tr></thead>
 		<tbody>
 		{% for (var k = 0; k < rows.length; k++) { var r = rows[k]; %}
 			<tr>
-				<td class="c mu">{%= k + 1 %}</td>
+				<td>{%= k + 1 %}</td>
 				<td>
-					<span class="b wo">{%= esc(r.work_order) %}</span><br>
-					<span class="pr pr-{%= esc(r.priority) %}">{%= esc(r.priority) %}</span><br>
-					<span class="sm {%= r.complaint_type === "Repeated" ? "red" : "mu" %}">{%= esc(r.complaint_type) %}</span>
+					<span class="b wo">{%= esc(r.work_order) %}</span>
+					{% if (r.priority && r.priority !== "Normal") { %}<br><span class="pr pr-{%= esc(r.priority) %}">{%= esc(r.priority) %}</span>{% } %}
+					{% if (r.complaint_type === "Repeated") { %}<br><span class="red sm">Repeated</span>{% } %}
 				</td>
 				<td>{%= d_only(r.fault_at) %}<br><span class="mu">{%= t_only(r.fault_at) %}</span></td>
 				<td>{% if (r.ok_at) { %}{%= d_only(r.ok_at) %}<br><span class="mu">{%= t_only(r.ok_at) %}</span>{% } else { %}<span class="mu">-</span>{% } %}</td>
-				<td class="r {%= r.stage === "repair_open" ? "red" : "" %}">{%= human(r.repair_h) %}{% if (r.stage === "repair_open") { %}<br><span class="sm">open</span>{% } %}</td>
-				<td class="r {%= r.stage === "waiting" ? "org" : "" %}">{%= r.wait_h === null || r.wait_h === undefined ? "<span class=\"mu\">-</span>" : human(r.wait_h) %}{% if (r.stage === "waiting") { %}<br><span class="sm">waiting</span>{% } %}</td>
-				<td class="r {%= r.stage === "done" ? "b" : "mu" %}">{%= human(r.total_h) %}{% if (r.stage !== "done") { %}<br><span class="sm">running</span>{% } %}</td>
+				<td class="{%= r.stage === "repair_open" ? "red" : "" %}">{%= human(r.repair_h) %}{% if (r.stage === "repair_open") { %}<br><span class="sm">open</span>{% } %}</td>
+				<td class="{%= r.stage === "waiting" ? "org" : "" %}">{%= r.wait_h === null || r.wait_h === undefined ? "<span class=\"mu\">-</span>" : human(r.wait_h) %}{% if (r.stage === "waiting") { %}<br><span class="sm">waiting</span>{% } %}</td>
 				<td>{%= dash(r.shift) %}</td>
 				<td>{%= esc(short(r.issuing_department)) %}</td>
 				<td>{%= esc(short(r.receiving_department)) %}</td>
 				<td class="txt">{% if (r.machine_name) { %}<span class="b">{%= esc(r.machine_name) %}</span><br>{% } %}{%= dash(r.fault_description) %}</td>
 				<td class="txt">{%= dash(r.remarks) %}</td>
-				<td class="txt">{%= dash(r.completed_by_names) %}{% if (r.approved_by_name) { %}<br><span class="mu sm">Approved: {%= esc(r.approved_by_name) %}</span>{% } %}</td>
+				<td class="txt">{%= dash(r.completed_by_names) %}</td>
 				<td>
 					<span class="st {%= pill_cls(r.status) %}">{%= esc(label_status(r.status)) %}</span>
 					{% if (r.rework_count) { %}<br><span class="red sm">Rework &times; {%= r.rework_count %}</span>{% } %}
