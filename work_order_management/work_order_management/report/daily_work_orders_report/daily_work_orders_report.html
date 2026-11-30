@@ -1,132 +1,282 @@
 <style>
-	@page { size: legal landscape; margin: 8mm; }
-	.wo { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #222; position: relative; min-height: 190mm; padding-bottom: 28mm; box-sizing: border-box; }
-	.wo table { width: 100%; border-collapse: collapse; }
-	.wo .head td { border: none; padding: 0; vertical-align: bottom; }
-	.wo .logo { height: 50px !important; width: auto !important; max-width: none !important; object-fit: contain; display: block; }
-	.wo .brand { width: auto !important; margin-bottom: 6px; }
-	.wo .brand td { padding: 0 12px 0 0 !important; vertical-align: middle !important; border: none; }
-	.wo .brand-name { font-size: 22px; font-weight: 800; letter-spacing: 1px; color: #1c3a52; white-space: nowrap; }
-	.wo .title { font-size: 17px; font-weight: bold; margin-top: 2px; }
-	.wo .meta { text-align: right; font-size: 12px; color: #555; line-height: 1.5; }
-	.wo .rule { border-bottom: 2px solid #222; margin: 6px 0 8px; }
-	.wo .summary td { border: 1px solid #bbb; padding: 5px 8px; text-align: center; width: 20%; }
-	.wo .summary .num { font-size: 18px; font-weight: bold; display: block; }
-	.wo .summary .lbl { font-size: 10.5px; color: #555; text-transform: uppercase; letter-spacing: .5px; }
-	.wo .grid { table-layout: fixed; margin-top: 8px; }
-	.wo .grid th, .wo .grid td { border: 1px solid #999; padding: 4px 5px; vertical-align: top; word-wrap: break-word; }
-	.wo .grid th { background: #e9ecef; font-weight: bold; text-align: left; font-size: 11.5px; }
-	.wo .grid tr:nth-child(even) td { background: #fafafa; }
-	.wo .nowrap { white-space: nowrap; }
-	.wo .open { color: #c0392b; font-weight: bold; }
-	.wo .done { color: #1e8449; font-weight: bold; }
-	.wo .wait { color: #b9770e; font-weight: bold; }
-	.wo .muted { color: #777; }
-	.wo .grid td { unicode-bidi: plaintext; }
-	.wo .sign { position: absolute; left: 0; right: 0; bottom: 0; page-break-inside: avoid; break-inside: avoid; }
-	.wo .sign td { border: none; padding-top: 0; text-align: center; width: 33%; }
-	.wo .sign span { display: inline-block; border-top: 1px solid #222; padding-top: 3px; width: 70%; }
-	.wo .empty { text-align: center; padding: 20px; color: #777; }
+	@page { size: A4 landscape; margin: 9mm 8mm; }
+	.wr { font-family: Arial, Helvetica, sans-serif; font-size: 10.5px; color: #1f2933; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+	.wr table { width: 100%; border-collapse: collapse; }
+	.wr td, .wr th { vertical-align: top; }
+
+	.wr .hd td { border: none; padding: 0; vertical-align: middle; }
+	.wr .hd .logo { height: 44px !important; width: auto !important; max-width: none !important; display: block; }
+	.wr .co { font-size: 19px; font-weight: 800; letter-spacing: .6px; color: #16233a; white-space: nowrap; }
+	.wr .ttl { font-size: 13px; font-weight: 700; color: #16233a; margin-top: 2px; letter-spacing: .3px; text-transform: uppercase; }
+	.wr .meta { text-align: right; font-size: 10px; color: #52606d; line-height: 1.55; white-space: nowrap; }
+	.wr .meta b { color: #1f2933; }
+	.wr .bar { height: 3px; background: #16233a; margin: 7px 0 9px; }
+
+	.wr .kpi td { border: 1px solid #d9e2ec; padding: 7px 6px 6px; text-align: center; width: 12.5%; }
+	.wr .kpi .n { display: block; font-size: 17px; font-weight: 700; color: #16233a; line-height: 1.15; }
+	.wr .kpi .l { display: block; font-size: 8.5px; color: #627d98; text-transform: uppercase; letter-spacing: .4px; margin-top: 2px; }
+	.wr .kpi .g .n { color: #1e7d3a; } .wr .kpi .o .n { color: #b45309; } .wr .kpi .r .n { color: #c0392b; }
+	.wr .kpi .acc { border-top: 3px solid #16233a; }
+
+	.wr .sec { font-size: 11px; font-weight: 700; color: #16233a; text-transform: uppercase; letter-spacing: .5px;
+		padding: 0 0 4px; border-bottom: 1.5px solid #16233a; margin: 12px 0 0; }
+	.wr .sub { font-weight: 400; text-transform: none; letter-spacing: 0; color: #627d98; font-size: 9.5px; }
+
+	.wr .t th { background: #16233a; color: #fff; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px;
+		text-align: left; padding: 5px 5px; border: 1px solid #16233a; }
+	.wr .t td { padding: 4px 5px; border-bottom: 1px solid #e4e7eb; border-left: 1px solid #f0f2f4; }
+	.wr .t td:first-child { border-left: 1px solid #e4e7eb; }
+	.wr .t td:last-child { border-right: 1px solid #e4e7eb; }
+	.wr .t tbody tr:nth-child(even) td { background: #f7f9fb; }
+	.wr .t tr { page-break-inside: avoid; }
+	.wr .t thead { display: table-header-group; }
+	.wr .t tfoot td { font-weight: 700; background: #eef2f7 !important; border-top: 1.5px solid #16233a; }
+	.wr .r { text-align: right; } .wr .c { text-align: center; }
+	.wr th.r { text-align: right; } .wr th.c { text-align: center; }
+	.wr .nw { white-space: nowrap; }
+	.wr .mu { color: #7b8794; }
+	.wr .b { font-weight: 700; }
+	.wr .red { color: #c0392b; font-weight: 700; } .wr .org { color: #b45309; font-weight: 700; } .wr .grn { color: #1e7d3a; font-weight: 700; }
+	.wr .pill { display: inline-block; padding: 1px 6px; border-radius: 8px; font-size: 8.5px; font-weight: 700; border: 1px solid; white-space: nowrap; }
+	.wr .p-done { color: #1e7d3a; border-color: #9fd3ad; background: #eef9f1; }
+	.wr .p-wait { color: #b45309; border-color: #f5c98b; background: #fff7ec; }
+	.wr .p-open { color: #c0392b; border-color: #f0a9a1; background: #fdf0ee; }
+	.wr .p-prog { color: #1d4ed8; border-color: #a9c1f5; background: #eef3fe; }
+	.wr .pr { font-size: 8.5px; font-weight: 700; }
+	.wr .pr-Emergency { color: #c0392b; } .wr .pr-Urgent { color: #b45309; } .wr .pr-Normal { color: #7b8794; }
+	.wr .txt { unicode-bidi: plaintext; }
+
+	.wr .two td.col { border: none; padding: 0; }
+	.wr .ok { padding: 10px; text-align: center; color: #1e7d3a; border: 1px dashed #9fd3ad; margin-top: 6px; }
+	.wr .empty { text-align: center; padding: 18px; color: #7b8794; }
+	.wr .note { font-size: 9px; color: #7b8794; margin-top: 6px; line-height: 1.5; }
+
+	.wr .sign { margin-top: 34px; page-break-inside: avoid; }
+	.wr .sign td { border: none; text-align: center; width: 33%; padding: 0 20px; }
+	.wr .sign span { display: block; border-top: 1px solid #1f2933; padding-top: 4px; font-size: 10px; }
 </style>
 
 {%
-	var fmt_date = function (d) { return d ? frappe.datetime.str_to_user(d) : "-"; };
-	var who = function (u) {
-		if (!u) { return "-"; }
-		var info = frappe.user_info(u);
-		return (info && info.fullname) ? info.fullname : u;
+	var esc = function (t) { return (t === null || t === undefined || t === "") ? "" : frappe.utils.escape_html(String(t)); };
+	var dash = function (t) { var v = esc(t); return v ? v : "<span class=\"mu\">-</span>"; };
+	var d_only = function (v) { return v ? frappe.datetime.str_to_user(String(v).substr(0, 10)) : ""; };
+	var t_only = function (v) { return v ? String(v).substr(11, 5) : ""; };
+	var short = function (d) { return d ? String(d).replace(/ - [^-]+$/, "") : "Not set"; };
+	var human = function (h) {
+		if (h === null || h === undefined || isNaN(h)) { return "-"; }
+		var m = Math.round(Math.max(h, 0) * 60), d = Math.floor(m / 1440), hh = Math.floor((m - d * 1440) / 60), mm = m - d * 1440 - hh * 60;
+		var p = mm < 10 ? "0" + mm : "" + mm;
+		return d ? d + "d " + hh + "h " + p + "m" : (hh ? hh + "h " + p + "m" : mm + "m");
 	};
-	var esc = function (t) { return t ? frappe.utils.escape_html(String(t)) : "-"; };
-	var rows = data.filter(function (r) { return r.work_order; });
-	var completed = rows.filter(function (r) { return r.status === "Completed"; }).length;
-	var awaiting = rows.filter(function (r) { return r.status === "Pending Approval"; }).length;
-	var repeated = rows.filter(function (r) { return r.complaint_type === "Repeated"; }).length;
+	var label_status = function (s) { return s === "Pending Approval" ? "Awaiting Approval" : s; };
+	var pill_cls = function (s) {
+		if (s === "Completed") { return "p-done"; }
+		if (s === "Pending Approval") { return "p-wait"; }
+		if (s === "In Progress") { return "p-prog"; }
+		return "p-open";
+	};
+
+	var rows = (data || []).filter(function (r) { return r && r.work_order; });
+	var completed = 0, awaiting = 0, open = 0, rework = 0, repeated = 0, urgent = 0;
+	var rep_sum = 0, rep_n = 0, wait_sum = 0, wait_n = 0;
+	var depts = {}, order = [];
+	var exc = [];
+
+	rows.forEach(function (r) {
+		var s = r.status;
+		if (s === "Completed") { completed++; } else if (s === "Pending Approval") { awaiting++; } else { open++; }
+		rework += (r.rework_count || 0);
+		if (r.complaint_type === "Repeated") { repeated++; }
+		if (r.priority === "Urgent" || r.priority === "Emergency") { urgent++; }
+		if ((s === "Completed" || s === "Pending Approval") && r.repair_h !== null && r.repair_h !== undefined) { rep_sum += r.repair_h; rep_n++; }
+		if (s === "Completed" && r.wait_h !== null && r.wait_h !== undefined) { wait_sum += r.wait_h; wait_n++; }
+
+		var k = short(r.receiving_department);
+		if (!depts[k]) { depts[k] = { name: k, total: 0, done: 0, wait: 0, open: 0, urg: 0, rs: 0, rn: 0, ws: 0, wn: 0, rw: 0 }; order.push(k); }
+		var d = depts[k];
+		d.total++;
+		if (s === "Completed") { d.done++; } else if (s === "Pending Approval") { d.wait++; } else { d.open++; }
+		if (r.priority === "Urgent" || r.priority === "Emergency") { d.urg++; }
+		if ((s === "Completed" || s === "Pending Approval") && r.repair_h !== null && r.repair_h !== undefined) { d.rs += r.repair_h; d.rn++; }
+		if (s === "Completed" && r.wait_h !== null && r.wait_h !== undefined) { d.ws += r.wait_h; d.wn++; }
+		d.rw += (r.rework_count || 0);
+
+		if (r.stage === "repair_open" && r.repair_h >= 24) { exc.push({ r: r, kind: "Repair pending", h: r.repair_h, cls: "red" }); }
+		if (r.stage === "waiting" && r.wait_h >= 24) { exc.push({ r: r, kind: "Awaiting approval", h: r.wait_h, cls: "org" }); }
+	});
+	order.sort(function (a, b) { return depts[b].total - depts[a].total; });
+	exc.sort(function (a, b) { return b.h - a.h; });
+	var exc_more = exc.length > 10 ? exc.length - 10 : 0;
+	exc = exc.slice(0, 10);
+	var rate = rows.length ? Math.round(completed * 100 / rows.length) : 0;
+
+	var f = filters || {};
+	var period = f.from_date === f.to_date ? d_only(f.from_date) : d_only(f.from_date) + " to " + d_only(f.to_date);
+	var extra = [];
+	if (f.status) { extra.push("Status: <b>" + esc(label_status(f.status)) + "</b>"); }
+	if (f.receiving_department) { extra.push("Receiving: <b>" + esc(short(f.receiving_department)) + "</b>"); }
+	if (f.issuing_department) { extra.push("Issuing: <b>" + esc(short(f.issuing_department)) + "</b>"); }
+	if (f.priority) { extra.push("Priority: <b>" + esc(f.priority) + "</b>"); }
 %}
 
-<div class="wo">
-	<table class="head">
+<div class="wr">
+	<table class="hd">
 		<tr>
-			<td>
-				<table class="brand">
-					<tr>
-						<td><img class="logo" src="/files/ats.jpeg" alt="ATS"></td>
-						<td class="brand-name">ATS SYNTHETIC (Pvt.) Ltd.</td>
-					</tr>
-				</table>
-				<div class="title">Daily Work Orders Report</div>
+			<td style="width: 60px;"><img class="logo" src="/files/atslogo.png" onerror="this.onerror=null;this.src=&quot;/files/ats.jpeg&quot;;"></td>
+			<td style="padding-left: 10px;">
+				<div class="co">ATS SYNTHETIC (Pvt.) Ltd.</div>
+				<div class="ttl">Work Orders Report &middot; Maintenance Performance</div>
 			</td>
 			<td class="meta">
-				Period: <b>{%= fmt_date(filters.from_date) %}</b> to <b>{%= fmt_date(filters.to_date) %}</b><br>
-				Status: <b>{%= filters.status ? esc(filters.status) : "All" %}</b><br>
-				Printed on: {%= frappe.datetime.str_to_user(frappe.datetime.now_datetime()) %}
+				Period: <b>{%= period %}</b><br>
+				{% if (extra.length) { %}{%= extra.join(" &nbsp;|&nbsp; ") %}<br>{% } %}
+				Printed: {%= frappe.datetime.str_to_user(frappe.datetime.now_datetime()).substr(0, 16) %} &nbsp;by {%= esc(frappe.session.user_fullname) %}
 			</td>
 		</tr>
 	</table>
-	<div class="rule"></div>
+	<div class="bar"></div>
 
-	<table class="summary">
+	<table class="kpi">
 		<tr>
-			<td><span class="num">{%= rows.length %}</span><span class="lbl">Total Work Orders</span></td>
-			<td><span class="num">{%= completed %}</span><span class="lbl">Completed</span></td>
-			<td><span class="num">{%= awaiting %}</span><span class="lbl">Work Done &middot; Awaiting Approval</span></td>
-			<td><span class="num">{%= rows.length - completed - awaiting %}</span><span class="lbl">Open (Repair Pending)</span></td>
-			<td><span class="num">{%= repeated %}</span><span class="lbl">Repeated Complaints</span></td>
+			<td class="acc"><span class="n">{%= rows.length %}</span><span class="l">Total work orders</span></td>
+			<td class="acc g"><span class="n">{%= completed %}</span><span class="l">Completed &middot; {%= rate %}%</span></td>
+			<td class="acc o"><span class="n">{%= awaiting %}</span><span class="l">Done &middot; awaiting approval</span></td>
+			<td class="acc r"><span class="n">{%= open %}</span><span class="l">Open &middot; repair pending</span></td>
+			<td class="acc"><span class="n">{%= rep_n ? human(rep_sum / rep_n) : "-" %}</span><span class="l">Avg repair time</span></td>
+			<td class="acc o"><span class="n">{%= wait_n ? human(wait_sum / wait_n) : "-" %}</span><span class="l">Avg approval wait</span></td>
+			<td class="acc {%= rework ? "r" : "" %}"><span class="n">{%= rework %}</span><span class="l">Sent back (rework)</span></td>
+			<td class="acc {%= repeated ? "r" : "" %}"><span class="n">{%= repeated %}</span><span class="l">Repeated complaints</span></td>
 		</tr>
 	</table>
 
-	<table class="grid">
-		<colgroup>
-			<col style="width:3%"><col style="width:7%">
-			<col style="width:7.5%"><col style="width:7.5%"><col style="width:8.5%">
-			<col style="width:6%"><col style="width:8%"><col style="width:8%">
-			<col style="width:11.5%"><col style="width:8.5%"><col style="width:9.5%">
-			<col style="width:9%"><col style="width:6%">
-		</colgroup>
-		<thead>
-			<tr>
-				<th>#</th>
-				<th>Work Order</th>
-				<th>Fault Date / Time</th>
-				<th>OK Date / Time</th>
-				<th>Repair / Approval Wait (DD:HH:MM)</th>
-				<th>Shift</th>
-				<th>Issuing Dept.</th>
-				<th>Receiving Dept.</th>
-				<th>Fault Description</th>
-				<th>Remarks</th>
-				<th>Completed By</th>
-				<th>Status</th>
-				<th>Type</th>
-			</tr>
-		</thead>
+	{% if (!rows.length) { %}
+		<div class="empty">No work orders found for the selected filters.</div>
+	{% } else { %}
+
+	<table class="two" style="margin-top: 2px;">
+		<tr>
+			<td class="col" style="width: 63%; padding-right: 12px;">
+				<div class="sec">Department performance <span class="sub">&middot; by receiving department</span></div>
+				<table class="t" style="margin-top: 5px;">
+					<thead><tr>
+						<th>Department</th>
+						<th class="c">Total</th>
+						<th class="c">Completed</th>
+						<th class="c">Awaiting</th>
+						<th class="c">Open</th>
+						<th class="c">Urgent</th>
+						<th class="r">Avg repair</th>
+						<th class="r">Avg approval</th>
+						<th class="c">Rework</th>
+					</tr></thead>
+					<tbody>
+					{% for (var i = 0; i < order.length; i++) { var d = depts[order[i]]; %}
+						<tr>
+							<td class="b">{%= esc(d.name) %}</td>
+							<td class="c b">{%= d.total %}</td>
+							<td class="c {%= d.done ? "grn" : "mu" %}">{%= d.done %}</td>
+							<td class="c {%= d.wait ? "org" : "mu" %}">{%= d.wait %}</td>
+							<td class="c {%= d.open ? "red" : "mu" %}">{%= d.open %}</td>
+							<td class="c {%= d.urg ? "red" : "mu" %}">{%= d.urg %}</td>
+							<td class="r nw">{%= d.rn ? human(d.rs / d.rn) : "-" %}</td>
+							<td class="r nw">{%= d.wn ? human(d.ws / d.wn) : "-" %}</td>
+							<td class="c {%= d.rw ? "red" : "mu" %}">{%= d.rw %}</td>
+						</tr>
+					{% } %}
+					</tbody>
+					<tfoot><tr>
+						<td>All departments</td>
+						<td class="c">{%= rows.length %}</td>
+						<td class="c">{%= completed %}</td>
+						<td class="c">{%= awaiting %}</td>
+						<td class="c">{%= open %}</td>
+						<td class="c">{%= urgent %}</td>
+						<td class="r nw">{%= rep_n ? human(rep_sum / rep_n) : "-" %}</td>
+						<td class="r nw">{%= wait_n ? human(wait_sum / wait_n) : "-" %}</td>
+						<td class="c">{%= rework %}</td>
+					</tr></tfoot>
+				</table>
+			</td>
+			<td class="col" style="width: 37%;">
+				<div class="sec">Needs attention <span class="sub">&middot; pending more than 24 hours</span></div>
+				{% if (!exc.length) { %}
+					<div class="ok">&#10003; Nothing is pending for more than 24 hours.</div>
+				{% } else { %}
+				<table class="t" style="margin-top: 5px;">
+					<thead><tr><th>Work order</th><th>Department</th><th>Stuck at</th><th class="r">Since</th></tr></thead>
+					<tbody>
+					{% for (var j = 0; j < exc.length; j++) { var x = exc[j]; %}
+						<tr>
+							<td class="nw"><span class="b">{%= esc(x.r.work_order) %}</span> <span class="pr pr-{%= esc(x.r.priority) %}">{%= x.r.priority === "Normal" ? "" : esc(x.r.priority) %}</span></td>
+							<td>{%= esc(short(x.r.receiving_department)) %}</td>
+							<td class="{%= x.cls %}">{%= x.kind %}</td>
+							<td class="r nw {%= x.cls %}">{%= human(x.h) %}</td>
+						</tr>
+					{% } %}
+					</tbody>
+				</table>
+				{% if (exc_more) { %}<div class="note">+ {%= exc_more %} more pending over 24 hours.</div>{% } %}
+				{% } %}
+				<div class="note">
+					<b>Repair time</b>: fault to work done (department). <b>Approval wait</b>: work done to approved (approver).
+					Approval wait is not counted against the department.
+				</div>
+			</td>
+		</tr>
+	</table>
+
+	<div class="sec">Work order register <span class="sub">&middot; {%= rows.length %} work orders</span></div>
+	<table class="t" style="margin-top: 5px; table-layout: fixed;">
+		<thead><tr>
+			<th style="width: 3%;" class="c">#</th>
+			<th style="width: 8.5%;">Work order</th>
+			<th style="width: 20%;">Machine / Fault</th>
+			<th style="width: 10.5%;">Department</th>
+			<th style="width: 7.5%;">Fault at</th>
+			<th style="width: 7.5%;">Work done</th>
+			<th style="width: 8%;" class="r">Repair</th>
+			<th style="width: 8%;" class="r">Approval wait</th>
+			<th style="width: 8%;" class="r">Total</th>
+			<th style="width: 10%;">Done by</th>
+			<th style="width: 9%;">Status</th>
+		</tr></thead>
 		<tbody>
-			{% if (!rows.length) { %}
-				<tr><td colspan="13" class="empty">No work orders found for the selected filters.</td></tr>
-			{% } %}
-			{% for (var i = 0; i < rows.length; i++) { var r = rows[i]; var is_open = r.status !== "Completed" && r.status !== "Pending Approval"; var is_wait = r.status === "Pending Approval"; %}
+		{% for (var k = 0; k < rows.length; k++) { var r = rows[k]; %}
 			<tr>
-				<td>{%= i + 1 %}</td>
-				<td class="nowrap"><b>{%= esc(r.work_order) %}</b></td>
-				<td class="nowrap">{%= fmt_date(r.fault_date) %}<br><span class="muted">{%= r.fault_time || "-" %}</span></td>
-				<td class="nowrap">{%= fmt_date(r.ok_date) %}<br><span class="muted">{%= r.ok_time || "-" %}</span></td>
-				<td class="nowrap"><span class="{%= is_open ? "open" : "" %}">{%= esc(r.downtime) %}</span>{% if (r.approval_wait) { %}<br><span class="{%= is_wait ? "wait" : "muted" %}">Wait: {%= esc(r.approval_wait) %}</span>{% } %}</td>
-				<td>{%= esc(r.shift) %}</td>
-				<td>{%= esc(r.issuing_department) %}</td>
-				<td>{%= esc(r.receiving_department) %}</td>
-				<td>{%= esc(r.fault_description) %}</td>
-				<td>{%= esc(r.remarks) %}</td>
-				<td>{%= r.completed_by_names ? esc(r.completed_by_names) : esc(who(r.completed_by)) %}</td>
-				<td class="{%= is_open ? "open" : (is_wait ? "wait" : "done") %}">{%= esc(r.status) %}{% if (r.rework_count) { %}<br><span class="muted">Rework: {%= r.rework_count %}</span>{% } %}</td>
-				<td class="nowrap">{%= esc(r.complaint_type) %}</td>
+				<td class="c mu">{%= k + 1 %}</td>
+				<td>
+					<span class="b">{%= esc(r.work_order) %}</span><br>
+					<span class="pr pr-{%= esc(r.priority) %}">{%= esc(r.priority) %}</span>{% if (r.complaint_type === "Repeated") { %} <span class="pr pr-Emergency">&middot; Repeated</span>{% } %}
+				</td>
+				<td class="txt">
+					<span class="b">{%= dash(r.machine_name) %}</span><br>
+					<span class="mu">{%= esc(r.fault_description) %}</span>
+					{% if (r.remarks) { %}<br><span class="mu" style="font-style: italic;">Remarks: {%= esc(r.remarks) %}</span>{% } %}
+				</td>
+				<td>
+					{%= esc(short(r.receiving_department)) %}<br>
+					<span class="mu">from {%= esc(short(r.issuing_department)) %}</span>
+				</td>
+				<td class="nw">{%= d_only(r.fault_at) %}<br><span class="mu">{%= t_only(r.fault_at) %}</span></td>
+				<td class="nw">{% if (r.ok_at) { %}{%= d_only(r.ok_at) %}<br><span class="mu">{%= t_only(r.ok_at) %}</span>{% } else { %}<span class="mu">-</span>{% } %}</td>
+				<td class="r nw {%= r.stage === "repair_open" ? "red" : "" %}">{%= human(r.repair_h) %}{% if (r.stage === "repair_open") { %}<br><span style="font-size: 8px;">open</span>{% } %}</td>
+				<td class="r nw {%= r.stage === "waiting" ? "org" : "" %}">{%= r.wait_h === null || r.wait_h === undefined ? "<span class=\"mu\">-</span>" : human(r.wait_h) %}{% if (r.stage === "waiting") { %}<br><span style="font-size: 8px;">waiting</span>{% } %}</td>
+				<td class="r nw {%= r.stage === "done" ? "b" : "mu" %}">{%= human(r.total_h) %}{% if (r.stage !== "done") { %}<br><span style="font-size: 8px;">running</span>{% } %}</td>
+				<td class="txt">{%= dash(r.completed_by_names) %}{% if (r.approved_by_name) { %}<br><span class="mu">Appr: {%= esc(r.approved_by_name) %}</span>{% } %}</td>
+				<td>
+					<span class="pill {%= pill_cls(r.status) %}">{%= esc(label_status(r.status)) %}</span>
+					{% if (r.rework_count) { %}<br><span class="red" style="font-size: 8.5px;">Rework &times; {%= r.rework_count %}</span>{% } %}
+				</td>
 			</tr>
-			{% } %}
+		{% } %}
 		</tbody>
 	</table>
+	{% } %}
 
 	<table class="sign">
 		<tr>
 			<td><span>Prepared By</span></td>
-			<td><span>Maintenance Incharge</span></td>
+			<td><span>Maintenance Head</span></td>
 			<td><span>Approved By</span></td>
 		</tr>
 	</table>
