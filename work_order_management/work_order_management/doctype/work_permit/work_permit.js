@@ -396,6 +396,11 @@ const WP_EVENTS = {
 	},
 	refresh(frm) {
 		const ur = wp_lang() === "ur";
+		if (frm.is_new()) {
+			if (frm.doc.permit_date && !frm.doc.reference_no) frm.set_value("reference_no", moment(frm.doc.permit_date).format("DD-MM-YYYY"));
+			if (frm.doc.hse_register && !frm.doc.department) frm.trigger("hse_register");
+			frm.set_intro(__("Permit No save karte hi khud ban jayega. Behtar hai Work Permit HSE Register ke 'Create Work Permit' button se banayein, taa ke department aur colour khud aa jayein."), "blue");
+		}
 		frm.add_custom_button(ur ? "English" : "اردو", () => {
 			try { localStorage.setItem(WP_KEY, ur ? "en" : "ur"); } catch (e) { /* ignore */ }
 			frm.refresh();
@@ -420,6 +425,18 @@ const WP_EVENTS = {
 		if (frm.is_dirty()) return frm.save();
 	},
 	after_workflow_action(frm) { frm.reload_doc(); },
+	// HSE Register chunte hi us ka production department aur colour; Reference No = permit ki tareekh
+	hse_register(frm) {
+		if (!frm.doc.hse_register) return;
+		frappe.db.get_value("HSE Register", frm.doc.hse_register, ["department", "color"]).then((r) => {
+			const v = (r && r.message) || {};
+			if (v.department && !frm.doc.department) frm.set_value("department", v.department);
+			if (v.color && !frm.doc.permit_color) frm.set_value("permit_color", v.color);
+		});
+	},
+	permit_date(frm) {
+		if (frm.is_new() && frm.doc.permit_date) frm.set_value("reference_no", moment(frm.doc.permit_date).format("DD-MM-YYYY"));
+	},
 	valid_until_work_complete(frm) { wp_chips(frm); },
 	permit_color(frm) { wp_colors(frm); },
 };
