@@ -12,7 +12,7 @@
  "generate_csv": 0,
  "idx": 0,
  "is_standard": "Yes",
- "modified": "2026-11-04 10:41:11.215334",
+ "modified": "2026-12-01 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit Report",
@@ -24,6 +24,12 @@
  "roles": [
   {
    "role": "System Manager"
+  },
+  {
+   "role": "HSE User"
+  },
+  {
+   "role": "Work Permit User"
   }
  ],
  "snapshot_report": 0,

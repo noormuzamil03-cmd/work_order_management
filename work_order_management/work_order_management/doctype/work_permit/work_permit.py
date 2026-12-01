@@ -48,6 +48,12 @@ class WorkPermit(Document):
 
     def onload(self):
         self.set_onload("expired", is_expired(self))
+        names = {}
+        for f in ("issued_by", "accepted_by", "work_done_by", "closed_by", "owner"):
+            u = self.get(f)
+            if u and u not in names:
+                names[u] = frappe.utils.get_fullname(u)
+        self.set_onload("user_names", names)
 
     def validate(self):
         if self.valid_until_work_complete:
@@ -92,11 +98,14 @@ class WorkPermit(Document):
                 frappe.throw(_("Check 6: doosra fire hazard 'Yes' hai, to zaroori safety intezam likhein."))
             self.tag_it = nowtime()
             self.issued_on = now_datetime()
+            self.issued_by = user
             self.return_reason = None
 
         elif before == wf.ISSUED and after == wf.WIP:
             must_be(self.receiver_department, _("receiver department"))
             need(["permit_issued_to", "site_supervisor"], _("Accept & Start Work"))
+            self.accepted_on = now_datetime()
+            self.accepted_by = user
             self.return_reason = None
 
         elif before == wf.ISSUED and after == wf.DRAFT:
@@ -109,6 +118,7 @@ class WorkPermit(Document):
                 frappe.throw(_("Ye step production ya receiver department ke users kar sakte hain."),
                              frappe.PermissionError)
             self.work_done_on = now_datetime()
+            self.work_done_by = user
             self.return_reason = None
 
         elif before == wf.CLOSEOUT and after == wf.WIP:
@@ -126,6 +136,7 @@ class WorkPermit(Document):
             self.issuer_date = self.issuer_date or nowdate()
             self.issuer_time = self.issuer_time or nowtime()
             self.closed_on = now_datetime()
+            self.closed_by = user
 
         elif after == wf.CANCELLED:
             if not (admin or hse):

@@ -196,6 +196,7 @@ function wp_status(frm) {
 		$t.html(`
 			<div class="wp-task-txt">
 				${expired ? `<b class="wp-exp">${__("EXPIRED")}</b>` : ""}
+				${(() => { const v = wp_validity(frm); return v ? `<span class="wp-val ${v.cls}">&#9719; ${wp_esc(v.text)}</span>` : ""; })()}
 				<b>${mine ? __("Aap ki baari") + " · " + wp_esc(wp_party(frm)) : (["Closed", "Cancelled"].includes(st) ? __(st) : __("Intezar") + " · " + wp_esc(wp_party(frm)))}</b>
 				<span>${wp_esc(mine ? __(WP_TODO[st] || "") : wp_turn(frm))}</span>
 				${reason}
@@ -362,6 +363,7 @@ function wp_apply(frm) {
 	wp_chips(frm);
 	wp_colors(frm);
 	wp_status(frm);
+	wp_extras(frm);
 }
 
 function wp_keyboard(frm) {
@@ -379,6 +381,105 @@ function wp_keyboard(frm) {
 			$(el).trigger("input");
 		}
 	});
+}
+
+
+// ------------------------------------------------------------------ safety checks: Yes / No / N/A buttons
+const WP_CHECKS = ["check_1", "check_2", "check_3", "check_4", "check_5", "check_6", "check_7"];
+function wp_check_pills(frm) {
+	const ur = wp_lang() === "ur";
+	WP_CHECKS.forEach((f) => {
+		const fld = frm.get_field(f);
+		if (!fld || !fld.$wrapper) return;
+		fld.$wrapper.find(".wp-pills").remove();
+		const editable = fld.disp_status === "Write";
+		const v = frm.doc[f] || "";
+		// check 6 ulta hai: "Yes" = khatra maujood
+		const bad = f === "check_6" ? "Yes" : "No";
+		const $p = $(`<div class="wp-pills ${editable ? "" : "ro"}">${["Yes", "No", "N/A"].map((o) =>
+			`<button type="button" class="wp-pill ${v === o ? "on" : ""} ${o === bad ? "bad" : o === "N/A" ? "na" : "good"}" data-v="${o}" ${editable ? "" : "disabled"}>${wp_esc(ur ? (WP_UR.options[o] || o) : __(o))}</button>`).join("")}</div>`);
+		fld.$wrapper.addClass("wp-has-pills").find(".control-input-wrapper").first().after($p);
+		$p.on("click", ".wp-pill", (e) => {
+			const o = $(e.currentTarget).data("v");
+			frm.set_value(f, frm.doc[f] === o ? "" : o);
+		});
+	});
+}
+
+// ------------------------------------------------------------------ validity: kitna waqt baqi
+function wp_validity(frm) {
+	const d = frm.doc;
+	if (d.valid_until_work_complete) return { text: __("Valid until the work is complete"), cls: "ok" };
+	if (!d.valid_until || !d.permit_date) return null;
+	const start = moment(`${d.permit_date} ${d.valid_from || "00:00:00"}`);
+	let end = moment(`${d.permit_date} ${d.valid_until}`);
+	if (!end.isAfter(start)) end = end.add(1, "day");
+	const range = `${(d.valid_from || "").slice(0, 5)} – ${(d.valid_until || "").slice(0, 5)}`;
+	if (!["Issued", "Work In Progress"].includes(d.workflow_state)) return { text: __("Valid {0}", [range]), cls: "" };
+	const mins = end.diff(moment(), "minutes");
+	const dur = (m) => (m >= 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m + "m");
+	if (mins < 0) return { text: __("Expired {0} ago ({1})", [dur(-mins), range]), cls: "bad" };
+	return { text: __("{0} left (valid {1})", [dur(mins), range]), cls: mins < 60 ? "warn" : "ok" };
+}
+
+// ------------------------------------------------------------------ summary (receiver / HSE ko production ka hissa ek nazar mein)
+function wp_summary_html(frm, for_hse) {
+	const d = frm.doc;
+	const ans = (f) => {
+		const v = d[f] || "-", bad = f === "check_6" ? v === "Yes" : v === "No";
+		return `<span class="wp-ans ${bad ? "bad" : v === "Yes" || (f === "check_6" && v === "No") ? "good" : "na"}">${wp_esc(__(v))}</span>`;
+	};
+	const label = (f) => wp_esc((frm.wp_en && frm.wp_en[f] && frm.wp_en[f].label) || f);
+	const val = wp_validity(frm);
+	const row = (k, v) => (v ? `<div class="k">${wp_esc(k)}</div><div class="v">${v}</div>` : "");
+	return `<div class="wp-sum">
+		<div class="wp-sum-grid">
+			${row(__("Area"), wp_esc(d.hse_area || "-") + (d.hse_register ? ` <span class="text-muted">· ${wp_esc(d.hse_register)}</span>` : ""))}
+			${row(__("Department"), `${wp_esc(wp_short(d.department))} &rarr; <b>${wp_esc(wp_short(d.receiver_department))}</b>`)}
+			${row(__("Validity"), val ? `<span class="wp-val ${val.cls}">${wp_esc(val.text)}</span>` : "")}
+			${row(__("Issue time (IT)"), wp_esc((d.tag_it || "").slice(0, 5)))}
+			${for_hse ? row(__("Employee"), wp_esc(d.permit_issued_to_name || d.permit_issued_to || "")) : ""}
+			${for_hse ? row(__("Supervisor"), wp_esc(d.site_supervisor_name || "")) : ""}
+		</div>
+		${d.possible_hazards ? `<div class="wp-sum-h"><b>${__("Hazards")}</b><p>${wp_esc(d.possible_hazards)}</p></div>` : ""}
+		<div class="wp-sum-checks">${WP_CHECKS.map((f) => `<div class="c"><span>${label(f)}</span>${ans(f)}</div>`).join("")}</div>
+		${d.checks_remarks ? `<div class="wp-sum-h warn"><b>${__("Reason for 'No'")}</b><p>${wp_esc(d.checks_remarks)}</p></div>` : ""}
+		${d.check_6_safety ? `<div class="wp-sum-h"><b>${__("Fire hazard safety")}</b><p>${wp_esc(d.check_6_safety)}</p></div>` : ""}
+		${d.additional_safety ? `<div class="wp-sum-h"><b>${__("Additional safety")}</b><p>${wp_esc(d.additional_safety)}</p></div>` : ""}
+	</div>`;
+}
+
+// ------------------------------------------------------------------ timeline (kis ne kab kya kiya + kitna waqt laga)
+function wp_timeline_html(frm) {
+	const d = frm.doc, names = (d.__onload && d.__onload.user_names) || {};
+	const who = (u) => (u ? wp_esc(names[u] || u) : "");
+	const steps = [
+		[__("Permit created"), d.creation, d.owner],
+		[__("Issued to receiver"), d.issued_on, d.issued_by],
+		[__("Accepted, work started"), d.accepted_on, d.accepted_by],
+		[__("Work done, HSE called"), d.work_done_on, d.work_done_by],
+		[__("Closed by HSE"), d.closed_on, d.closed_by],
+	].filter((x) => x[1]);
+	const gap = (a, b) => {
+		const m = Math.max(0, moment(b).diff(moment(a), "minutes"));
+		return m >= 1440 ? Math.floor(m / 1440) + "d " + Math.floor((m % 1440) / 60) + "h" : m >= 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m + "m";
+	};
+	return `<div class="wp-tl">${steps.map((x, i) => `
+		<div class="wp-tl-i">
+			<span class="dot"></span>
+			<div><b>${x[0]}</b><div class="text-muted">${wp_esc(frappe.datetime.str_to_user(x[1]).slice(0, 16))}${x[2] ? " · " + who(x[2]) : ""}
+			${i ? `<span class="wp-tl-gap">+${gap(steps[i - 1][1], x[1])}</span>` : ""}</div></div>
+		</div>`).join("")}
+		${d.closed_on && d.issued_on ? `<div class="wp-tl-total">${__("Issue se close tak")}: <b>${gap(d.issued_on, d.closed_on)}</b></div>` : ""}
+	</div>`;
+}
+
+function wp_extras(frm) {
+	wp_check_pills(frm);
+	const r = frm.get_field("recv_summary"), h = frm.get_field("hse_summary"), t = frm.get_field("timeline_html");
+	if (r && r.$wrapper) r.$wrapper.html(wp_summary_html(frm, false));
+	if (h && h.$wrapper) h.$wrapper.html(wp_summary_html(frm, true));
+	if (t && t.$wrapper) t.$wrapper.html(wp_timeline_html(frm));
 }
 
 const WP_STYLE = `
@@ -422,6 +523,36 @@ const WP_STYLE = `
 	.wp-task.mine .wp-task-txt span{color:var(--text-color)}
 	.wp-task-btns{display:flex;gap:8px;flex-wrap:wrap}
 	.wp-back{margin-top:4px;color:#C0392B;font-weight:600}
+	.wp-val{display:inline-block;width:max-content;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--control-bg);color:var(--text-color)}
+	.wp-val.ok{background:color-mix(in srgb,#2FA866 15%,var(--card-bg));color:#1E7D3A}
+	.wp-val.warn{background:color-mix(in srgb,#F2B705 22%,var(--card-bg));color:#8A5A00}
+	.wp-val.bad{background:color-mix(in srgb,#E03A3A 15%,var(--card-bg));color:#C0392B}
+	.wp-has-pills select,.wp-has-pills .select-icon,.wp-has-pills .control-value{display:none!important}
+	.wp-pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:2px}
+	.wp-pill{min-width:72px;padding:6px 14px;border-radius:9px;border:1.5px solid var(--border-color);background:var(--control-bg);
+		color:var(--text-color);font-weight:600;font-size:13px;cursor:pointer}
+	.wp-pill:hover:not(:disabled){border-color:var(--text-muted)}
+	.wp-pill.on.good{background:#2FA866;border-color:#2FA866;color:#fff}
+	.wp-pill.on.bad{background:#E03A3A;border-color:#E03A3A;color:#fff}
+	.wp-pill.on.na{background:#6C7680;border-color:#6C7680;color:#fff}
+	.wp-pills.ro .wp-pill:not(.on){display:none}
+	.wp-pills.ro .wp-pill{cursor:default}
+	.wp-sum{border:1px solid var(--border-color);border-radius:12px;padding:14px 16px;background:var(--card-bg)}
+	.wp-sum-grid{display:grid;grid-template-columns:140px 1fr;gap:6px 14px;font-size:13px}
+	.wp-sum-grid .k{color:var(--text-muted)}
+	.wp-sum-h{margin-top:12px;font-size:13px}.wp-sum-h p{margin:3px 0 0;white-space:pre-wrap;unicode-bidi:plaintext}
+	.wp-sum-h.warn b{color:#C0392B}
+	.wp-sum-checks{margin-top:12px;display:grid;gap:4px}
+	.wp-sum-checks .c{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px dashed var(--border-color);font-size:12.5px}
+	.wp-ans{flex:none;font-weight:700;padding:1px 9px;border-radius:999px;font-size:12px}
+	.wp-ans.good{color:#1E7D3A;background:color-mix(in srgb,#2FA866 14%,transparent)}
+	.wp-ans.bad{color:#fff;background:#E03A3A}
+	.wp-ans.na{color:var(--text-muted);background:var(--control-bg)}
+	.wp-tl{display:grid;gap:12px;padding:4px 2px}
+	.wp-tl-i{display:flex;gap:12px;align-items:flex-start;font-size:13px}
+	.wp-tl-i .dot{width:12px;height:12px;border-radius:50%;background:var(--primary,#2F6FDE);margin-top:4px;flex:none}
+	.wp-tl-gap{margin-inline-start:8px;font-size:11.5px;font-weight:600;color:var(--text-muted)}
+	.wp-tl-total{margin-top:4px;padding-top:10px;border-top:1px solid var(--border-color);font-size:13px}
 	.wp-exp{color:#E03A3A;margin-inline-end:6px}
 	@media (max-width:640px){.wp-step .l{display:none}}
 	.wp-decl{background:#FFF4D0;border:1.5px dashed #DDA800;border-radius:12px;padding:12px 14px}
@@ -488,6 +619,6 @@ const WP_EVENTS = {
 	valid_until_work_complete(frm) { wp_chips(frm); },
 	permit_color(frm) { wp_colors(frm); },
 };
-// every required field updates the chip counts
-WP_REQ.flat().forEach((f) => { WP_EVENTS[f] = (frm) => wp_chips(frm); });
+// har check badalne par buttons update
+WP_CHECKS.forEach((f) => { WP_EVENTS[f] = (frm) => wp_check_pills(frm); });
 frappe.ui.form.on("Work Permit", WP_EVENTS);

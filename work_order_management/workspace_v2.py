@@ -508,6 +508,33 @@ def _hid():
     return frappe.generate_hash(length=10)
 
 
+def _ensure_link(ws, card, link):
+    """Link card (jaise 'Reports') mein link na ho to us card ke aakhir mein daal do."""
+    if any(l.type == "Link" and l.link_to == link["link_to"] for l in ws.links):
+        return
+    if link["link_type"] == "Report" and not frappe.db.exists("Report", link["link_to"]):
+        return
+    if link["link_type"] == "DocType" and not frappe.db.exists("DocType", link["link_to"]):
+        return
+    rows = [l.as_dict() for l in ws.links]
+    for r in rows:
+        for k in ("name", "parent", "parentfield", "parenttype", "idx", "creation", "modified", "owner", "modified_by", "doctype"):
+            r.pop(k, None)
+    out, in_card, placed = [], False, False
+    for r in rows:
+        if r.get("type") == "Card Break":
+            if in_card and not placed:
+                out.append(dict(link)); placed = True
+            in_card = r.get("label") == card
+            if in_card:
+                r["link_count"] = (r.get("link_count") or 0) + 1
+        out.append(r)
+    if in_card and not placed:
+        out.append(dict(link)); placed = True
+    if placed:
+        ws.set("links", out)
+
+
 def build():
     # ---- Number cards
     card_names = []
@@ -559,6 +586,10 @@ def build():
     for s in EXTRA_SHORTCUTS:
         if s["label"] not in have and frappe.db.exists("DocType", s["link_to"]):
             ws.append("shortcuts", s)
+
+    _ensure_link(ws, "Work Orders", {"type": "Link", "label": "HSE Register", "link_to": "HSE Register", "link_type": "DocType"})
+    _ensure_link(ws, "Reports", {"type": "Link", "label": "Work Permit Report", "link_to": "Work Permit Report",
+                                 "link_type": "Report", "is_query_report": 1})
 
     ws.set("number_cards", [{"number_card_name": n, "label": CARD_LABELS.get(n, n)} for n in card_names])
     ws.set("charts", [{"chart_name": n, "label": CHART_LABELS.get(n, n)} for n in chart_names])

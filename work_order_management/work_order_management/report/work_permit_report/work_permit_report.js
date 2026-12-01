@@ -5,7 +5,8 @@ frappe.query_reports["Work Permit Report"] = {
 		{ fieldname: "from_date", label: "From Date", fieldtype: "Date", default: frappe.datetime.add_months(frappe.datetime.get_today(), -1), reqd: 1 },
 		{ fieldname: "to_date", label: "To Date", fieldtype: "Date", default: frappe.datetime.get_today(), reqd: 1 },
 		{ fieldname: "permit_color", label: "Colour", fieldtype: "Select", options: "\nRed\nGreen\nYellow\nBlue" },
-		{ fieldname: "work_status", label: "Status", fieldtype: "Select", options: "\nOpen\nWork complete\nWork incomplete" },
+		{ fieldname: "step", label: "Step", fieldtype: "Select",
+			options: "\nOpen\nExpired\nDraft\nIssued\nWork In Progress\nPending HSE Close-out\nClosed\nCancelled" },
 		{ fieldname: "department", label: "Department", fieldtype: "Link", options: "Department" },
 		{ fieldname: "receiver_department", label: "Receiver Department", fieldtype: "Link", options: "Department" },
 		{ fieldname: "permit_issued_to", label: "Issued To", fieldtype: "Link", options: "Employee" },
@@ -18,7 +19,8 @@ frappe.query_reports["Work Permit Report"] = {
 			value = `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${c};margin-right:6px"></span>${value}`;
 		}
 		if (column.fieldname === "status" && data.status) {
-			const color = data.status === "Work complete" ? "green" : data.status === "Work incomplete" ? "orange" : "gray";
+			const color = { Draft: "gray", Issued: "blue", "Work In Progress": "purple", "Pending HSE Close-out": "orange",
+				Closed: "green", Cancelled: "darkgrey", Expired: "red" }[data.status] || "gray";
 			value = `<span class="indicator-pill ${color}">${value}</span>`;
 		}
 		return value;
@@ -40,7 +42,7 @@ function wp_report_print(report) {
 
 	let filt = "From <b>" + e(frappe.datetime.str_to_user(f.from_date)) + "</b> to <b>" + e(frappe.datetime.str_to_user(f.to_date)) + "</b>";
 	if (f.permit_color) filt += " &nbsp;|&nbsp; Colour: <b>" + e(f.permit_color) + "</b>";
-	if (f.work_status) filt += " &nbsp;|&nbsp; Status: <b>" + e(f.work_status) + "</b>";
+	if (f.step) filt += " &nbsp;|&nbsp; Step: <b>" + e(f.step) + "</b>";
 	if (f.department) filt += " &nbsp;|&nbsp; Department: <b>" + e(f.department) + "</b>";
 	if (f.receiver_department) filt += " &nbsp;|&nbsp; Receiver: <b>" + e(f.receiver_department) + "</b>";
 	if (f.permit_issued_to) filt += " &nbsp;|&nbsp; Issued To: <b>" + e(f.permit_issued_to) + "</b>";
@@ -50,7 +52,7 @@ function wp_report_print(report) {
 
 	const body = rows.map((r, i) => {
 		const c = WP_COLORS[r.permit_color] || "#888";
-		const st = r.status === "Work complete" ? "ok" : r.status === "Work incomplete" ? "inc" : "";
+		const st = r.status === "Closed" ? "ok" : ["Expired", "Cancelled"].includes(r.status) ? "inc" : "";
 		return `<tr>
 			<td class="c">${i + 1}</td>
 			<td>${e(r.name)}</td>

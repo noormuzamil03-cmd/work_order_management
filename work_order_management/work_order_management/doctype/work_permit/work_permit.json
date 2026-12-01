@@ -56,6 +56,8 @@
   "declaration_section",
   "declaration_1",
   "signoffs_tab",
+  "recv_summary_section",
+  "recv_summary",
   "receiver_section",
   "permit_issued_to",
   "column_break_rx",
@@ -71,6 +73,8 @@
   "column_break_s2",
   "sign_permit_receiver",
   "closeout_tab",
+  "hse_summary_section",
+  "hse_summary",
   "tags_section",
   "tag_it",
   "column_break_t1",
@@ -106,10 +110,16 @@
   "column_break_k3",
   "copy_record",
   "history_section",
+  "timeline_html",
   "issued_on",
   "work_done_on",
   "column_break_hist",
-  "closed_on"
+  "closed_on",
+  "accepted_on",
+  "issued_by",
+  "accepted_by",
+  "work_done_by",
+  "closed_by"
  ],
  "fields": [
   {
@@ -432,6 +442,17 @@
    "label": "2 · Receiver"
   },
   {
+   "fieldname": "recv_summary_section",
+   "fieldtype": "Section Break",
+   "label": "Permit summary (production)",
+   "depends_on": "eval:['Issued','Work In Progress','Pending HSE Close-out','Closed','Cancelled'].includes(doc.workflow_state)"
+  },
+  {
+   "fieldname": "recv_summary",
+   "fieldtype": "HTML",
+   "label": "Summary"
+  },
+  {
    "fieldname": "receiver_section",
    "fieldtype": "Section Break",
    "label": "Employee sent for the work",
@@ -519,6 +540,17 @@
    "fieldname": "closeout_tab",
    "fieldtype": "Tab Break",
    "label": "3 · HSE Close-out"
+  },
+  {
+   "fieldname": "hse_summary_section",
+   "fieldtype": "Section Break",
+   "label": "Permit summary",
+   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
+  },
+  {
+   "fieldname": "hse_summary",
+   "fieldtype": "HTML",
+   "label": "Summary"
   },
   {
    "fieldname": "tags_section",
@@ -714,23 +746,30 @@
   {
    "fieldname": "history_section",
    "fieldtype": "Section Break",
-   "label": "Workflow times",
+   "label": "Permit timeline",
    "collapsible": 1,
    "depends_on": "eval:doc.issued_on"
+  },
+  {
+   "fieldname": "timeline_html",
+   "fieldtype": "HTML",
+   "label": "Timeline"
   },
   {
    "fieldname": "issued_on",
    "fieldtype": "Datetime",
    "label": "Issued On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "hidden": 1
   },
   {
    "fieldname": "work_done_on",
    "fieldtype": "Datetime",
    "label": "Work Done On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "hidden": 1
   },
   {
    "fieldname": "column_break_hist",
@@ -741,11 +780,56 @@
    "fieldtype": "Datetime",
    "label": "Closed On",
    "read_only": 1,
-   "no_copy": 1
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "accepted_on",
+   "fieldtype": "Datetime",
+   "label": "Accepted On",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "issued_by",
+   "fieldtype": "Link",
+   "label": "Issued By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "accepted_by",
+   "fieldtype": "Link",
+   "label": "Accepted By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "work_done_by",
+   "fieldtype": "Link",
+   "label": "Work Done By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "closed_by",
+   "fieldtype": "Link",
+   "label": "Closed By",
+   "options": "User",
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
   }
  ],
  "links": [],
- "modified": "2026-12-01 17:00:00.000000",
+ "modified": "2026-12-01 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",

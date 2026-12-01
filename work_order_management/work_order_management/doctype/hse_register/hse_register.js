@@ -24,7 +24,10 @@ frappe.ui.form.on("HSE Register", {
     },
 
     refresh(frm) {
-        if (frm.is_new()) return;
+        if (frm.is_new()) {
+            frm.set_intro(__("Area chunein: us ka production department khud aa jayega. Save karte hi us department ko Work Permit banane ka popup chala jayega."), "blue");
+            return;
+        }
         const can_create = frappe.user.has_role(["Work Permit User", "HSE User", "System Manager"]);
         frappe.db.get_list("Work Permit", {
             filters: { hse_register: frm.doc.name },
