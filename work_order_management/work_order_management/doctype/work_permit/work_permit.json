@@ -29,13 +29,10 @@
   "validity_section_2",
   "valid_until_work_complete",
   "issued_section",
-  "permit_issued_to",
-  "permit_issued_to_name",
-  "column_break_2",
   "receiver_department",
+  "column_break_2",
   "hazards_section",
   "possible_hazards",
-  "checks_tab",
   "checks_section",
   "check_1",
   "check_2",
@@ -50,19 +47,6 @@
   "checks_section_2",
   "check_7",
   "checks_remarks",
-  "tags_section",
-  "tag_it",
-  "column_break_t1",
-  "tag_ft",
-  "column_break_t2",
-  "tag_lt",
-  "signoffs_tab",
-  "signoff_section",
-  "site_supervisor",
-  "column_break_sup1",
-  "site_supervisor_name",
-  "column_break_sup2",
-  "site_supervisor_designation",
   "signoff_section_1",
   "additional_safety",
   "signoff_section_2",
@@ -71,15 +55,32 @@
   "sign_permit_issuer",
   "declaration_section",
   "declaration_1",
+  "signoffs_tab",
+  "receiver_section",
+  "permit_issued_to",
+  "column_break_rx",
+  "permit_issued_to_name",
+  "signoff_section",
+  "site_supervisor",
+  "column_break_sup1",
+  "site_supervisor_name",
+  "column_break_sup2",
+  "site_supervisor_designation",
   "declaration_section_2",
   "sign_maintenance_incharge",
   "column_break_s2",
   "sign_permit_receiver",
+  "closeout_tab",
+  "tags_section",
+  "tag_it",
+  "column_break_t1",
+  "tag_ft",
+  "column_break_t2",
+  "tag_lt",
   "hse_section",
   "hse_remarks",
   "hse_statement",
   "sign_hse_incharge",
-  "closeout_tab",
   "closeout_section",
   "work_status",
   "closeout_receiver_section",
@@ -114,7 +115,7 @@
   {
    "fieldname": "details_tab",
    "fieldtype": "Tab Break",
-   "label": "Details"
+   "label": "1 · Production"
   },
   {
    "fieldname": "header_section",
@@ -268,27 +269,9 @@
   },
   {
    "fieldname": "issued_section",
-   "fieldtype": "Section Break"
-  },
-  {
-   "fieldname": "permit_issued_to",
-   "fieldtype": "Link",
-   "label": "Permit issued to",
-   "options": "Employee",
-   "in_standard_filter": 1,
-   "read_only_depends_on": "eval:doc.workflow_state != 'Issued'",
-   "description": "Receiver department bharega"
-  },
-  {
-   "fieldname": "permit_issued_to_name",
-   "fieldtype": "Data",
-   "label": "Name",
-   "fetch_from": "permit_issued_to.employee_name",
-   "read_only": 1
-  },
-  {
-   "fieldname": "column_break_2",
-   "fieldtype": "Column Break"
+   "fieldtype": "Section Break",
+   "label": "Receiver department",
+   "description": "Kis department ko kaam ke liye permit diya ja raha hai"
   },
   {
    "fieldname": "receiver_department",
@@ -301,6 +284,10 @@
    "in_standard_filter": 1
   },
   {
+   "fieldname": "column_break_2",
+   "fieldtype": "Column Break"
+  },
+  {
    "fieldname": "hazards_section",
    "fieldtype": "Section Break"
   },
@@ -310,11 +297,6 @@
    "label": "Possible hazards and their details",
    "reqd": 1,
    "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
-  },
-  {
-   "fieldname": "checks_tab",
-   "fieldtype": "Tab Break",
-   "label": "Safety checks"
   },
   {
    "fieldname": "checks_section",
@@ -404,49 +386,83 @@
    "description": "Kisi check ka jawab 'No' ho to wajah aur safety ka intezam likhein (Issue se pehle zaroori)"
   },
   {
-   "fieldname": "tags_section",
+   "fieldname": "signoff_section_1",
    "fieldtype": "Section Break",
-   "label": "Tag times (IT · FT · LT)"
+   "label": "Additional safety"
   },
   {
-   "fieldname": "tag_it",
-   "fieldtype": "Time",
-   "label": "IT",
-   "read_only": 1,
-   "description": "Issue Time: 'Issue Permit' par khud lagta hai"
+   "fieldname": "additional_safety",
+   "fieldtype": "Small Text",
+   "label": "Additional necessary safety arrangements",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
-   "fieldname": "column_break_t1",
+   "fieldname": "signoff_section_2",
+   "fieldtype": "Section Break",
+   "label": "Production signatures"
+  },
+  {
+   "fieldname": "sign_production_incharge",
+   "fieldtype": "Signature",
+   "label": "Signature · Production In-charge",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
+  },
+  {
+   "fieldname": "column_break_s1",
    "fieldtype": "Column Break"
   },
   {
-   "fieldname": "tag_ft",
-   "fieldtype": "Time",
-   "label": "FT",
-   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
-   "description": "HSE bharega"
+   "fieldname": "sign_permit_issuer",
+   "fieldtype": "Signature",
+   "label": "Signature · Permit Issuer",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
-   "fieldname": "column_break_t2",
-   "fieldtype": "Column Break"
+   "fieldname": "declaration_section",
+   "fieldtype": "Section Break"
   },
   {
-   "fieldname": "tag_lt",
-   "fieldtype": "Time",
-   "label": "LT",
-   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
-   "description": "HSE bharega"
+   "fieldname": "declaration_1",
+   "fieldtype": "HTML",
+   "options": "<div style=\"background:var(--yellow-50,#FFF4D0);border:1.5px dashed #DDA800;border-radius:12px;padding:12px 14px\"><span style=\"font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;background:#FFC21A;color:#2B2100;padding:2px 9px;border-radius:999px\">Declaration</span><p style=\"margin:10px 0 0;color:#2B2100\">I declare that I have checked the work area thoroughly and the work can now be carried out here without hazard. I am responsible for cleaning the affected area once the work is complete, and for informing the concerned department and getting its clearance.</p></div>"
   },
   {
    "fieldname": "signoffs_tab",
    "fieldtype": "Tab Break",
-   "label": "Sign-offs"
+   "label": "2 · Receiver"
+  },
+  {
+   "fieldname": "receiver_section",
+   "fieldtype": "Section Break",
+   "label": "Employee sent for the work",
+   "description": "Receiver department: kaam karne wala employee chunein",
+   "depends_on": "eval:['Issued','Work In Progress','Pending HSE Close-out','Closed','Cancelled'].includes(doc.workflow_state)"
+  },
+  {
+   "fieldname": "permit_issued_to",
+   "fieldtype": "Link",
+   "label": "Permit issued to",
+   "options": "Employee",
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:doc.workflow_state != 'Issued'",
+   "description": "Receiver department bharega"
+  },
+  {
+   "fieldname": "column_break_rx",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "permit_issued_to_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "fetch_from": "permit_issued_to.employee_name",
+   "read_only": 1
   },
   {
    "fieldname": "signoff_section",
    "fieldtype": "Section Break",
-   "label": "3. Sign-offs and authorization",
-   "description": "Site supervisor, extra precautions and the signatures that release the work."
+   "label": "Site supervisor",
+   "depends_on": "eval:['Issued','Work In Progress','Pending HSE Close-out','Closed','Cancelled'].includes(doc.workflow_state)"
   },
   {
    "fieldname": "site_supervisor",
@@ -478,47 +494,10 @@
    "read_only": 1
   },
   {
-   "fieldname": "signoff_section_1",
-   "fieldtype": "Section Break"
-  },
-  {
-   "fieldname": "additional_safety",
-   "fieldtype": "Small Text",
-   "label": "Additional necessary safety arrangements",
-   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
-  },
-  {
-   "fieldname": "signoff_section_2",
-   "fieldtype": "Section Break"
-  },
-  {
-   "fieldname": "sign_production_incharge",
-   "fieldtype": "Signature",
-   "label": "Signature · Production In-charge",
-   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
-  },
-  {
-   "fieldname": "column_break_s1",
-   "fieldtype": "Column Break"
-  },
-  {
-   "fieldname": "sign_permit_issuer",
-   "fieldtype": "Signature",
-   "label": "Signature · Permit Issuer",
-   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
-  },
-  {
-   "fieldname": "declaration_section",
-   "fieldtype": "Section Break"
-  },
-  {
-   "fieldname": "declaration_1",
-   "fieldtype": "HTML",
-   "options": "<div style=\"background:var(--yellow-50,#FFF4D0);border:1.5px dashed #DDA800;border-radius:12px;padding:12px 14px\"><span style=\"font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;background:#FFC21A;color:#2B2100;padding:2px 9px;border-radius:999px\">Declaration</span><p style=\"margin:10px 0 0;color:#2B2100\">I declare that I have checked the work area thoroughly and the work can now be carried out here without hazard. I am responsible for cleaning the affected area once the work is complete, and for informing the concerned department and getting its clearance.</p></div>"
-  },
-  {
    "fieldname": "declaration_section_2",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Receiver signatures",
+   "depends_on": "eval:['Issued','Work In Progress','Pending HSE Close-out','Closed','Cancelled'].includes(doc.workflow_state)"
   },
   {
    "fieldname": "sign_maintenance_incharge",
@@ -537,8 +516,50 @@
    "read_only_depends_on": "eval:doc.workflow_state != 'Issued'"
   },
   {
+   "fieldname": "closeout_tab",
+   "fieldtype": "Tab Break",
+   "label": "3 · HSE Close-out"
+  },
+  {
+   "fieldname": "tags_section",
+   "fieldtype": "Section Break",
+   "label": "Tag times (IT · FT · LT)",
+   "depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
+  },
+  {
+   "fieldname": "tag_it",
+   "fieldtype": "Time",
+   "label": "IT",
+   "read_only": 1,
+   "description": "Issue Time: 'Issue Permit' par khud lagta hai"
+  },
+  {
+   "fieldname": "column_break_t1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tag_ft",
+   "fieldtype": "Time",
+   "label": "FT",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "description": "HSE bharega"
+  },
+  {
+   "fieldname": "column_break_t2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tag_lt",
+   "fieldtype": "Time",
+   "label": "LT",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "description": "HSE bharega"
+  },
+  {
    "fieldname": "hse_section",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "HSE inspection",
+   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
   },
   {
    "fieldname": "hse_remarks",
@@ -558,15 +579,11 @@
    "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
-   "fieldname": "closeout_tab",
-   "fieldtype": "Tab Break",
-   "label": "Close-out"
-  },
-  {
    "fieldname": "closeout_section",
    "fieldtype": "Section Break",
    "label": "4. Close-out",
-   "description": "Filled in when the work ends. The area is checked and the permit is cancelled."
+   "description": "Filled in when the work ends. The area is checked and the permit is cancelled.",
+   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
   },
   {
    "fieldname": "work_status",
@@ -578,7 +595,8 @@
   },
   {
    "fieldname": "closeout_receiver_section",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
   },
   {
    "fieldname": "sign_receiver_closeout",
@@ -610,7 +628,8 @@
   },
   {
    "fieldname": "completion_section",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
   },
   {
    "fieldname": "declaration_2",
@@ -619,7 +638,8 @@
   },
   {
    "fieldname": "closeout_issuer_section",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
   },
   {
    "fieldname": "sign_issuer_closeout",
@@ -652,7 +672,8 @@
   {
    "fieldname": "copies_section",
    "fieldtype": "Section Break",
-   "label": "Signed copy of this work permit for"
+   "label": "Signed copy of this work permit for",
+   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
   },
   {
    "fieldname": "copy_issuer",
@@ -694,7 +715,8 @@
    "fieldname": "history_section",
    "fieldtype": "Section Break",
    "label": "Workflow times",
-   "collapsible": 1
+   "collapsible": 1,
+   "depends_on": "eval:doc.issued_on"
   },
   {
    "fieldname": "issued_on",
@@ -723,7 +745,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-01 16:00:00.000000",
+ "modified": "2026-12-01 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",

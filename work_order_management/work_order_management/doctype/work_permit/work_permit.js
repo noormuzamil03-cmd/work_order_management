@@ -131,9 +131,9 @@ const WP_REQ = [
 const WP_STEPS = [
 	["Draft", "Production", "تیاری", "پروڈکشن"],
 	["Issued", "Receiver", "جاری", "وصول کنندہ"],
-	["Work In Progress", "Work", "کام جاری", "کام"],
+	["Work In Progress", "Receiver", "کام جاری", "وصول کنندہ"],
 	["Pending HSE Close-out", "HSE", "ایچ ایس ای", "ایچ ایس ای"],
-	["Closed", "Closed", "بند", "بند"],
+	["Closed", "Done", "بند", "مکمل"],
 ];
 function wp_short(d) { return (d || "-").replace(/ - [^-]+$/, ""); }
 function wp_turn(frm) {
@@ -148,6 +148,16 @@ function wp_turn(frm) {
 	};
 	return map[st] || "";
 }
+const WP_TAB_OF = { "Draft": "details_tab", "Issued": "signoffs_tab", "Work In Progress": "signoffs_tab",
+	"Pending HSE Close-out": "closeout_tab", "Closed": "closeout_tab", "Cancelled": "details_tab" };
+const WP_MAIN = ["Issue Permit", "Accept & Start Work", "Work Done - Call HSE", "Close Permit"];
+const WP_TODO = {
+	"Draft": "Permit ki details, validity, receiver department, hazards aur 7 safety checks bharein. Signatures kar ke 'Issue Permit' dabayein.",
+	"Issued": "Kaam karne wala employee aur site supervisor chunein, signatures karein, phir 'Accept & Start Work' dabayein.",
+	"Work In Progress": "Kaam khatam ho jaye to 'Work Done - Call HSE' dabayein. HSE ko khud popup chala jayega.",
+	"Pending HSE Close-out": "Site par ja kar FT aur LT bharein, inspection aur close-out mukammal karein, phir 'Close Permit' dabayein.",
+};
+
 function wp_status(frm) {
 	let $bar = $(frm.wrapper).find(".wp-steps");
 	if (!$bar.length) {
@@ -160,11 +170,54 @@ function wp_status(frm) {
 	const st = frm.doc.workflow_state || "Draft";
 	const idx = st === "Cancelled" ? -1 : WP_STEPS.findIndex((x) => x[0] === st);
 	const steps = WP_STEPS.map((x, i) => `<div class="wp-step ${i < idx ? "done" : ""} ${i === idx ? "now" : ""}">
-		<span class="n">${i < idx ? "&#10003;" : i + 1}</span><span class="l">${wp_esc(ur ? x[2] : __(x[0]))}</span></div>`).join('<i class="wp-step-line"></i>');
+		<span class="n">${i < idx ? "&#10003;" : i + 1}</span><span class="l">${wp_esc(ur ? x[2] : __(x[0]))}<small>${wp_esc(ur ? x[3] : __(x[1]))}</small></span></div>`).join('<i class="wp-step-line"></i>');
 	const expired = frm.doc.__onload && frm.doc.__onload.expired;
-	$bar.show().attr("dir", ur ? "rtl" : "ltr").html(`
-		<div class="wp-steps-row">${steps}</div>
-		<div class="wp-turn ${st === "Cancelled" ? "x" : ""}">${expired ? `<b class="wp-exp">${__("EXPIRED")}</b> ` : ""}${wp_esc(wp_turn(frm))}</div>`);
+	$bar.show().attr("dir", ur ? "rtl" : "ltr").html(`<div class="wp-steps-row">${steps}</div><div class="wp-task"></div>`);
+
+	// kis ki baari: user ke paas is step ke actions hain to "Aap ki baari", warna kis ka intezar
+	frappe.xcall("frappe.model.workflow.get_transitions", { doc: frm.doc }).then((tr) => {
+		const actions = (tr || []).map((t) => t.action);
+		const main = WP_MAIN.find((a) => actions.includes(a));
+		const mine = !!main && !["Closed", "Cancelled"].includes(st);
+		const $t = $bar.find(".wp-task").toggleClass("mine", mine).toggleClass("x", st === "Cancelled");
+		const reason = frm.doc.return_reason && ["Draft", "Work In Progress"].includes(st)
+			? `<div class="wp-back">&#8617; ${__("Wapis bheja gaya")}: ${wp_esc(frm.doc.return_reason)}</div>` : "";
+		$t.html(`
+			<div class="wp-task-txt">
+				${expired ? `<b class="wp-exp">${__("EXPIRED")}</b>` : ""}
+				<b>${mine ? __("Aap ki baari") : (["Closed", "Cancelled"].includes(st) ? __(st) : __("Intezar"))}</b>
+				<span>${wp_esc(mine ? __(WP_TODO[st] || "") : wp_turn(frm))}</span>
+				${reason}
+			</div>
+			<div class="wp-task-btns">
+				${actions.filter((a) => a !== main).map((a) => `<button class="btn btn-sm ${a.startsWith("Cancel") ? "btn-danger" : "btn-default"}" data-act="${wp_esc(a)}">${wp_esc(__(a))}</button>`).join("")}
+				${main ? `<button class="btn btn-sm btn-primary" data-act="${wp_esc(main)}">${wp_esc(__(main))} &rarr;</button>` : ""}
+			</div>`);
+		$t.find("[data-act]").on("click", (e) => wp_do(frm, $(e.currentTarget).data("act")));
+		// Frappe ka "Actions" dropdown chhupa do, buttons yahin hain
+		$(frm.page.wrapper).find(".page-actions .actions-btn-group").toggle(!actions.length);
+	}).catch(() => {});
+
+	// jis party ki baari hai us ka tab khud khule (sirf pehli dafa)
+	if (frm._wp_tab_for !== frm.doc.name + st) {
+		frm._wp_tab_for = frm.doc.name + st;
+		const tab = (frm.layout.tabs || []).find((x) => x.df && x.df.fieldname === WP_TAB_OF[st]);
+		if (tab && tab.set_active && !tab.hidden) setTimeout(() => tab.set_active(), 0);
+	}
+}
+
+// workflow action: wajah (Send Back/Cancel), unsaved ho to save, phir apply
+async function wp_do(frm, action) {
+	frm.selected_workflow_action = action;
+	try {
+		if (action === "Send Back") await wp_ask_reason(frm, __("Wapis bhejne ki wajah"));
+		else if (action === "Cancel Permit") await wp_ask_reason(frm, __("Cancel karne ki wajah"));
+		if (frm.is_dirty()) await frm.save();
+	} catch (e) { return; }
+	frappe.dom.freeze(__("{0}…", [__(action)]));
+	frappe.xcall("frappe.model.workflow.apply_workflow", { doc: frm.doc, action })
+		.then((doc) => { frappe.model.sync(doc); frm.refresh(); frappe.show_alert({ message: __("{0}: {1}", [__(action), __(doc.workflow_state)]), indicator: "green" }); })
+		.finally(() => frappe.dom.unfreeze());
 }
 
 // "Send Back" / "Cancel": wajah poochna (server par zaroori hai)
@@ -207,32 +260,7 @@ function wp_done(frm, f) {
 	return !!(v && String(v).trim());
 }
 
-function wp_chips(frm) {
-	const ur = wp_lang() === "ur";
-	const names = ur ? WP_UR.chips : WP_EN_CHIPS;
-	let $bar = $(frm.wrapper).find(".wp-chips");
-	if (!$bar.length) {
-		const $tabs = $(frm.wrapper).find(".form-tabs-list");
-		if (!$tabs.length) return;
-		$bar = $(`<div class="wp-chips"></div>`).insertBefore($tabs);
-		$tabs.addClass("wp-hide-tabs");
-		$bar.on("click", ".wp-chip", (e) => {
-			const tab = WP_TABS[$(e.currentTarget).data("i")];
-			const t = (frm.layout.tabs || []).find((x) => x.df && x.df.fieldname === tab);
-			if (t && t.set_active) t.set_active();
-			else $(frm.wrapper).find(`.form-tabs-list .nav-link[data-fieldname="${tab}"]`).trigger("click");
-			window.scrollTo({ top: 0 });
-			wp_mark_active(frm);
-		});
-	}
-	const active = wp_active_tab(frm);
-	$bar.attr("dir", ur ? "rtl" : "ltr").html(WP_REQ.map((list, i) => {
-		const done = list.filter((f) => wp_done(frm, f)).length, all = done === list.length;
-		return `<button type="button" class="wp-chip ${all ? "done" : ""} ${active === i ? "on" : ""}" data-i="${i}">
-			<span class="cn">${all ? "&#10003;" : i + 1}</span>
-			<span class="ct"><b>${wp_esc(names[i])}</b><small>${done}/${list.length}</small></span></button>`;
-	}).join(""));
-}
+function wp_chips(frm) { /* purani 4 chips hata di gayin: ab 3 tabs (Production / Receiver / HSE) */ }
 
 function wp_active_tab(frm) {
 	const $links = $(frm.wrapper).find(".form-tabs-list .nav-link");
@@ -254,9 +282,9 @@ function wp_colors(frm) {
 	const ur = wp_lang() === "ur";
 	let $bar = $(frm.wrapper).find(".wp-colors");
 	if (!$bar.length) {
-		const $chips = $(frm.wrapper).find(".wp-chips");
-		if (!$chips.length) return;
-		$bar = $(`<div class="wp-colors"></div>`).insertBefore($chips);
+		const $tabs = $(frm.wrapper).find(".form-tabs-list");
+		if (!$tabs.length) return;
+		$bar = $(`<div class="wp-colors"></div>`).insertBefore($tabs);
 		$bar.on("click", ".wp-color", (e) => {
 			if (frm.doc.docstatus === 2 || (frm.doc.workflow_state && frm.doc.workflow_state !== "Draft")) return;
 			const v = $(e.currentTarget).data("v");
@@ -372,8 +400,17 @@ const WP_STYLE = `
 	.wp-step.done{color:var(--text-color)} .wp-step.done .n{background:#3FBF77;border-color:#3FBF77;color:#fff}
 	.wp-step.now{color:var(--text-color)} .wp-step.now .n{background:var(--primary,#2F6FDE);border-color:var(--primary,#2F6FDE);color:#fff}
 	.wp-step-line{flex:1;height:2px;min-width:12px;background:var(--border-color)}
-	.wp-turn{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--control-bg);font-size:13px}
-	.wp-turn.x{color:var(--text-muted)}
+	.wp-step .l{display:grid;line-height:1.2} .wp-step .l small{font-weight:400;font-size:11px;color:var(--text-muted)}
+	.wp-task{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;
+		border-radius:12px;background:var(--control-bg);border:1.5px solid var(--border-color)}
+	.wp-task.mine{border-color:var(--primary,#2F6FDE);background:color-mix(in srgb,var(--primary,#2F6FDE) 8%,var(--card-bg))}
+	.wp-task.x{opacity:.75}
+	.wp-task-txt{display:grid;gap:3px;font-size:13px;min-width:0;flex:1}
+	.wp-task-txt b{font-size:14px}
+	.wp-task-txt span{color:var(--text-muted)}
+	.wp-task.mine .wp-task-txt span{color:var(--text-color)}
+	.wp-task-btns{display:flex;gap:8px;flex-wrap:wrap}
+	.wp-back{margin-top:4px;color:#C0392B;font-weight:600}
 	.wp-exp{color:#E03A3A;margin-inline-end:6px}
 	@media (max-width:640px){.wp-step .l{display:none}}
 	.wp-decl{background:#FFF4D0;border:1.5px dashed #DDA800;border-radius:12px;padding:12px 14px}
