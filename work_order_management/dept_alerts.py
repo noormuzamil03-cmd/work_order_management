@@ -321,3 +321,47 @@ def get_department_snapshot(department: str | None = None) -> dict:
         "ages": ages,
         "attention": pending_rows[:6],
     }
+
+
+# ---------------- Work Permits (workspace) ----------------
+
+@frappe.whitelist()
+def get_permit_summary() -> dict:
+    """Workspace ke liye: har step par kitne permits (user ki permission ke mutabiq)."""
+    from work_order_management import permit_workflow as wf
+    from work_order_management.work_order_management.doctype.work_permit.work_permit import is_expired
+
+    if not frappe.has_permission("Work Permit", "read"):
+        return {"allowed": False}
+    rows = frappe.get_list(
+        "Work Permit",
+        filters={"workflow_state": ["not in", [wf.CLOSED, wf.CANCELLED]]},
+        fields=["name", "workflow_state", "permit_date", "valid_from", "valid_until", "valid_until_work_complete"],
+        limit_page_length=0,
+    )
+    counts = {s: 0 for s in wf.OPEN_STATES}
+    expired = []
+    for r in rows:
+        st = r.workflow_state or wf.DRAFT
+        counts[st] = counts.get(st, 0) + 1
+        if is_expired(r):
+            expired.append(r.name)
+
+    waiting_registers = []
+    if frappe.has_permission("HSE Register", "read"):
+        regs = frappe.get_list("HSE Register", filters={"status": "Pending"}, pluck="name", limit_page_length=500)
+        if regs:
+            with_permit = set(frappe.get_all("Work Permit", filters={"hse_register": ["in", regs]}, pluck="hse_register"))
+            waiting_registers = [r for r in regs if r not in with_permit]
+
+    month_start = frappe.utils.get_first_day(frappe.utils.nowdate())
+    closed_month = len(frappe.get_list(
+        "Work Permit", filters={"workflow_state": wf.CLOSED, "closed_on": [">=", month_start]}, pluck="name",
+        limit_page_length=0))
+    return {
+        "allowed": True,
+        "counts": counts,
+        "expired": expired,
+        "waiting_registers": waiting_registers,
+        "closed_month": closed_month,
+    }

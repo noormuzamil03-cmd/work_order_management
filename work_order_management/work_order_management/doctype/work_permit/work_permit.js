@@ -121,11 +121,70 @@ const WP_EN_NOTE = {
 };
 // required items per part (same list as the HTML form)
 const WP_REQ = [
-	["reference_no", "department", "valid_from", "valid_until", "valid_day", "permit_issued_to", "receiver_department", "possible_hazards"],
+	["department", "valid_from", "valid_until", "valid_day", "receiver_department", "possible_hazards"],
 	["check_1", "check_2", "check_3", "check_4", "check_5", "check_6", "check_7"],
-	["site_supervisor"],
-	["work_status", "receiver_date", "receiver_time", "issuer_date", "issuer_time"],
+	["permit_issued_to", "site_supervisor"],
+	["tag_ft", "tag_lt", "work_status"],
 ];
+
+// ------------------------------------------------------------------ workflow: kis ki baari hai
+const WP_STEPS = [
+	["Draft", "Production", "تیاری", "پروڈکشن"],
+	["Issued", "Receiver", "جاری", "وصول کنندہ"],
+	["Work In Progress", "Work", "کام جاری", "کام"],
+	["Pending HSE Close-out", "HSE", "ایچ ایس ای", "ایچ ایس ای"],
+	["Closed", "Closed", "بند", "بند"],
+];
+function wp_short(d) { return (d || "-").replace(/ - [^-]+$/, ""); }
+function wp_turn(frm) {
+	const d = frm.doc, st = d.workflow_state || "Draft";
+	const map = {
+		"Draft": __("Production ({0}) form bhar kar 'Issue Permit' karega", [wp_short(d.department)]),
+		"Issued": __("Receiver ({0}) employee chun kar 'Accept & Start Work' karega", [wp_short(d.receiver_department)]),
+		"Work In Progress": __("Kaam jaari hai. Khatam hone par production 'Work Done - Call HSE' karega"),
+		"Pending HSE Close-out": __("HSE employee bhej kar FT, LT aur close-out bharega, phir 'Close Permit'"),
+		"Closed": __("Permit band ho chuka hai"),
+		"Cancelled": __("Permit cancel ho chuka hai"),
+	};
+	return map[st] || "";
+}
+function wp_status(frm) {
+	let $bar = $(frm.wrapper).find(".wp-steps");
+	if (!$bar.length) {
+		const $anchor = $(frm.wrapper).find(".wp-colors");
+		if (!$anchor.length) return;
+		$bar = $(`<div class="wp-steps"></div>`).insertBefore($anchor);
+	}
+	if (frm.is_new()) { $bar.hide(); return; }
+	const ur = wp_lang() === "ur";
+	const st = frm.doc.workflow_state || "Draft";
+	const idx = st === "Cancelled" ? -1 : WP_STEPS.findIndex((x) => x[0] === st);
+	const steps = WP_STEPS.map((x, i) => `<div class="wp-step ${i < idx ? "done" : ""} ${i === idx ? "now" : ""}">
+		<span class="n">${i < idx ? "&#10003;" : i + 1}</span><span class="l">${wp_esc(ur ? x[2] : __(x[0]))}</span></div>`).join('<i class="wp-step-line"></i>');
+	const expired = frm.doc.__onload && frm.doc.__onload.expired;
+	$bar.show().attr("dir", ur ? "rtl" : "ltr").html(`
+		<div class="wp-steps-row">${steps}</div>
+		<div class="wp-turn ${st === "Cancelled" ? "x" : ""}">${expired ? `<b class="wp-exp">${__("EXPIRED")}</b> ` : ""}${wp_esc(wp_turn(frm))}</div>`);
+}
+
+// "Send Back" / "Cancel": wajah poochna (server par zaroori hai)
+function wp_ask_reason(frm, title) {
+	return new Promise((resolve, reject) => {
+		const d = new frappe.ui.Dialog({
+			title,
+			fields: [{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 }],
+			primary_action_label: __("Send"),
+			primary_action(v) {
+				frm.doc.return_reason = v.reason;  // seedha doc par, taa ke workflow ke saath save ho
+				d.hide();
+				resolve();
+			},
+		});
+		d.onhide = () => { if (!frm.doc.return_reason) reject(); };
+		frm.doc.return_reason = "";
+		d.show();
+	});
+}
 // phonetic Urdu keyboard (a=ا b=ب ... like the common Urdu phonetic layout)
 const WP_KEYS = {
 	a: "ا", b: "ب", c: "چ", d: "د", e: "ع", f: "ف", g: "گ", h: "ہ", i: "ی", j: "ج", k: "ک", l: "ل", m: "م",
@@ -199,7 +258,7 @@ function wp_colors(frm) {
 		if (!$chips.length) return;
 		$bar = $(`<div class="wp-colors"></div>`).insertBefore($chips);
 		$bar.on("click", ".wp-color", (e) => {
-			if (frm.doc.docstatus === 2) return;
+			if (frm.doc.docstatus === 2 || (frm.doc.workflow_state && frm.doc.workflow_state !== "Draft")) return;
 			const v = $(e.currentTarget).data("v");
 			frm.set_value("permit_color", frm.doc.permit_color === v ? "" : v);
 		});
@@ -263,6 +322,7 @@ function wp_apply(frm) {
 	});
 	wp_chips(frm);
 	wp_colors(frm);
+	wp_status(frm);
 }
 
 function wp_keyboard(frm) {
@@ -305,6 +365,17 @@ const WP_STYLE = `
 	.wp-color.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 16%,var(--card-bg))}
 	.wp-color.on i::after{content:"\\2713";color:#fff;font-size:12px;font-style:normal;font-weight:700}
 	.wp-color-sel{font-size:13px;color:var(--text-muted);margin-inline-start:auto}
+	.wp-steps{padding:14px 15px 4px;background:var(--card-bg)}
+	.wp-steps-row{display:flex;align-items:center;gap:6px}
+	.wp-step{display:flex;align-items:center;gap:7px;flex:none;color:var(--text-muted);font-size:12.5px;font-weight:600}
+	.wp-step .n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1.5px solid var(--border-color);background:var(--control-bg)}
+	.wp-step.done{color:var(--text-color)} .wp-step.done .n{background:#3FBF77;border-color:#3FBF77;color:#fff}
+	.wp-step.now{color:var(--text-color)} .wp-step.now .n{background:var(--primary,#2F6FDE);border-color:var(--primary,#2F6FDE);color:#fff}
+	.wp-step-line{flex:1;height:2px;min-width:12px;background:var(--border-color)}
+	.wp-turn{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--control-bg);font-size:13px}
+	.wp-turn.x{color:var(--text-muted)}
+	.wp-exp{color:#E03A3A;margin-inline-end:6px}
+	@media (max-width:640px){.wp-step .l{display:none}}
 	.wp-decl{background:#FFF4D0;border:1.5px dashed #DDA800;border-radius:12px;padding:12px 14px}
 	.wp-decl-tag{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;background:#FFC21A;color:#2B2100;padding:2px 9px;border-radius:999px}
 	.wp-decl p{margin:10px 0 0;color:#2B2100}
@@ -342,6 +413,13 @@ const WP_EVENTS = {
 		wp_apply(frm);
 		$(frm.wrapper).find(".form-tabs-list .nav-link").off("click.wp").on("click.wp", () => wp_mark_active(frm));
 	},
+	before_workflow_action(frm) {
+		const act = frm.selected_workflow_action;
+		if (act === "Send Back") return wp_ask_reason(frm, __("Wapis bhejne ki wajah"));
+		if (act === "Cancel Permit") return wp_ask_reason(frm, __("Cancel karne ki wajah"));
+		if (frm.is_dirty()) return frm.save();
+	},
+	after_workflow_action(frm) { frm.reload_doc(); },
 	valid_until_work_complete(frm) { wp_chips(frm); },
 	permit_color(frm) { wp_colors(frm); },
 };

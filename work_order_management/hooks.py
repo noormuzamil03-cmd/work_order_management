@@ -315,11 +315,15 @@ after_migrate = "work_order_management.setup_workflow.ensure_workflow"
 permission_query_conditions = {
     "Work Order Slip": "work_order_management.permissions.slip_query",
     "Work Order Completion": "work_order_management.permissions.completion_query",
+    "Work Permit": "work_order_management.permissions.permit_query",
+    "HSE Register": "work_order_management.permissions.register_query",
 }
 
 has_permission = {
     "Work Order Slip": "work_order_management.permissions.slip_has_permission",
     "Work Order Completion": "work_order_management.permissions.completion_has_permission",
+    "Work Permit": "work_order_management.permissions.permit_has_permission",
+    "HSE Register": "work_order_management.permissions.register_has_permission",
 }
 
 # Assigned department ke users ko notification

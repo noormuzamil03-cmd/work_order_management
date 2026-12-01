@@ -176,3 +176,73 @@ def employee_search(
             "page_len": int(page_len or 20),
         },
     )
+
+# ---------------- Work Permit / HSE Register ----------------
+# HSE team (aur System Manager) sab dekhte hain. Baqi users: apne department ke permits
+# (production = department, receiver = receiver_department), apne banaye / assigned / shared.
+
+PERMIT = "Work Permit"
+REGISTER = "HSE Register"
+PERMIT_FULL_ROLES = {"System Manager", "HSE User", "HR Manager"}
+
+
+def has_permit_full_access(user):
+    return user == "Administrator" or bool(PERMIT_FULL_ROLES & set(frappe.get_roles(user)))
+
+
+def _in_list_sql(alias, field, values):
+    return f"{alias}.`{field}` in ({', '.join(frappe.db.escape(v) for v in values)})"
+
+
+def permit_query(user=None):
+    user = user or frappe.session.user
+    if has_permit_full_access(user):
+        return ""
+    alias = "`tabWork Permit`"
+    conditions = [_mine_sql(alias, user)]
+    depts = user_departments(user)
+    if depts:
+        conditions.append(_in_list_sql(alias, "department", depts))
+        conditions.append(_in_list_sql(alias, "receiver_department", depts))
+    return "(" + " or ".join(conditions) + ")"
+
+
+def register_query(user=None):
+    user = user or frappe.session.user
+    if has_permit_full_access(user):
+        return ""
+    alias = "`tabHSE Register`"
+    conditions = [_mine_sql(alias, user)]
+    depts = user_departments(user)
+    if depts:
+        conditions.append(_in_list_sql(alias, "department", depts))
+        # receiver department ko bhi us register ka pata ho jis ka permit us ke paas hai
+        conditions.append(
+            f"{alias}.`name` in (select p.hse_register from `tabWork Permit` p where "
+            f"{_in_list_sql('p', 'receiver_department', depts)})"
+        )
+    return "(" + " or ".join(conditions) + ")"
+
+
+def permit_has_permission(doc, ptype=None, user=None):
+    user = user or frappe.session.user
+    if has_permit_full_access(user) or doc.is_new() or _is_mine(doc, user):
+        return None
+    depts = set(user_departments(user))
+    if doc.get("department") in depts or doc.get("receiver_department") in depts:
+        return None
+    return False
+
+
+def register_has_permission(doc, ptype=None, user=None):
+    user = user or frappe.session.user
+    if has_permit_full_access(user) or doc.is_new() or _is_mine(doc, user):
+        return None
+    depts = set(user_departments(user))
+    if doc.get("department") in depts:
+        return None
+    if ptype in (None, "read", "print") and frappe.db.exists(
+        PERMIT, {"hse_register": doc.name, "receiver_department": ["in", list(depts) or [""]]}
+    ):
+        return None
+    return False

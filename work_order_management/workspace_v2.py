@@ -94,6 +94,17 @@ BLOCK_HTML = """
     </div>
     <div class="wom-wait"><div class="wom-empty">Loading…</div></div>
   </section>
+
+  <section class="wom-card wom-permits" style="display:none">
+    <div class="wom-head">
+      <div>
+        <div class="wom-title">Work Permits</div>
+        <div class="wom-sub">HSE Register &rarr; Production &rarr; Receiver &rarr; HSE close-out</div>
+      </div>
+      <div class="wom-head-r"><span class="wom-sub wom-permit-month"></span><button class="wom-link" data-plist>Open list →</button></div>
+    </div>
+    <div class="wom-pgrid"></div>
+  </section>
 </div>
 """
 
@@ -215,6 +226,17 @@ BLOCK_CSS = """
 .wom .wom-seg button.on { background: color-mix(in srgb, var(--b) 12%, transparent); color:var(--b); font-weight:600; }
 .wom-wait { margin-top:12px; }
 .wom-more { text-align:center; color:var(--text-muted); padding:10px; }
+.wom-permits { padding:18px 22px 18px; }
+.wom-pgrid { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:12px; }
+.wom .wom-pt { padding:12px 14px; border-left:1px solid var(--line); }
+.wom .wom-pt:first-child { border-left:0; }
+.wom .wom-pt:hover { background:var(--soft); }
+.wom-pt b { display:block; font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+.wom-pt span { font-size:12px; color:var(--text-muted); }
+.wom-pt small { display:block; font-size:11px; color:var(--text-muted); margin-top:2px; }
+.wom-pt.zero b { color:var(--text-muted); font-weight:400; }
+.wom-pt.bad b { color:var(--r); } .wom-pt.warn b { color:var(--o); }
+@media (max-width: 1000px) { .wom-pgrid { grid-template-columns:repeat(3, minmax(0,1fr)); } .wom .wom-pt { border-left:0; border-top:1px solid var(--line); } }
 """
 
 BLOCK_JS = """
@@ -435,6 +457,33 @@ function render_wait() {
   const more = box.querySelector("[data-more]");
   if (more) more.addEventListener("click", () => $("[data-awaiting]").click());
 }
+
+// ---------- Work Permits: har step par kitne
+frappe.xcall(API + "get_permit_summary").then((r) => {
+  if (!r || !r.allowed) return;
+  const box = $(".wom-permits");
+  box.style.display = "";
+  const c = r.counts || {};
+  const tiles = [
+    { n: (r.waiting_registers || []).length, l: __("HSE Registers"), s: __("permit nahi bana"), cls: "warn",
+      go: () => frappe.set_route("List", "HSE Register", { status: "Pending" }) },
+    { n: c["Draft"] || 0, l: __("Draft"), s: __("production bhar raha"), go: () => plist("Draft") },
+    { n: c["Issued"] || 0, l: __("Issued"), s: __("receiver ka intezar"), cls: "warn", go: () => plist("Issued") },
+    { n: c["Work In Progress"] || 0, l: __("Work in progress"), s: __("kaam jaari"), go: () => plist("Work In Progress") },
+    { n: c["Pending HSE Close-out"] || 0, l: __("HSE close-out"), s: __("HSE ka intezar"), cls: "warn", go: () => plist("Pending HSE Close-out") },
+    { n: (r.expired || []).length, l: __("Expired"), s: __("waqt guzar gaya"), cls: "bad",
+      go: () => { frappe.route_options = { name: ["in", r.expired] }; frappe.set_route("List", "Work Permit"); } },
+  ];
+  const grid = $(".wom-pgrid");
+  grid.innerHTML = tiles.map((t, i) => `<button class="wom-pt ${t.n ? t.cls || "" : "zero"}" data-i="${i}"><b>${t.n}</b><span>${esc(t.l)}</span><small>${esc(t.s)}</small></button>`).join("");
+  $$(".wom-pt", grid).forEach((b) => b.addEventListener("click", () => tiles[+b.dataset.i].go()));
+  $(".wom-permit-month").textContent = __("Closed this month: {0}", [r.closed_month || 0]);
+}).catch(() => {});
+function plist(state) {
+  frappe.route_options = { workflow_state: state };
+  frappe.set_route("List", "Work Permit");
+}
+$("[data-plist]").addEventListener("click", () => frappe.set_route("List", "Work Permit"));
 
 frappe.xcall(API + "get_awaiting_approval").then((r) => { wait_rows = r.rows || []; render_wait(); })
   .catch(() => { $(".wom-wait").innerHTML = empty(__("Could not load.")); });

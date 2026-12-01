@@ -7,11 +7,14 @@
  "field_order": [
   "details_tab",
   "header_section",
+  "workflow_state",
+  "return_reason",
   "hse_register",
   "hse_employee_name",
   "hse_area",
   "permit_no",
   "permit_color",
+  "permit_date",
   "column_break_h",
   "details_section",
   "reference_no",
@@ -46,6 +49,7 @@
   "check_6_safety",
   "checks_section_2",
   "check_7",
+  "checks_remarks",
   "tags_section",
   "tag_it",
   "column_break_t1",
@@ -99,7 +103,12 @@
   "column_break_k2",
   "copy_hse",
   "column_break_k3",
-  "copy_record"
+  "copy_record",
+  "history_section",
+  "issued_on",
+  "work_done_on",
+  "column_break_hist",
+  "closed_on"
  ],
  "fields": [
   {
@@ -114,12 +123,31 @@
    "description": "ATS Synthetic (Private) Limited"
   },
   {
+   "fieldname": "workflow_state",
+   "fieldtype": "Link",
+   "label": "Workflow State",
+   "options": "Workflow State",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "return_reason",
+   "fieldtype": "Small Text",
+   "label": "Sent back reason",
+   "read_only": 1,
+   "no_copy": 1,
+   "depends_on": "eval:doc.return_reason && ['Draft','Work In Progress'].includes(doc.workflow_state)"
+  },
+  {
    "fieldname": "hse_register",
    "fieldtype": "Link",
    "label": "HSE Register No",
    "options": "HSE Register",
    "reqd": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "hse_employee_name",
@@ -140,7 +168,9 @@
    "fieldtype": "Data",
    "label": "Permit No.",
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "read_only": 1,
+   "description": "Khud banta hai (WP-saal-number)"
   },
   {
    "fieldname": "permit_color",
@@ -148,7 +178,17 @@
    "label": "Permit Colour",
    "options": "\nRed\nGreen\nYellow\nBlue",
    "hidden": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "permit_date",
+   "fieldtype": "Date",
+   "label": "Permit Date",
+   "default": "Today",
+   "read_only": 1,
+   "no_copy": 1,
+   "in_list_view": 1
   },
   {
    "fieldname": "column_break_h",
@@ -164,7 +204,8 @@
    "fieldname": "reference_no",
    "fieldtype": "Data",
    "label": "Reference No.",
-   "reqd": 1
+   "read_only": 1,
+   "description": "Permit ki tareekh, khud aati hai"
   },
   {
    "fieldname": "column_break_1",
@@ -176,7 +217,9 @@
    "label": "Department",
    "options": "Department",
    "reqd": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "validity_section",
@@ -187,7 +230,8 @@
    "fieldname": "valid_from",
    "fieldtype": "Time",
    "label": "From (time)",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "column_break_v1",
@@ -198,7 +242,7 @@
    "fieldtype": "Time",
    "label": "Until (time)",
    "mandatory_depends_on": "eval:!doc.valid_until_work_complete",
-   "read_only_depends_on": "eval:doc.valid_until_work_complete"
+   "read_only_depends_on": "eval:doc.valid_until_work_complete || (doc.workflow_state && doc.workflow_state != 'Draft')"
   },
   {
    "fieldname": "column_break_v2",
@@ -209,7 +253,8 @@
    "fieldtype": "Select",
    "label": "Day",
    "options": "\nMonday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "validity_section_2",
@@ -218,7 +263,8 @@
   {
    "fieldname": "valid_until_work_complete",
    "fieldtype": "Check",
-   "label": "Valid until the work is complete"
+   "label": "Valid until the work is complete",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "issued_section",
@@ -229,16 +275,16 @@
    "fieldtype": "Link",
    "label": "Permit issued to",
    "options": "Employee",
-   "reqd": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:doc.workflow_state != 'Issued'",
+   "description": "Receiver department bharega"
   },
   {
    "fieldname": "permit_issued_to_name",
    "fieldtype": "Data",
    "label": "Name",
    "fetch_from": "permit_issued_to.employee_name",
-   "read_only": 1,
-   "in_list_view": 1
+   "read_only": 1
   },
   {
    "fieldname": "column_break_2",
@@ -249,7 +295,10 @@
    "fieldtype": "Link",
    "label": "Receiver's department",
    "options": "Department",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
+   "in_list_view": 1,
+   "in_standard_filter": 1
   },
   {
    "fieldname": "hazards_section",
@@ -259,7 +308,8 @@
    "fieldname": "possible_hazards",
    "fieldtype": "Small Text",
    "label": "Possible hazards and their details",
-   "reqd": 1
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "checks_tab",
@@ -277,42 +327,42 @@
    "fieldtype": "Select",
    "label": "1. Power supply switched off and electrical equipment etc. moved away.",
    "options": "\nYes\nNo\nN/A",
-   "reqd": 1
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "check_2",
    "fieldtype": "Select",
    "label": "2. Safety locks / tags etc. applied.",
    "options": "\nYes\nNo\nN/A",
-   "reqd": 1
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "check_3",
    "fieldtype": "Select",
    "label": "3. All necessary valves closed, locked and tagged.",
    "options": "\nYes\nNo\nN/A",
-   "reqd": 1
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "check_4",
    "fieldtype": "Select",
    "label": "4. The relevant area has been cleaned and flammable materials removed from it.",
    "options": "\nYes\nNo\nN/A",
-   "reqd": 1
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "check_5",
    "fieldtype": "Select",
    "label": "5. Notice / warning placed at the relevant area.",
    "options": "\nYes\nNo\nN/A",
-   "reqd": 1
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "check_6",
    "fieldtype": "Select",
    "label": "6. Is there any other fire hazard besides these? If Yes, explain and list the necessary safety arrangements.",
    "options": "\nYes\nNo\nN/A",
-   "reqd": 1
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "check_6_extra",
@@ -321,7 +371,8 @@
   {
    "fieldname": "check_6_details",
    "fieldtype": "Small Text",
-   "label": "Details"
+   "label": "Details",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "column_break_c6",
@@ -330,7 +381,8 @@
   {
    "fieldname": "check_6_safety",
    "fieldtype": "Small Text",
-   "label": "Necessary safety arrangement"
+   "label": "Necessary safety arrangement",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "checks_section_2",
@@ -341,17 +393,27 @@
    "fieldtype": "Select",
    "label": "7. Fire fighter duty assigned and HSE department informed.",
    "options": "\nYes\nNo\nN/A",
-   "reqd": 1
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
+  },
+  {
+   "fieldname": "checks_remarks",
+   "fieldtype": "Small Text",
+   "label": "Reason for any 'No' answer",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
+   "depends_on": "eval:['check_1','check_2','check_3','check_4','check_5','check_7'].some(f => doc[f] === 'No')",
+   "description": "Kisi check ka jawab 'No' ho to wajah aur safety ka intezam likhein (Issue se pehle zaroori)"
   },
   {
    "fieldname": "tags_section",
    "fieldtype": "Section Break",
-   "label": "Tag times (optional)"
+   "label": "Tag times (IT · FT · LT)"
   },
   {
    "fieldname": "tag_it",
    "fieldtype": "Time",
-   "label": "IT"
+   "label": "IT",
+   "read_only": 1,
+   "description": "Issue Time: 'Issue Permit' par khud lagta hai"
   },
   {
    "fieldname": "column_break_t1",
@@ -360,7 +422,9 @@
   {
    "fieldname": "tag_ft",
    "fieldtype": "Time",
-   "label": "FT"
+   "label": "FT",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "description": "HSE bharega"
   },
   {
    "fieldname": "column_break_t2",
@@ -369,7 +433,9 @@
   {
    "fieldname": "tag_lt",
    "fieldtype": "Time",
-   "label": "LT"
+   "label": "LT",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "description": "HSE bharega"
   },
   {
    "fieldname": "signoffs_tab",
@@ -387,7 +453,7 @@
    "fieldtype": "Link",
    "label": "Supervisor appointed by the concerned department at the work site",
    "options": "Employee",
-   "reqd": 1
+   "read_only_depends_on": "eval:doc.workflow_state != 'Issued'"
   },
   {
    "fieldname": "column_break_sup1",
@@ -418,7 +484,8 @@
   {
    "fieldname": "additional_safety",
    "fieldtype": "Small Text",
-   "label": "Additional necessary safety arrangements"
+   "label": "Additional necessary safety arrangements",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "signoff_section_2",
@@ -427,7 +494,8 @@
   {
    "fieldname": "sign_production_incharge",
    "fieldtype": "Signature",
-   "label": "Signature · Production In-charge"
+   "label": "Signature · Production In-charge",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "column_break_s1",
@@ -436,7 +504,8 @@
   {
    "fieldname": "sign_permit_issuer",
    "fieldtype": "Signature",
-   "label": "Signature · Permit Issuer"
+   "label": "Signature · Permit Issuer",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "declaration_section",
@@ -454,7 +523,8 @@
   {
    "fieldname": "sign_maintenance_incharge",
    "fieldtype": "Signature",
-   "label": "Signature · Maintenance In-charge"
+   "label": "Signature · Maintenance In-charge",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Issued'"
   },
   {
    "fieldname": "column_break_s2",
@@ -463,7 +533,8 @@
   {
    "fieldname": "sign_permit_receiver",
    "fieldtype": "Signature",
-   "label": "Signature · Permit Receiver"
+   "label": "Signature · Permit Receiver",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Issued'"
   },
   {
    "fieldname": "hse_section",
@@ -472,7 +543,8 @@
   {
    "fieldname": "hse_remarks",
    "fieldtype": "Small Text",
-   "label": "Remarks on safety arrangements"
+   "label": "Remarks on safety arrangements",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "hse_statement",
@@ -482,7 +554,8 @@
   {
    "fieldname": "sign_hse_incharge",
    "fieldtype": "Signature",
-   "label": "Signature · HSE In-charge"
+   "label": "Signature · HSE In-charge",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "closeout_tab",
@@ -500,8 +573,8 @@
    "fieldtype": "Select",
    "label": "Work status",
    "options": "\nWork complete\nWork incomplete",
-   "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "closeout_receiver_section",
@@ -510,7 +583,8 @@
   {
    "fieldname": "sign_receiver_closeout",
    "fieldtype": "Signature",
-   "label": "Signature · Permit Receiver"
+   "label": "Signature · Permit Receiver",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "column_break_r1",
@@ -520,7 +594,8 @@
    "fieldname": "receiver_date",
    "fieldtype": "Date",
    "label": "Date",
-   "mandatory_depends_on": "eval:doc.work_status"
+   "mandatory_depends_on": "eval:doc.workflow_state == 'Pending HSE Close-out' && doc.work_status",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "column_break_r2",
@@ -530,7 +605,8 @@
    "fieldname": "receiver_time",
    "fieldtype": "Time",
    "label": "Time",
-   "mandatory_depends_on": "eval:doc.work_status"
+   "mandatory_depends_on": "eval:doc.workflow_state == 'Pending HSE Close-out' && doc.work_status",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "completion_section",
@@ -548,7 +624,8 @@
   {
    "fieldname": "sign_issuer_closeout",
    "fieldtype": "Signature",
-   "label": "Signature · Permit Issuer"
+   "label": "Signature · Permit Issuer",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "column_break_i1",
@@ -558,7 +635,8 @@
    "fieldname": "issuer_date",
    "fieldtype": "Date",
    "label": "Date",
-   "mandatory_depends_on": "eval:doc.work_status"
+   "mandatory_depends_on": "eval:doc.workflow_state == 'Pending HSE Close-out' && doc.work_status",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "column_break_i2",
@@ -568,7 +646,8 @@
    "fieldname": "issuer_time",
    "fieldtype": "Time",
    "label": "Time",
-   "mandatory_depends_on": "eval:doc.work_status"
+   "mandatory_depends_on": "eval:doc.workflow_state == 'Pending HSE Close-out' && doc.work_status",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "copies_section",
@@ -578,7 +657,8 @@
   {
    "fieldname": "copy_issuer",
    "fieldtype": "Check",
-   "label": "Issuer"
+   "label": "Issuer",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "column_break_k1",
@@ -587,7 +667,8 @@
   {
    "fieldname": "copy_receiver",
    "fieldtype": "Check",
-   "label": "Receiver"
+   "label": "Receiver",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "column_break_k2",
@@ -596,7 +677,8 @@
   {
    "fieldname": "copy_hse",
    "fieldtype": "Check",
-   "label": "HSE Department"
+   "label": "HSE Department",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
   },
   {
    "fieldname": "column_break_k3",
@@ -605,11 +687,43 @@
   {
    "fieldname": "copy_record",
    "fieldtype": "Check",
-   "label": "Record"
+   "label": "Record",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
+  },
+  {
+   "fieldname": "history_section",
+   "fieldtype": "Section Break",
+   "label": "Workflow times",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "issued_on",
+   "fieldtype": "Datetime",
+   "label": "Issued On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "work_done_on",
+   "fieldtype": "Datetime",
+   "label": "Work Done On",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_hist",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "closed_on",
+   "fieldtype": "Datetime",
+   "label": "Closed On",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "links": [],
- "modified": "2026-11-25 16:45:00.000000",
+ "modified": "2026-12-01 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",
@@ -627,6 +741,29 @@
    "report": 1,
    "export": 1,
    "share": 1
+  },
+  {
+   "role": "Work Permit User",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "HSE User",
+   "read": 1,
+   "print": 1,
+   "report": 1,
+   "export": 1,
+   "email": 1,
+   "share": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1
   }
  ],
  "search_fields": "permit_no,permit_issued_to_name,department",

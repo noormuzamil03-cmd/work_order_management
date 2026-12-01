@@ -1,8 +1,195 @@
 # Work Permit (Written Authorization) - same as the ATS work permit paper / HTML form.
+#
+# Workflow (permit_workflow.py): Draft -> Issued -> Work In Progress -> Pending HSE Close-out -> Closed
+# Yahan: har step par kaun (kis department ka) aage barha sakta hai, us step par kya bhara hona chahiye,
+# khud bharne wali cheezein (Permit No, Reference No, IT), aur HSE Register ka status.
+
+import frappe
+from frappe import _
 from frappe.model.document import Document
+from frappe.model.naming import make_autoname
+from frappe.utils import formatdate, get_datetime, getdate, now_datetime, nowdate, nowtime
+
+from work_order_management import permit_workflow as wf
+
+CHECKS = ("check_1", "check_2", "check_3", "check_4", "check_5", "check_6", "check_7")
+WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+
+def _is_admin(user=None):
+    user = user or frappe.session.user
+    return user == "Administrator" or "System Manager" in frappe.get_roles(user)
+
+
+def _in_department(department, user=None):
+    """User (Employee record se) is department ya us ke parent/child mein hai?"""
+    from work_order_management.dept_alerts import department_tree
+    from work_order_management.permissions import user_departments
+
+    if not department:
+        return False
+    mine = set(user_departments(user or frappe.session.user))
+    return bool(mine & set(department_tree(department))) or department in mine
 
 
 class WorkPermit(Document):
+    # ------------------------------------------------------------ auto values
+    def before_insert(self):
+        self.permit_date = self.permit_date or nowdate()
+        if not self.permit_no:
+            self.permit_no = make_autoname("WP-.YYYY.-.####", doc=self)
+        self.reference_no = formatdate(self.permit_date, "dd-MM-yyyy")
+        if not self.valid_day:
+            day = WEEKDAYS[getdate(self.permit_date).weekday()]
+            if day != "Sunday":
+                self.valid_day = day
+        if self.hse_register and not self.permit_color:
+            self.permit_color = frappe.db.get_value("HSE Register", self.hse_register, "color")
+
+    def onload(self):
+        self.set_onload("expired", is_expired(self))
+
     def validate(self):
         if self.valid_until_work_complete:
             self.valid_until = None
+        if self.permit_date and not self.reference_no:
+            self.reference_no = formatdate(self.permit_date, "dd-MM-yyyy")
+        self._check_step()
+
+    # ------------------------------------------------------------ workflow steps
+    def _check_step(self):
+        old = self.get_doc_before_save()
+        before = (old.workflow_state if old else None) or wf.DRAFT
+        after = self.workflow_state or wf.DRAFT
+        if before == after:
+            if old:
+                self._check_editor(after)
+            return
+        user = frappe.session.user
+        admin = _is_admin(user)
+        hse = wf.HSE_ROLE in frappe.get_roles(user)
+
+        def need(fields, step):
+            missing = [self.meta.get_label(f) for f in fields if not (self.get(f) or "").__str__().strip()]
+            if missing:
+                frappe.throw(_("{0} se pehle ye bharna zaroori hai: {1}").format(step, ", ".join(missing)),
+                             title=_("Missing information"))
+
+        def must_be(department, who):
+            if not admin and not _in_department(department, user):
+                frappe.throw(_("Ye step sirf {0} ({1}) ke users kar sakte hain.").format(who, department or "-"),
+                             frappe.PermissionError)
+
+        if before == wf.DRAFT and after == wf.ISSUED:
+            must_be(self.department, _("production department"))
+            need(["hse_register", "department", "receiver_department", "valid_from", "valid_day", "possible_hazards",
+                  *CHECKS], _("Issue Permit"))
+            if not self.valid_until_work_complete:
+                need(["valid_until"], _("Issue Permit"))
+            if any(self.get(c) == "No" for c in CHECKS if c != "check_6") and not (self.checks_remarks or "").strip():
+                frappe.throw(_("Kisi safety check ka jawab 'No' hai. Us ki wajah aur safety ka intezam likhein."))
+            if self.check_6 == "Yes" and not (self.check_6_safety or "").strip():
+                frappe.throw(_("Check 6: doosra fire hazard 'Yes' hai, to zaroori safety intezam likhein."))
+            self.tag_it = nowtime()
+            self.issued_on = now_datetime()
+            self.return_reason = None
+
+        elif before == wf.ISSUED and after == wf.WIP:
+            must_be(self.receiver_department, _("receiver department"))
+            need(["permit_issued_to", "site_supervisor"], _("Accept & Start Work"))
+            self.return_reason = None
+
+        elif before == wf.ISSUED and after == wf.DRAFT:
+            must_be(self.receiver_department, _("receiver department"))
+            if not (self.return_reason or "").strip():
+                frappe.throw(_("Wapis bhejne ki wajah likhna zaroori hai."))
+
+        elif before == wf.WIP and after == wf.CLOSEOUT:
+            if not admin and not (_in_department(self.department, user) or _in_department(self.receiver_department, user)):
+                frappe.throw(_("Ye step production ya receiver department ke users kar sakte hain."),
+                             frappe.PermissionError)
+            self.work_done_on = now_datetime()
+            self.return_reason = None
+
+        elif before == wf.CLOSEOUT and after == wf.WIP:
+            if not (admin or hse):
+                frappe.throw(_("Sirf HSE wapis bhej sakta hai."), frappe.PermissionError)
+            if not (self.return_reason or "").strip():
+                frappe.throw(_("Wapis bhejne ki wajah likhna zaroori hai."))
+
+        elif after == wf.CLOSED:
+            if not (admin or hse):
+                frappe.throw(_("Sirf HSE permit close kar sakta hai."), frappe.PermissionError)
+            need(["tag_ft", "tag_lt", "work_status"], _("Close Permit"))
+            self.receiver_date = self.receiver_date or nowdate()
+            self.receiver_time = self.receiver_time or nowtime()
+            self.issuer_date = self.issuer_date or nowdate()
+            self.issuer_time = self.issuer_time or nowtime()
+            self.closed_on = now_datetime()
+
+        elif after == wf.CANCELLED:
+            if not (admin or hse):
+                frappe.throw(_("Sirf HSE permit cancel kar sakta hai."), frappe.PermissionError)
+
+    def _check_editor(self, state):
+        """Bina step badle save: sirf wohi party jis ki baari hai (doosre department ka hissa na badle)."""
+        user = frappe.session.user
+        if _is_admin(user):
+            return
+        hse = wf.HSE_ROLE in frappe.get_roles(user)
+        prod = _in_department(self.department, user)
+        recv = _in_department(self.receiver_department, user)
+        allowed = {
+            wf.DRAFT: prod or hse,
+            wf.ISSUED: recv,
+            wf.WIP: prod or recv,
+            wf.CLOSEOUT: hse,
+        }.get(state, False)
+        if not allowed:
+            frappe.throw(_("Is waqt ({0}) ye permit aap edit nahi kar sakte. Abhi baari: {1}").format(
+                _(state), {wf.DRAFT: _("production"), wf.ISSUED: _("receiver"), wf.WIP: _("production / receiver"),
+                           wf.CLOSEOUT: _("HSE")}.get(state, "-")), frappe.PermissionError)
+
+    def on_update(self):
+        old = self.get_doc_before_save()
+        if self.hse_register and (not old or old.workflow_state != self.workflow_state):
+            update_register_status(self.hse_register)
+        if not old or old.workflow_state != self.workflow_state:
+            from work_order_management.permit_alerts import on_permit_step
+
+            on_permit_step(self, old.workflow_state if old else None)
+
+    def on_trash(self):
+        from work_order_management.permit_alerts import close_alerts
+
+        close_alerts("Work Permit", self.name, _("Permit deleted"), delete=True)
+
+    def after_delete(self):
+        if self.hse_register:
+            update_register_status(self.hse_register)
+
+
+def is_expired(doc, now=None):
+    """Open permit ka waqt guzar gaya? (Valid until work complete ho to kabhi nahi)."""
+    if doc.get("workflow_state") not in (wf.ISSUED, wf.WIP) or doc.get("valid_until_work_complete"):
+        return False
+    if not doc.get("valid_until") or not doc.get("permit_date"):
+        return False
+    start = get_datetime(f"{doc.permit_date} {doc.valid_from or '00:00:00'}")
+    end = get_datetime(f"{doc.permit_date} {doc.valid_until}")
+    if end <= start:  # raat ke paar
+        end = frappe.utils.add_to_date(end, days=1)
+    return (now or now_datetime()) > end
+
+
+def update_register_status(register):
+    """HSE Register: koi permit khula ho to Pending; sab Closed/Cancelled to OK + Close Date."""
+    if not frappe.db.exists("HSE Register", register):
+        return
+    states = frappe.get_all("Work Permit", filters={"hse_register": register}, pluck="workflow_state")
+    open_ = [s for s in states if (s or wf.DRAFT) in wf.OPEN_STATES]
+    closed = [s for s in states if s == wf.CLOSED]
+    if not open_ and closed:
+        frappe.db.set_value("HSE Register", register, {"status": "OK", "close_date": nowdate()})
+    else:
+        frappe.db.set_value("HSE Register", register, {"status": "Pending", "close_date": None})

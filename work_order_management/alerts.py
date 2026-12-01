@@ -48,6 +48,9 @@ def on_todo_insert(todo, method=None):
     else:
         alert = frappe.get_doc({
             "doctype": ALERT,
+            "reference_doctype": SLIP,
+            "reference_name": todo.reference_name,
+            "title": _("Work order {0} assigned").format(todo.reference_name),
             "work_order_slip": todo.reference_name,
             "user": todo.allocated_to,
             "priority": slip.priority or "Normal",
@@ -109,9 +112,14 @@ def close(name, user, reason):
 def payload(name):
     a = frappe.db.get_value(
         ALERT, name,
-        ["name", "work_order_slip", "priority", "assigned_by", "assigned_on", "note", "times_shown", "last_shown"],
+        ["name", "work_order_slip", "priority", "assigned_by", "assigned_on", "note", "times_shown", "last_shown",
+         "reference_doctype", "reference_name", "title"],
         as_dict=True,
     )
+    if a.reference_doctype and a.reference_doctype != SLIP:
+        from work_order_management.permit_alerts import generic_payload
+
+        return generic_payload(a)
     s = frappe.db.get_value(
         SLIP, a.work_order_slip,
         ["machine_name", "defect_description", "requesting_department", "assigned_department",
@@ -122,6 +130,8 @@ def payload(name):
     return {
         "name": a.name,
         "slip": a.work_order_slip,
+        "doctype": SLIP,
+        "docname": a.work_order_slip,
         "priority": priority,
         "repeat_minutes": REPEAT_MINUTES.get(priority),
         "machine": s.machine_name or "",
@@ -154,7 +164,7 @@ def get_my_alerts() -> dict:
     alerts = []
     for name in rows:
         p = payload(name)
-        if p["work_status"] in DONE_STATUSES:
+        if p.get("doctype") == SLIP and p.get("work_status") in DONE_STATUSES:
             close(name, frappe.session.user, _("Work done"))
             continue
         alerts.append(p)
@@ -186,7 +196,8 @@ def claim_show(name: str) -> dict:
 @frappe.whitelist()
 def respond(name: str, action: str) -> dict:
     """action: 'ack' (Acknowledge) ya 'start' (Start Work: slip In Progress)."""
-    a = frappe.db.get_value(ALERT, name, ["user", "status", "work_order_slip", "assigned_on"], as_dict=True)
+    a = frappe.db.get_value(ALERT, name, ["user", "status", "work_order_slip", "assigned_on", "reference_doctype"],
+                            as_dict=True)
     if not a or a.user != frappe.session.user:
         frappe.throw(_("Not permitted"), frappe.PermissionError)
     if a.status != "Open":
@@ -194,7 +205,7 @@ def respond(name: str, action: str) -> dict:
 
     now = now_datetime()
     started = False
-    if action == "start":
+    if action == "start" and a.work_order_slip and (a.reference_doctype or SLIP) == SLIP:
         slip = frappe.get_doc(SLIP, a.work_order_slip)
         if slip.docstatus == 1 and (slip.work_status or "Not Started") in ("Not Started", "Rework Required"):
             slip.db_set("work_status", "In Progress", notify=True)

@@ -96,6 +96,9 @@
 	}
 
 	// ------------------------------------------------------------ popup
+	const COLOURS = { Red: "#E03A3A", Green: "#2FA866", Yellow: "#F2B705", Blue: "#2F6FDE" };
+	const is_slip = (a) => !a.doctype || a.doctype === "Work Order Slip";
+
 	function show(a) {
 		hide(true);
 		current = a.name;
@@ -103,20 +106,42 @@
 		const pending = Object.keys(alerts).length;
 		const repeat = a.repeat_minutes;
 		const reminder = a.times_shown > 1;
-		const heading = reminder
-			? __("Reminder: work order still waiting for you")
-			: __("New work order assigned to you");
-		const label = p === "Emergency" ? __("EMERGENCY") : p === "Urgent" ? __("URGENT") : __("NEW ASSIGNMENT");
+		const slip = is_slip(a);
+		const heading = slip
+			? (reminder ? __("Reminder: work order still waiting for you") : __("New work order assigned to you"))
+			: (reminder ? __("Reminder") + ": " + (a.heading || "") : (a.heading || ""));
+		const level = p === "Emergency" ? __("EMERGENCY") : p === "Urgent" ? __("URGENT") : "";
+		const label = slip
+			? (level || __("NEW ASSIGNMENT"))
+			: [a.kind || "", a.colour ? __(a.colour).toUpperCase() : "", level].filter(Boolean).join(" · ");
 		const icon = p === "Normal"
 			? '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>'
 			: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
 		const row = (k, v) => (v ? `<div class="wa-k">${esc(k)}</div><div class="wa-v">${v}</div>` : "");
+		let id_html, desc_html, rows_html;
+		if (slip) {
+			id_html = `<a class="wa-open-link" href="#">${esc(a.slip)}</a>${a.machine ? `<span class="wa-machine">${esc(a.machine)}</span>` : ""}`;
+			desc_html = a.fault ? `<div class="wa-fault">${esc(a.fault)}</div>` : "";
+			rows_html =
+				row(__("Department"), a.from_dept || a.to_dept ? `${esc(a.from_dept || "-")} <span class="wa-arrow">&rarr;</span> <b>${esc(a.to_dept || "-")}</b>` : "") +
+				row(__("Requested by"), esc(a.requested_by)) +
+				row(__("Assigned by"), a.assigned_by ? `${esc(a.assigned_by)} <span class="wa-muted">· ${esc(ago(a.assigned_on))}</span>` : "") +
+				row(__("Fault reported"), a.fault_at ? `${esc(frappe.datetime.str_to_user(a.fault_at))} <span class="wa-muted">· ${esc(ago(a.fault_at))}</span>` : "") +
+				row(__("Note"), esc(a.note));
+		} else {
+			const dot = a.colour && COLOURS[a.colour] ? `<span class="wa-dot" style="background:${COLOURS[a.colour]}"></span>` : "";
+			id_html = `<a class="wa-open-link" href="#">${dot}${esc(a.id || a.docname)}</a>${a.subtitle ? `<span class="wa-machine">${esc(a.subtitle)}</span>` : ""}`;
+			desc_html = a.note ? `<div class="wa-fault">${esc(a.note)}</div>` : "";
+			rows_html = (a.rows || []).map((r) => row(r[0], esc(r[1]))).join("") +
+				row(__("From"), a.assigned_by ? `${esc(a.assigned_by)} <span class="wa-muted">· ${esc(ago(a.assigned_on))}</span>` : "");
+		}
+
 		const html = `
 		<div class="wa-overlay" role="dialog" aria-modal="true">
 			<div class="wa-card wa-${esc(p)}">
 				<div class="wa-band">
-					<div class="wa-badge">${icon}<span>${label}</span></div>
+					<div class="wa-badge">${icon}<span>${esc(label)}</span></div>
 					<div class="wa-band-r">
 						${reminder ? `<span class="wa-chip">${__("Reminder #{0}", [a.times_shown - 1])}</span>` : ""}
 						${pending > 1 ? `<span class="wa-chip">${__("{0} pending", [pending])}</span>` : ""}
@@ -124,26 +149,19 @@
 				</div>
 				<div class="wa-body">
 					<div class="wa-head">${esc(heading)}</div>
-					<div class="wa-id">
-						<a class="wa-open-link" href="#">${esc(a.slip)}</a>
-						${a.machine ? `<span class="wa-machine">${esc(a.machine)}</span>` : ""}
-					</div>
-					${a.fault ? `<div class="wa-fault">${esc(a.fault)}</div>` : ""}
-					<div class="wa-grid">
-						${row(__("Department"), a.from_dept || a.to_dept ? `${esc(a.from_dept || "-")} <span class="wa-arrow">&rarr;</span> <b>${esc(a.to_dept || "-")}</b>` : "")}
-						${row(__("Requested by"), esc(a.requested_by))}
-						${row(__("Assigned by"), a.assigned_by ? `${esc(a.assigned_by)} <span class="wa-muted">· ${esc(ago(a.assigned_on))}</span>` : "")}
-						${row(__("Fault reported"), a.fault_at ? `${esc(frappe.datetime.str_to_user(a.fault_at))} <span class="wa-muted">· ${esc(ago(a.fault_at))}</span>` : "")}
-						${row(__("Note"), esc(a.note))}
-					</div>
+					<div class="wa-id">${id_html}</div>
+					${desc_html}
+					<div class="wa-grid">${rows_html}</div>
 					${repeat ? `<div class="wa-repeat">${__("This alert will repeat every {0} minutes until you respond.", [repeat])}</div>` : ""}
 				</div>
 				<div class="wa-foot">
-					<button class="wa-btn wa-ghost" data-act="open">${__("Open Work Order")}</button>
+					${slip ? `<button class="wa-btn wa-ghost" data-act="open">${__("Open Work Order")}</button>` : "<span></span>"}
 					<div class="wa-foot-r">
 						${p === "Emergency" ? "" : `<button class="wa-btn wa-ghost" data-act="later">${repeat ? __("Remind me in {0} min", [repeat]) : __("Later")}</button>`}
 						<button class="wa-btn wa-ghost" data-act="ack">${__("Acknowledge")}</button>
-						<button class="wa-btn wa-primary" data-act="start">${__("Start Work")}</button>
+						${slip
+							? `<button class="wa-btn wa-primary" data-act="start">${__("Start Work")}</button>`
+							: `<button class="wa-btn wa-primary" data-act="open-ack">${esc(a.open_label || __("Open"))}</button>`}
 					</div>
 				</div>
 			</div>
@@ -151,12 +169,13 @@
 
 		const el = $(html).appendTo(document.body);
 		requestAnimationFrame(() => el.addClass("wa-in"));
+		const route = () => frappe.set_route("Form", a.doctype || "Work Order Slip", a.docname || a.slip);
 
 		el.find("[data-act=open], .wa-open-link").on("click", (e) => {
 			e.preventDefault();
 			// Emergency/Urgent: popup band, magar respond na kiya to phir aayega
 			hide();
-			frappe.set_route("Form", "Work Order Slip", a.slip);
+			route();
 		});
 		el.find("[data-act=later]").on("click", () => {
 			if (!a.repeat_minutes) respond(a, "ack", true);
@@ -164,10 +183,11 @@
 		});
 		el.find("[data-act=ack]").on("click", () => respond(a, "ack"));
 		el.find("[data-act=start]").on("click", () => respond(a, "start"));
+		el.find("[data-act=open-ack]").on("click", () => respond(a, "ack", true).then(route));
 		el.on("keydown", (e) => { if (e.key === "Escape" && p === "Normal") hide(); });
 
 		play_sound(p);
-		flash_title(p, a.slip);
+		flash_title(p, slip ? a.slip : (a.id || a.docname));
 		browser_notify(a, label);
 	}
 
@@ -182,7 +202,7 @@
 
 	function respond(a, action, quiet) {
 		const btns = $(".wa-overlay .wa-btn").prop("disabled", true);
-		frappe.xcall(API + "respond", { name: a.name, action }).then((r) => {
+		return frappe.xcall(API + "respond", { name: a.name, action }).then((r) => {
 			delete alerts[a.name];
 			hide();
 			if (quiet) return;
@@ -190,7 +210,7 @@
 				frappe.show_alert({ message: r && r.started ? __("{0}: work started", [a.slip]) : __("{0} acknowledged", [a.slip]), indicator: "green" });
 				frappe.set_route("Form", "Work Order Slip", a.slip);
 			} else {
-				frappe.show_alert({ message: __("{0} acknowledged", [a.slip]), indicator: "green" });
+				frappe.show_alert({ message: __("{0} acknowledged", [a.slip || a.id || a.docname]), indicator: "green" });
 			}
 		}).catch(() => btns.prop("disabled", false));
 	}
@@ -238,8 +258,8 @@
 		if (!("Notification" in window) || !document.hidden) return;
 		const fire = () => {
 			try {
-				const n = new Notification(`${label}: ${a.slip}`, {
-					body: [a.machine, a.fault].filter(Boolean).join(" — ").slice(0, 160),
+				const n = new Notification(`${label}: ${a.slip || a.id || a.docname}`, {
+					body: (is_slip(a) ? [a.machine, a.fault] : [a.heading, a.subtitle]).filter(Boolean).join(" — ").slice(0, 160),
 					tag: "wom-" + a.name,
 					requireInteraction: a.priority !== "Normal",
 				});
@@ -273,6 +293,7 @@
 		.wa-id { display:flex; align-items:baseline; flex-wrap:wrap; gap:10px; margin-top:4px; }
 		.wa-open-link { font-size:24px; font-weight:700; letter-spacing:-.01em; color: var(--text-color, #1f272e) !important; text-decoration:none; }
 		.wa-open-link:hover { text-decoration:underline; }
+		.wa-dot { display:inline-block; width:14px; height:14px; border-radius:50%; margin-right:8px; vertical-align:2px; }
 		.wa-machine { font-size:15px; font-weight:600; color: var(--text-muted, #6b7280); }
 		.wa-fault { margin-top:10px; padding:10px 12px; border-radius:10px; background: var(--subtle-fg, rgba(120,120,120,.08));
 			border-left:3px solid #2563eb; white-space:pre-wrap; unicode-bidi:plaintext; max-height:120px; overflow:auto; }

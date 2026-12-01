@@ -128,4 +128,7 @@ def ensure_workflow():
     create_masters()
     if not frappe.db.exists("Workflow", WF_NAME):
         create_workflow()
+    from work_order_management.permit_workflow import ensure as ensure_permit_workflow
+
+    ensure_permit_workflow()
     frappe.db.commit()
