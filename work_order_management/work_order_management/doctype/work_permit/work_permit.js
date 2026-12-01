@@ -158,6 +158,17 @@ const WP_TODO = {
 	"Pending HSE Close-out": "Site par ja kar FT aur LT bharein, inspection aur close-out mukammal karein, phir 'Close Permit' dabayein.",
 };
 
+// is step par kis party ki baari hai (naam ke saath)
+function wp_party(frm) {
+	const d = frm.doc;
+	return {
+		"Draft": __("Production") + " (" + wp_short(d.department) + ")",
+		"Issued": __("Receiver") + " (" + wp_short(d.receiver_department) + ")",
+		"Work In Progress": __("Production / Receiver"),
+		"Pending HSE Close-out": __("HSE"),
+	}[d.workflow_state || "Draft"] || "";
+}
+
 function wp_status(frm) {
 	let $bar = $(frm.wrapper).find(".wp-steps");
 	if (!$bar.length) {
@@ -185,7 +196,7 @@ function wp_status(frm) {
 		$t.html(`
 			<div class="wp-task-txt">
 				${expired ? `<b class="wp-exp">${__("EXPIRED")}</b>` : ""}
-				<b>${mine ? __("Aap ki baari") : (["Closed", "Cancelled"].includes(st) ? __(st) : __("Intezar"))}</b>
+				<b>${mine ? __("Aap ki baari") + " · " + wp_esc(wp_party(frm)) : (["Closed", "Cancelled"].includes(st) ? __(st) : __("Intezar") + " · " + wp_esc(wp_party(frm)))}</b>
 				<span>${wp_esc(mine ? __(WP_TODO[st] || "") : wp_turn(frm))}</span>
 				${reason}
 			</div>
