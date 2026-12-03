@@ -94,8 +94,8 @@ class WorkPermit(Document):
                 need(["valid_until"], _("Issue Permit"))
             if any(self.get(c) == "No" for c in CHECKS if c != "check_6") and not (self.checks_remarks or "").strip():
                 frappe.throw(_("Kisi safety check ka jawab 'No' hai. Us ki wajah aur safety ka intezam likhein."))
-            if self.check_6 == "Yes" and not (self.check_6_safety or "").strip():
-                frappe.throw(_("Check 6: doosra fire hazard 'Yes' hai, to zaroori safety intezam likhein."))
+            if self.check_6 == "Yes" and not (self.fire_co2 or self.fire_dcp or self.fire_afff):
+                frappe.throw(_("Check 6 'Yes' hai: fire extinguisher (CO2 / DCP / AFFF) mein se kam az kam aik chunein."))
             self.tag_it = nowtime()
             self.issued_on = now_datetime()
             self.issued_by = user

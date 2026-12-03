@@ -52,6 +52,9 @@ const WP_UR = {
   "possible_hazards": "ممکنہ خطرات اور ان کی تفصیل",
   "check_6_details": "تفصیل",
   "check_6_safety": "ضروری حفاظتی انتظام",
+  "fire_co2": "CO2",
+  "fire_dcp": "DCP",
+  "fire_afff": "AFFF",
   "site_supervisor": "کام کی جگہ پر متعلقہ شعبے کی طرف سے مقرر کردہ سپروائزر",
   "additional_safety": "اضافی ضروری حفاظتی انتظامات",
   "hse_remarks": "حفاظتی انتظامات پر ریمارکس",
@@ -444,7 +447,7 @@ function wp_summary_html(frm, for_hse) {
 		${d.possible_hazards ? `<div class="wp-sum-h"><b>${__("Hazards")}</b><p>${wp_esc(d.possible_hazards)}</p></div>` : ""}
 		<div class="wp-sum-checks">${WP_CHECKS.map((f) => `<div class="c"><span>${label(f)}</span>${ans(f)}</div>`).join("")}</div>
 		${d.checks_remarks ? `<div class="wp-sum-h warn"><b>${__("Reason for 'No'")}</b><p>${wp_esc(d.checks_remarks)}</p></div>` : ""}
-		${d.check_6_safety ? `<div class="wp-sum-h"><b>${__("Fire hazard safety")}</b><p>${wp_esc(d.check_6_safety)}</p></div>` : ""}
+		${d.check_6 === "Yes" ? `<div class="wp-sum-h"><b>${__("Fire extinguisher")}</b><p>${wp_esc([d.fire_co2 ? "CO2" : "", d.fire_dcp ? "DCP" : "", d.fire_afff ? "AFFF" : ""].filter(Boolean).join(", ") || "-")}</p></div>` : ""}
 		${d.additional_safety ? `<div class="wp-sum-h"><b>${__("Additional safety")}</b><p>${wp_esc(d.additional_safety)}</p></div>` : ""}
 	</div>`;
 }

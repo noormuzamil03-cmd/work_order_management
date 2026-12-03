@@ -41,6 +41,11 @@
   "check_5",
   "check_6",
   "check_6_extra",
+  "fire_co2",
+  "column_break_f1",
+  "fire_dcp",
+  "column_break_f2",
+  "fire_afff",
   "check_6_details",
   "column_break_c6",
   "check_6_safety",
@@ -362,23 +367,55 @@
   },
   {
    "fieldname": "check_6_extra",
-   "fieldtype": "Section Break"
+   "fieldtype": "Section Break",
+   "label": "Fire extinguisher (CO2 / DCP / AFFF)",
+   "depends_on": "eval:doc.check_6 == 'Yes'",
+   "description": "Check 6 'Yes' hai: jagah par kaun se fire extinguisher rakhe gaye, chunein (aik ya zyada)"
+  },
+  {
+   "fieldname": "fire_co2",
+   "fieldtype": "Check",
+   "label": "CO2",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
+  },
+  {
+   "fieldname": "column_break_f1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fire_dcp",
+   "fieldtype": "Check",
+   "label": "DCP",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
+  },
+  {
+   "fieldname": "column_break_f2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "fire_afff",
+   "fieldtype": "Check",
+   "label": "AFFF",
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
   },
   {
    "fieldname": "check_6_details",
    "fieldtype": "Small Text",
    "label": "Details",
-   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
+   "hidden": 1
   },
   {
    "fieldname": "column_break_c6",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "hidden": 1
   },
   {
    "fieldname": "check_6_safety",
    "fieldtype": "Small Text",
    "label": "Necessary safety arrangement",
-   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
+   "hidden": 1
   },
   {
    "fieldname": "checks_section_2",
@@ -857,7 +894,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-03 11:00:00.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",
