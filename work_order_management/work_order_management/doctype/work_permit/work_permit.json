@@ -254,8 +254,8 @@
    "label": "From (date)",
    "default": "Today",
    "reqd": 1,
-   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
-   "description": "Khud aaj ki tareekh aati hai"
+   "description": "Khud aaj ki tareekh (badli nahi ja sakti)",
+   "read_only": 1
   },
   {
    "fieldname": "valid_from",
@@ -913,7 +913,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-03 13:00:00.000000",
+ "modified": "2026-12-03 13:30:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",

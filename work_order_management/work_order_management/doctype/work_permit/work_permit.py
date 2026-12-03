@@ -53,6 +53,12 @@ class WorkPermit(Document):
         self.set_onload("user_names", names)
 
     def validate(self):
+        # From (date) koi badal nahi sakta: naye permit par aaj, baad mein jo save hua wohi
+        old = None if self.is_new() else self.get_doc_before_save()
+        if old and old.valid_from_date:
+            self.valid_from_date = old.valid_from_date
+        elif self.is_new():
+            self.valid_from_date = nowdate()
         # Day = From (date) ka din; Until (date) khaali ho to From (date) (raat ke paar ho to agla din)
         if self.valid_from_date:
             self.valid_day = WEEKDAYS[getdate(self.valid_from_date).weekday()]
