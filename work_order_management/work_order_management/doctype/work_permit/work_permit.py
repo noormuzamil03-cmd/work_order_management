@@ -56,6 +56,11 @@ class WorkPermit(Document):
         self.set_onload("user_names", names)
 
     def validate(self):
+        # colour HSE Register se fix: permit par alag colour nahi ho sakta
+        if self.hse_register:
+            reg_colour = frappe.db.get_value("HSE Register", self.hse_register, "color")
+            if reg_colour:
+                self.permit_color = reg_colour
         if self.valid_until_work_complete:
             self.valid_until = None
         if self.permit_date and not self.reference_no:

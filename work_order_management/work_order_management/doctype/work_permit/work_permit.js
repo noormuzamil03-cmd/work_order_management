@@ -301,6 +301,10 @@ function wp_colors(frm) {
 		if (!$tabs.length) return;
 		$bar = $(`<div class="wp-colors"></div>`).insertBefore($tabs);
 		$bar.on("click", ".wp-color", (e) => {
+			if (frm.doc.hse_register) {
+				frappe.show_alert({ message: __("Colour HSE Register ({0}) se fix hai. Badalna ho to HSE Register mein badlein.", [frm.doc.hse_register]), indicator: "blue" });
+				return;
+			}
 			if (frm.doc.docstatus === 2 || (frm.doc.workflow_state && frm.doc.workflow_state !== "Draft")) return;
 			const v = $(e.currentTarget).data("v");
 			frm.set_value("permit_color", frm.doc.permit_color === v ? "" : v);
@@ -312,7 +316,9 @@ function wp_colors(frm) {
 		`<span class="wp-color-l">${ur ? "پرمٹ کا رنگ" : "Permit colour"}</span>` +
 		WP_COLORS.map(([v, hex, u]) => `<button type="button" class="wp-color ${sel === v ? "on" : ""}" data-v="${v}"
 			style="--c:${hex}" aria-pressed="${sel === v}"><i></i>${ur ? u : v}</button>`).join("") +
-		`<span class="wp-color-sel">${c ? (ur ? "منتخب: " + c[2] : "Selected: " + c[0]) : (ur ? "کوئی رنگ منتخب نہیں" : "No colour chosen")}</span>`);
+		`<span class="wp-color-sel">${c ? (ur ? "منتخب: " + c[2] : "Selected: " + c[0]) : (ur ? "کوئی رنگ منتخب نہیں" : "No colour chosen")}` +
+		`${frm.doc.hse_register ? ` · <span class="wp-lock">&#128274; ${wp_esc(ur ? "ایچ ایس ای رجسٹر سے" : "from " + frm.doc.hse_register)}</span>` : ""}</span>`);
+	$bar.toggleClass("locked", !!frm.doc.hse_register);
 	// the chosen colour also shows as a band on top of the form
 	$(frm.wrapper).find(".form-layout").css("border-top", c ? `6px solid ${c[1]}` : "");
 }
@@ -501,6 +507,8 @@ const WP_STYLE = `
 	.wp-chip .ct small{font-size:11px;color:var(--text-muted);font-variant-numeric:tabular-nums}
 	@media (max-width:640px){.wp-chip{flex-direction:column;align-items:flex-start;gap:4px}.wp-chip .ct b{font-size:12px}}
 	.wp-colors{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 15px 0;background:var(--card-bg)}
+	.wp-colors.locked .wp-color{cursor:not-allowed} .wp-colors.locked .wp-color:not(.on){opacity:.45}
+	.wp-lock{font-weight:600}
 	.wp-color-l{font-size:13px;font-weight:600;color:var(--text-muted);margin-inline-end:4px}
 	.wp-color{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 8px;border-radius:999px;cursor:pointer;
 		border:2px solid var(--border-color);background:var(--control-bg);color:var(--text-color);font-weight:600;font-size:13px}
@@ -613,7 +621,7 @@ const WP_EVENTS = {
 		frappe.db.get_value("HSE Register", frm.doc.hse_register, ["department", "color"]).then((r) => {
 			const v = (r && r.message) || {};
 			if (v.department && !frm.doc.department) frm.set_value("department", v.department);
-			if (v.color && !frm.doc.permit_color) frm.set_value("permit_color", v.color);
+			if (v.color) frm.set_value("permit_color", v.color);  // register ka colour hi permit ka colour
 		});
 	},
 	permit_date(frm) {

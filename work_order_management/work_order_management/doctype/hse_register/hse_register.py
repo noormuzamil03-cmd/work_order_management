@@ -40,6 +40,14 @@ class HSERegister(Document):
         if self.close_date and self.date and str(self.close_date) < str(self.date):
             frappe.throw("Close Date, Date se pehle nahi ho sakti.")
 
+    def on_update(self):
+        # register ka colour badla to us ke khule permits ka colour bhi
+        if self.has_value_changed("color") and self.color:
+            for name in frappe.get_all("Work Permit", filters={"hse_register": self.name,
+                                                               "workflow_state": ["not in", ["Closed", "Cancelled"]]},
+                                       pluck="name"):
+                frappe.db.set_value("Work Permit", name, "permit_color", self.color, update_modified=False)
+
     def after_insert(self):
         from work_order_management.permit_alerts import on_register_created
 
