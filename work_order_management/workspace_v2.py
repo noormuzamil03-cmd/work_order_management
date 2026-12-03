@@ -101,7 +101,7 @@ BLOCK_HTML = """
         <div class="wom-title">Work Permits</div>
         <div class="wom-sub">HSE Register &rarr; Production &rarr; Receiver &rarr; HSE close-out</div>
       </div>
-      <div class="wom-head-r"><span class="wom-sub wom-permit-month"></span><button class="wom-link" data-plist>Open list →</button></div>
+      <div class="wom-head-r"><span class="wom-sub wom-permit-month"></span><button class="wom-link" data-plist>Open list →</button><button class="wom-btn primary" data-pws>Work Permits workspace →</button></div>
     </div>
     <div class="wom-pgrid"></div>
   </section>
@@ -484,6 +484,7 @@ function plist(state) {
   frappe.set_route("List", "Work Permit");
 }
 $("[data-plist]").addEventListener("click", () => frappe.set_route("List", "Work Permit"));
+$("[data-pws]").addEventListener("click", () => frappe.set_route("work-permits"));
 
 frappe.xcall(API + "get_awaiting_approval").then((r) => { wait_rows = r.rows || []; render_wait(); })
   .catch(() => { $(".wom-wait").innerHTML = empty(__("Could not load.")); });
