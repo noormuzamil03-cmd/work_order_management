@@ -169,9 +169,10 @@ frappe.xcall("work_order_management.permit_board.get_permit_board").then((r) => 
     $(".wpb-lanes").innerHTML = "";
     return;
   }
-  const who = r.is_hse ? __("HSE team: sab permits") : __("Department: {0}", [r.departments.join(", ") || "-"]);
+  const who = r.is_admin ? __("Administrator: sab departments, sab permits")
+    : r.is_hse ? __("HSE team: sab permits") : __("Department: {0}", [r.departments.join(", ") || "-"]);
   $(".wpb-who").textContent = who + " · " + __("aap ka kaam neeche hai");
-  if (r.is_hse) $(".wpb-new").style.display = "";
+  if (r.is_hse || r.is_admin) $(".wpb-new").style.display = "";
   flow(r);
   lanes(r);
 }).catch(() => { $(".wpb-lanes").innerHTML = '<div class="wpb-empty">' + __("Could not load.") + "</div>"; });

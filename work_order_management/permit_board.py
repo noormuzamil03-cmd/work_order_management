@@ -61,8 +61,11 @@ def get_permit_board() -> dict:
     hse = wf.HSE_ROLE in roles or has_permit_full_access(user)
     depts = set(user_departments(user))
     permit_user = wf.PERMIT_ROLE in roles
+    # Administrator / System Manager: har lane, har department (poori factory ki tasveer)
+    admin = user == "Administrator" or "System Manager" in roles
+    in_mine = (lambda d: True) if admin else (lambda d: d in depts)
 
-    if not (hse or permit_user):
+    if not (hse or permit_user or admin):
         return {"lanes": [], "overview": {}, "allowed": False}
 
     open_permits = frappe.get_list(
@@ -109,14 +112,15 @@ def get_permit_board() -> dict:
         })
 
     # ---------------- Production (mera department = permit ka department)
-    if permit_user and depts:
-        mine = [p for p in open_permits if p.department in depts]
-        my = {"department": ["in", sorted(depts)]}
-        my_regs = [r for r in waiting_regs if r.department in depts]
+    if admin or (permit_user and depts):
+        mine = [p for p in open_permits if in_mine(p.department)]
+        my = {} if admin else {"department": ["in", sorted(depts)]}
+        my_regs = [r for r in waiting_regs if in_mine(r.department)]
         drafts = [p for p in mine if p.workflow_state == wf.DRAFT]
         returned = [p for p in drafts if p.return_reason]
         lanes.append({
-            "key": "production", "title": _("Production"), "subtitle": _("Aap ke department ke permits"),
+            "key": "production", "title": _("Production"),
+            "subtitle": _("Sab departments (production)") if admin else _("Aap ke department ke permits"),
             "tasks": [
                 _task("create", _("Work Permit banana hai"), _("HSE Register kholein, 'Create Work Permit'"),
                       [reg_row(r) for r in my_regs], {"doctype": "HSE Register", "filters": {"status": "Pending", **my}}, "warn"),
@@ -133,11 +137,12 @@ def get_permit_board() -> dict:
         })
 
     # ---------------- Receiver (mera department = receiver department)
-    if permit_user and depts:
-        recv = [p for p in open_permits if p.receiver_department in depts]
-        rv = {"receiver_department": ["in", sorted(depts)]}
+    if admin or (permit_user and depts):
+        recv = [p for p in open_permits if in_mine(p.receiver_department)]
+        rv = {} if admin else {"receiver_department": ["in", sorted(depts)]}
         lanes.append({
-            "key": "receiver", "title": _("Receiver (maintenance)"), "subtitle": _("Aap ke department ko issue hue permits"),
+            "key": "receiver", "title": _("Receiver (maintenance)"),
+            "subtitle": _("Sab departments (receiver)") if admin else _("Aap ke department ko issue hue permits"),
             "tasks": [
                 _task("accept", _("Employee bhej kar Accept karein"), _("Employee + supervisor, phir 'Accept & Start Work'"),
                       [_row(p, "issued_on", short(p.department)) for p in recv if p.workflow_state == wf.ISSUED],
@@ -160,6 +165,7 @@ def get_permit_board() -> dict:
     return {
         "allowed": True,
         "is_hse": hse,
+        "is_admin": admin,
         "departments": sorted(short(d) for d in depts),
         "lanes": lanes,
         "overview": overview,
