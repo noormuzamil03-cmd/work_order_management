@@ -15,7 +15,8 @@ from work_order_management import permit_workflow as wf
 
 LIMIT = 6
 FIELDS = ["name", "permit_no", "permit_color", "hse_area", "department", "receiver_department", "workflow_state",
-          "return_reason", "permit_date", "valid_from", "valid_until", "valid_until_work_complete", "modified",
+          "return_reason", "permit_date", "valid_from", "valid_until", "valid_until_work_complete", "valid_from_date",
+          "valid_until_date", "modified",
           "permit_issued_to_name", "issued_on", "work_done_on", "creation"]
 
 

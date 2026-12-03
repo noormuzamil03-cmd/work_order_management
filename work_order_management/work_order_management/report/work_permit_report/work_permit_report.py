@@ -43,6 +43,7 @@ def execute(filters=None):
         fields=["name", "creation", "permit_date", "permit_no", "reference_no", "permit_color", "department",
                 "permit_issued_to", "permit_issued_to_name", "receiver_department", "hse_area",
                 "valid_from", "valid_until", "valid_day", "valid_until_work_complete", "workflow_state",
+                "valid_from_date", "valid_until_date",
                 "site_supervisor_name", "work_status", "possible_hazards", "tag_it", "tag_ft", "tag_lt",
                 "issued_on", "closed_on"],
         order_by="permit_date desc, creation desc",
@@ -54,7 +55,10 @@ def execute(filters=None):
         if p.valid_until_work_complete:
             validity = "Until work complete"
         else:
-            validity = " - ".join(x for x in (hhmm(p.valid_from), hhmm(p.valid_until)) if x)
+            def dt(d, t):
+                return " ".join(x for x in ((d.strftime("%d-%m") if d else ""), hhmm(t)) if x)
+
+            validity = " - ".join(x for x in (dt(p.valid_from_date, p.valid_from), dt(p.valid_until_date, p.valid_until)) if x)
             if p.valid_day:
                 validity = (validity + " (" + p.valid_day + ")").strip()
         state = p.workflow_state or wf.DRAFT

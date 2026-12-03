@@ -336,7 +336,8 @@ def get_permit_summary() -> dict:
     rows = frappe.get_list(
         "Work Permit",
         filters={"workflow_state": ["not in", [wf.CLOSED, wf.CANCELLED]]},
-        fields=["name", "workflow_state", "permit_date", "valid_from", "valid_until", "valid_until_work_complete"],
+        fields=["name", "workflow_state", "permit_date", "valid_from", "valid_until", "valid_until_work_complete",
+                "valid_from_date", "valid_until_date"],
         limit_page_length=0,
     )
     counts = {s: 0 for s in wf.OPEN_STATES}

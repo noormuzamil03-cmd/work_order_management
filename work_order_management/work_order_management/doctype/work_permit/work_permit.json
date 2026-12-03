@@ -21,8 +21,10 @@
   "column_break_1",
   "department",
   "validity_section",
+  "valid_from_date",
   "valid_from",
   "column_break_v1",
+  "valid_until_date",
   "valid_until",
   "column_break_v2",
   "valid_day",
@@ -247,6 +249,15 @@
    "label": "This work permit is valid"
   },
   {
+   "fieldname": "valid_from_date",
+   "fieldtype": "Date",
+   "label": "From (date)",
+   "default": "Today",
+   "reqd": 1,
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
+   "description": "Khud aaj ki tareekh aati hai"
+  },
+  {
    "fieldname": "valid_from",
    "fieldtype": "Time",
    "label": "From (time)",
@@ -256,6 +267,13 @@
   {
    "fieldname": "column_break_v1",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "valid_until_date",
+   "fieldtype": "Date",
+   "label": "Until (date)",
+   "mandatory_depends_on": "eval:!doc.valid_until_work_complete",
+   "read_only_depends_on": "eval:doc.valid_until_work_complete || (doc.workflow_state && doc.workflow_state != 'Draft')"
   },
   {
    "fieldname": "valid_until",
@@ -274,7 +292,8 @@
    "label": "Day",
    "options": "\nMonday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday",
    "reqd": 1,
-   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
+   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
+   "description": "From (date) se khud bharta hai"
   },
   {
    "fieldname": "validity_section_2",
@@ -894,7 +913,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-03 12:00:00.000000",
+ "modified": "2026-12-03 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",

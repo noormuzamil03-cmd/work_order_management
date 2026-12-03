@@ -41,6 +41,8 @@ const WP_UR = {
   "reference_no": "حوالہ نمبر",
   "department": "شعبہ",
   "valid_from": "وقت سے",
+  "valid_from_date": "تاریخ سے",
+  "valid_until_date": "تاریخ تک",
   "valid_until": "وقت تک",
   "valid_day": "دن",
   "valid_until_work_complete": "کام مکمل ہونے تک درست",
@@ -124,7 +126,7 @@ const WP_EN_NOTE = {
 };
 // required items per part (same list as the HTML form)
 const WP_REQ = [
-	["department", "valid_from", "valid_until", "valid_day", "receiver_department", "possible_hazards"],
+	["department", "valid_from_date", "valid_from", "valid_until_date", "valid_until", "valid_day", "receiver_department", "possible_hazards"],
 	["check_1", "check_2", "check_3", "check_4", "check_5", "check_6", "check_7"],
 	["permit_issued_to", "site_supervisor"],
 	["tag_ft", "tag_lt", "work_status"],
@@ -419,11 +421,13 @@ function wp_check_pills(frm) {
 function wp_validity(frm) {
 	const d = frm.doc;
 	if (d.valid_until_work_complete) return { text: __("Valid until the work is complete"), cls: "ok" };
-	if (!d.valid_until || !d.permit_date) return null;
-	const start = moment(`${d.permit_date} ${d.valid_from || "00:00:00"}`);
-	let end = moment(`${d.permit_date} ${d.valid_until}`);
-	if (!end.isAfter(start)) end = end.add(1, "day");
-	const range = `${(d.valid_from || "").slice(0, 5)} – ${(d.valid_until || "").slice(0, 5)}`;
+	const from_date = d.valid_from_date || d.permit_date;
+	if (!d.valid_until || !from_date) return null;
+	const start = moment(`${from_date} ${d.valid_from || "00:00:00"}`);
+	let end = moment(`${d.valid_until_date || from_date} ${d.valid_until}`);
+	if (!d.valid_until_date && !end.isAfter(start)) end = end.add(1, "day");
+	const fmt = (m) => m.format("DD-MM HH:mm");
+	const range = `${fmt(start)} – ${fmt(end)}`;
 	if (!["Issued", "Work In Progress"].includes(d.workflow_state)) return { text: __("Valid {0}", [range]), cls: "" };
 	const mins = end.diff(moment(), "minutes");
 	const dur = (m) => (m >= 60 ? Math.floor(m / 60) + "h " + (m % 60) + "m" : m + "m");
@@ -588,6 +592,8 @@ const WP_EVENTS = {
 		const ur = wp_lang() === "ur";
 		if (frm.is_new()) {
 			if (frm.doc.permit_date && !frm.doc.reference_no) frm.set_value("reference_no", moment(frm.doc.permit_date).format("DD-MM-YYYY"));
+			if (!frm.doc.valid_from_date) frm.set_value("valid_from_date", frappe.datetime.get_today());
+			else if (!frm.doc.valid_day) frm.trigger("valid_from_date");
 			if (frm.doc.hse_register && !frm.doc.department) frm.trigger("hse_register");
 			frm.set_intro(__("Permit No save karte hi khud ban jayega. Behtar hai Work Permit HSE Register ke 'Create Work Permit' button se banayein, taa ke department aur colour khud aa jayein."), "blue");
 		}
@@ -628,6 +634,13 @@ const WP_EVENTS = {
 		if (frm.is_new() && frm.doc.permit_date) frm.set_value("reference_no", moment(frm.doc.permit_date).format("DD-MM-YYYY"));
 	},
 	valid_until_work_complete(frm) { wp_chips(frm); },
+	// From (date) se Day khud; Until (date) khaali ho to wahi tareekh
+	valid_from_date(frm) {
+		const d = frm.doc.valid_from_date;
+		if (!d) return;
+		frm.set_value("valid_day", moment(d).format("dddd"));
+		if (!frm.doc.valid_until_date || frm.doc.valid_until_date < d) frm.set_value("valid_until_date", d);
+	},
 	permit_color(frm) { wp_colors(frm); },
 };
 // har check badalne par buttons update

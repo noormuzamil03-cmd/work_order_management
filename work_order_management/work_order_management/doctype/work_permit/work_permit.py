@@ -39,10 +39,7 @@ class WorkPermit(Document):
         if not self.permit_no:
             self.permit_no = make_autoname("WP-.YYYY.-.####", doc=self)
         self.reference_no = formatdate(self.permit_date, "dd-MM-yyyy")
-        if not self.valid_day:
-            day = WEEKDAYS[getdate(self.permit_date).weekday()]
-            if day != "Sunday":
-                self.valid_day = day
+        self.valid_from_date = self.valid_from_date or self.permit_date
         if self.hse_register and not self.permit_color:
             self.permit_color = frappe.db.get_value("HSE Register", self.hse_register, "color")
 
@@ -56,6 +53,16 @@ class WorkPermit(Document):
         self.set_onload("user_names", names)
 
     def validate(self):
+        # Day = From (date) ka din; Until (date) khaali ho to From (date) (raat ke paar ho to agla din)
+        if self.valid_from_date:
+            self.valid_day = WEEKDAYS[getdate(self.valid_from_date).weekday()]
+            if not self.valid_until_work_complete and self.valid_until and not self.valid_until_date:
+                self.valid_until_date = self.valid_from_date
+                if self.valid_from and str(self.valid_until) <= str(self.valid_from):
+                    self.valid_until_date = frappe.utils.add_days(self.valid_from_date, 1)
+        window = validity_window(self)
+        if window and window[1] <= window[0]:
+            frappe.throw(_("Validity: 'Until' ka waqt 'From' ke baad hona chahiye."))
         # colour HSE Register se fix: permit par alag colour nahi ho sakta
         if self.hse_register:
             reg_colour = frappe.db.get_value("HSE Register", self.hse_register, "color")
@@ -63,6 +70,7 @@ class WorkPermit(Document):
                 self.permit_color = reg_colour
         if self.valid_until_work_complete:
             self.valid_until = None
+            self.valid_until_date = None
         if self.permit_date and not self.reference_no:
             self.reference_no = formatdate(self.permit_date, "dd-MM-yyyy")
         self._check_step()
@@ -93,10 +101,11 @@ class WorkPermit(Document):
 
         if before == wf.DRAFT and after == wf.ISSUED:
             must_be(self.department, _("production department"))
-            need(["hse_register", "department", "receiver_department", "valid_from", "valid_day", "possible_hazards",
+            need(["hse_register", "department", "receiver_department", "valid_from_date", "valid_from", "valid_day",
+                  "possible_hazards",
                   *CHECKS], _("Issue Permit"))
             if not self.valid_until_work_complete:
-                need(["valid_until"], _("Issue Permit"))
+                need(["valid_until_date", "valid_until"], _("Issue Permit"))
             if any(self.get(c) == "No" for c in CHECKS if c != "check_6") and not (self.checks_remarks or "").strip():
                 frappe.throw(_("Kisi safety check ka jawab 'No' hai. Us ki wajah aur safety ka intezam likhein."))
             if self.check_6 == "Yes" and not (self.fire_co2 or self.fire_dcp or self.fire_afff):
@@ -189,17 +198,27 @@ class WorkPermit(Document):
             update_register_status(self.hse_register)
 
 
+def validity_window(doc):
+    """(start, end) datetime. From/Until date ho to wohi, warna purane permits ke liye permit_date."""
+    if doc.get("valid_until_work_complete") or not doc.get("valid_until"):
+        return None
+    from_date = doc.get("valid_from_date") or doc.get("permit_date")
+    if not from_date:
+        return None
+    start = get_datetime(f"{from_date} {doc.get('valid_from') or '00:00:00'}")
+    until_date = doc.get("valid_until_date")
+    end = get_datetime(f"{until_date or from_date} {doc.valid_until}")
+    if not until_date and end <= start:  # purane permits: raat ke paar
+        end = frappe.utils.add_to_date(end, days=1)
+    return start, end
+
+
 def is_expired(doc, now=None):
     """Open permit ka waqt guzar gaya? (Valid until work complete ho to kabhi nahi)."""
-    if doc.get("workflow_state") not in (wf.ISSUED, wf.WIP) or doc.get("valid_until_work_complete"):
+    if doc.get("workflow_state") not in (wf.ISSUED, wf.WIP):
         return False
-    if not doc.get("valid_until") or not doc.get("permit_date"):
-        return False
-    start = get_datetime(f"{doc.permit_date} {doc.valid_from or '00:00:00'}")
-    end = get_datetime(f"{doc.permit_date} {doc.valid_until}")
-    if end <= start:  # raat ke paar
-        end = frappe.utils.add_to_date(end, days=1)
-    return (now or now_datetime()) > end
+    window = validity_window(doc)
+    return bool(window) and (now or now_datetime()) > window[1]
 
 
 def update_register_status(register):
