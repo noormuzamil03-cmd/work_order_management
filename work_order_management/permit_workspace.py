@@ -1,6 +1,6 @@
-# "Work Permits" workspace: HSE, Production aur Receiver ko alag alag dikhe ke un ka kaam kahan hai.
+# "Work Permits" workspace: shows HSE, Production and Receiver their pending tasks separately.
 #   bench --site <site> execute work_order_management.permit_workspace.build
-# (workspace_v2.build bhi ise chala deta hai)
+# (also called from workspace_v2.build)
 
 import json
 
@@ -53,7 +53,7 @@ BLOCK_CSS = """
 .wpb .wpb-btn:hover { background: var(--soft); }
 .wpb .wpb-btn.primary { background:var(--b); border-color:var(--b); color:#fff; }
 
-/* pipeline: har step par kitne */
+/* pipeline: count per step */
 .wpb-flow { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); border:1px solid var(--line); border-radius:12px;
   background:var(--card-bg, #fff); overflow:hidden; }
 .wpb .wpb-step { position:relative; padding:12px 16px; border-left:1px solid var(--line); }
@@ -116,12 +116,12 @@ el.querySelectorAll("[data-go]").forEach((b) => b.addEventListener("click", () =
 function flow(r) {
   const o = r.overview || {};
   const steps = [
-    { n: r.waiting_registers || 0, l: __("HSE Register"), w: __("permit nahi bana"), tone: "warn", go: () => go_list("HSE Register", { status: "Pending" }) },
+    { n: r.waiting_registers || 0, l: __("HSE Register"), w: __("no permit yet"), tone: "warn", go: () => go_list("HSE Register", { status: "Pending" }) },
     { n: o["Draft"] || 0, l: __("Draft"), w: __("production"), go: () => go_list("Work Permit", { workflow_state: "Draft" }) },
     { n: o["Issued"] || 0, l: __("Issued"), w: __("receiver"), tone: "warn", go: () => go_list("Work Permit", { workflow_state: "Issued" }) },
-    { n: o["Work In Progress"] || 0, l: __("Work in progress"), w: __("kaam jaari"), go: () => go_list("Work Permit", { workflow_state: "Work In Progress" }) },
+    { n: o["Work In Progress"] || 0, l: __("Work in progress"), w: __("in progress"), go: () => go_list("Work Permit", { workflow_state: "Work In Progress" }) },
     { n: o["Pending HSE Close-out"] || 0, l: __("HSE close-out"), w: __("HSE"), tone: "warn", go: () => go_list("Work Permit", { workflow_state: "Pending HSE Close-out" }) },
-    { n: r.closed_month || 0, l: __("Closed"), w: __("is mahine"), tone: "ok", go: () => go_list("Work Permit", { workflow_state: "Closed" }) },
+    { n: r.closed_month || 0, l: __("Closed"), w: __("this month"), tone: "ok", go: () => go_list("Work Permit", { workflow_state: "Closed" }) },
   ];
   const box = $(".wpb-flow");
   box.innerHTML = steps.map((s, i) => `<button class="wpb-step ${s.n ? s.tone || "" : "zero"}" data-i="${i}">
@@ -131,13 +131,13 @@ function flow(r) {
 
 function lanes(r) {
   const box = $(".wpb-lanes");
-  if (!r.lanes.length) { box.innerHTML = '<div class="wpb-empty">' + __("Aap ke liye koi Work Permit kaam nahi.") + "</div>"; return; }
+  if (!r.lanes.length) { box.innerHTML = '<div class="wpb-empty">' + __("No Work Permit tasks for you.") + "</div>"; return; }
   const routes = [];
   box.innerHTML = r.lanes.map((lane) => `
     <section class="wpb-lane">
       <div class="wpb-lane-h">
         <div><div class="t"><i style="background:${LANE_COLOR[lane.key] || "#999"}"></i>${esc(lane.title)}</div><div class="s">${esc(lane.subtitle)}</div></div>
-        <span class="wpb-badge ${lane.total ? "has" : ""}">${lane.total ? __("{0} kaam", [lane.total]) : __("Sab clear")}</span>
+        <span class="wpb-badge ${lane.total ? "has" : ""}">${lane.total ? __("{0} open", [lane.total]) : __("All clear")}</span>
       </div>
       ${lane.tasks.map((t) => {
         const ri = routes.push(t.route) - 1;
@@ -152,7 +152,7 @@ function lanes(r) {
               <span class="ag">${esc(x.age)}</span>
               ${x.note ? `<span class="note">&#8617; ${esc(x.note)}</span>` : ""}
             </button>`).join("")}</div>
-          ${t.count > t.rows.length ? `<button class="wpb-more" data-route="${ri}">${__("Sab {0} dekhein →", [t.count])}</button>` : ""}` : ""}
+          ${t.count > t.rows.length ? `<button class="wpb-more" data-route="${ri}">${__("View all {0} →", [t.count])}</button>` : ""}` : ""}
         </div>`;
       }).join("")}
     </section>`).join("");
@@ -165,13 +165,13 @@ function lanes(r) {
 
 frappe.xcall("work_order_management.permit_board.get_permit_board").then((r) => {
   if (!r || !r.allowed) {
-    $(".wpb-who").textContent = __("Work Permit ka koi role nahi (HSE User / Work Permit User).");
+    $(".wpb-who").textContent = __("You do not have a Work Permit role (HSE User / Work Permit User).");
     $(".wpb-lanes").innerHTML = "";
     return;
   }
-  const who = r.is_admin ? __("Administrator: sab departments, sab permits")
-    : r.is_hse ? __("HSE team: sab permits") : __("Department: {0}", [r.departments.join(", ") || "-"]);
-  $(".wpb-who").textContent = who + " · " + __("aap ka kaam neeche hai");
+  const who = r.is_admin ? __("Administrator: all departments, all permits")
+    : r.is_hse ? __("HSE team: all permits") : __("Department: {0}", [r.departments.join(", ") || "-"]);
+  $(".wpb-who").textContent = who + " · " + __("your tasks are listed below");
   if (r.is_hse || r.is_admin) $(".wpb-new").style.display = "";
   flow(r);
   lanes(r);

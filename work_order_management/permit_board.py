@@ -1,11 +1,11 @@
-# Work Permits workspace: "kis ka kaam kahan hai"
+# Work Permits workspace: who has which pending task
 #
-# Har user ko sirf us ki lanes (aur un mein sirf us ke permits):
-#   HSE        : close-out ka intezar, expired permits, register jin ka permit nahi bana, sab ka overview
-#   Production : register jin ka permit banana hai, draft (issue karna), wapis aaye, kaam jaari (done karna)
+# Each user sees only their own lanes (and only their own permits within them):
+#   HSE        : awaiting close-out, expired permits, registers without a permit, overall overview
+#   Production : registers needing a permit, drafts to issue, returned permits, work in progress
 #   Receiver   : issue hue (employee bhej kar accept karna), kaam jaari
-# Permissions wahi hain jo list par (permissions.permit_query / register_query): HSE sab dekhta hai,
-# baqi sirf apne department ke.
+# Permissions match the list view (permissions.permit_query / register_query): HSE sees everything,
+# everyone else sees only their own department.
 
 import frappe
 from frappe import _
@@ -62,7 +62,7 @@ def get_permit_board() -> dict:
     hse = wf.HSE_ROLE in roles or has_permit_full_access(user)
     depts = set(user_departments(user))
     permit_user = wf.PERMIT_ROLE in roles
-    # Administrator / System Manager: har lane, har department (poori factory ki tasveer)
+    # Administrator / System Manager: every lane, every department (plant-wide view)
     admin = user == "Administrator" or "System Manager" in roles
     in_mine = (lambda d: True) if admin else (lambda d: d in depts)
 
@@ -98,21 +98,21 @@ def get_permit_board() -> dict:
         closeout = [p for p in open_permits if p.workflow_state == wf.CLOSEOUT]
         expired = [p for p in open_permits if _row(p)["expired"]]
         lanes.append({
-            "key": "hse", "title": _("HSE"), "subtitle": _("Close-out, expired permits aur naye registers"),
+            "key": "hse", "title": _("HSE"), "subtitle": _("Close-outs, expired permits and new registers"),
             "tasks": [
-                _task("closeout", _("Close-out karna hai"), _("Employee bhej kar FT / LT, phir Close ya Cancel"),
+                _task("closeout", _("Awaiting close-out"), _("Assign an HSE employee, record FT / LT, then close or cancel"),
                       [_row(p, "work_done_on", short(p.department)) for p in closeout],
                       {"doctype": "Work Permit", "filters": {"workflow_state": wf.CLOSEOUT}}, "warn"),
-                _task("expired", _("Expired permits"), _("Waqt guzar gaya, kaam band ya permit extend/cancel"),
+                _task("expired", _("Expired permits"), _("Validity has lapsed. Stop the work, or extend or cancel the permit"),
                       [_row(p, "issued_on", short(p.receiver_department)) for p in expired],
                       {"doctype": "Work Permit", "filters": {"name": ["in", [p.name for p in expired] or [""]]}}, "bad"),
-                _task("noperm", _("Registers: permit nahi bana"), _("Production ko popup ja chuka hai"),
+                _task("noperm", _("Registers without a permit"), _("Production department has been notified"),
                       [reg_row(r) for r in waiting_regs],
                       {"doctype": "HSE Register", "filters": {"status": "Pending"}}),
             ],
         })
 
-    # ---------------- Production (mera department = permit ka department)
+    # ---------------- Production (my department = permit department)
     if admin or (permit_user and depts):
         mine = [p for p in open_permits if in_mine(p.department)]
         my = {} if admin else {"department": ["in", sorted(depts)]}
@@ -121,41 +121,41 @@ def get_permit_board() -> dict:
         returned = [p for p in drafts if p.return_reason]
         lanes.append({
             "key": "production", "title": _("Production"),
-            "subtitle": _("Sab departments (production)") if admin else _("Aap ke department ke permits"),
+            "subtitle": _("All departments (production)") if admin else _("Permits raised by your department"),
             "tasks": [
-                _task("create", _("Work Permit banana hai"), _("HSE Register kholein, 'Create Work Permit'"),
+                _task("create", _("Permits to be raised"), _("Open the HSE Register and click 'Create Work Permit'"),
                       [reg_row(r) for r in my_regs], {"doctype": "HSE Register", "filters": {"status": "Pending", **my}}, "warn"),
-                _task("returned", _("Wapis aaye (theek karein)"), _("Receiver ne wajah ke saath wapis bheja"),
+                _task("returned", _("Returned for correction"), _("Sent back by the receiver with a reason"),
                       [_row(p, "modified", short(p.receiver_department)) for p in returned],
                       {"doctype": "Work Permit", "filters": {"workflow_state": wf.DRAFT, "return_reason": ["is", "set"], **my}}, "bad"),
-                _task("issue", _("Bhar kar Issue karein"), _("Details + safety checks, phir 'Issue Permit'"),
+                _task("issue", _("Ready to issue"), _("Complete details and safety checks, then 'Issue Permit'"),
                       [_row(p, "creation", short(p.receiver_department)) for p in drafts if not p.return_reason],
                       {"doctype": "Work Permit", "filters": {"workflow_state": wf.DRAFT, **my}}),
-                _task("done", _("Kaam jaari: khatam ho to HSE ko bulayein"), _("'Work Done - Call HSE'"),
+                _task("done", _("In progress: call HSE when work is finished"), _("'Work Done - Call HSE'"),
                       [_row(p, "issued_on", short(p.receiver_department)) for p in mine if p.workflow_state == wf.WIP],
                       {"doctype": "Work Permit", "filters": {"workflow_state": wf.WIP, **my}}),
             ],
         })
 
-    # ---------------- Receiver (mera department = receiver department)
+    # ---------------- Receiver (my department = receiver department)
     if admin or (permit_user and depts):
         recv = [p for p in open_permits if in_mine(p.receiver_department)]
         rv = {} if admin else {"receiver_department": ["in", sorted(depts)]}
         lanes.append({
             "key": "receiver", "title": _("Receiver (maintenance)"),
-            "subtitle": _("Sab departments (receiver)") if admin else _("Aap ke department ko issue hue permits"),
+            "subtitle": _("All departments (receiver)") if admin else _("Permits issued to your department"),
             "tasks": [
-                _task("accept", _("Employee bhej kar Accept karein"), _("Employee + supervisor, phir 'Accept & Start Work'"),
+                _task("accept", _("Awaiting acceptance"), _("Assign employee and supervisor, then 'Accept & Start Work'"),
                       [_row(p, "issued_on", short(p.department)) for p in recv if p.workflow_state == wf.ISSUED],
                       {"doctype": "Work Permit", "filters": {"workflow_state": wf.ISSUED, **rv}}, "warn"),
-                _task("working", _("Kaam jaari"), _("Kaam khatam hone par production HSE ko bulayega"),
+                _task("working", _("Work in progress"), _("Production will call HSE once the work is finished"),
                       [_row(p, "issued_on", p.permit_issued_to_name or short(p.department)) for p in recv
                        if p.workflow_state == wf.WIP],
                       {"doctype": "Work Permit", "filters": {"workflow_state": wf.WIP, **rv}}),
             ],
         })
 
-    # khaali lanes (koi kaam nahi) aakhir mein
+    # empty lanes (no tasks) go last
     for lane in lanes:
         lane["total"] = sum(t["count"] for t in lane["tasks"])
 

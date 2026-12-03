@@ -1,7 +1,7 @@
 # Copyright (c) 2026, ATS Synthetic
-# HSE Register: HSE team bharti hai. Area ka production department chuna jata hai aur
-# usi department ko Work Permit banane ka popup jata hai. Status khud chalta hai
-# (koi permit khula ho to Pending, sab close ho jayein to OK + Close Date).
+# HSE Register: raised by the HSE team. The area's production department is selected and
+# that department is notified to raise a Work Permit. Status is maintained automatically
+# (Pending while any permit is open; OK + Close Date once all are closed).
 import frappe
 from frappe.model.document import Document
 
@@ -34,14 +34,14 @@ class HSERegister(Document):
         if not self.department:
             self.department = guess_department(self.area)
         if not self.department:
-            frappe.throw("Production Department chunein (is Area ka department khud nahi mila).")
+            frappe.throw("Please select the Production Department (it could not be determined from this Area).")
         if self.is_new():
             self.status = "Pending"
         if self.close_date and self.date and str(self.close_date) < str(self.date):
-            frappe.throw("Close Date, Date se pehle nahi ho sakti.")
+            frappe.throw("Close Date cannot be earlier than Date.")
 
     def on_update(self):
-        # register ka colour badla to us ke khule permits ka colour bhi
+        # if the register colour changes, update its open permits too
         if self.has_value_changed("color") and self.color:
             for name in frappe.get_all("Work Permit", filters={"hse_register": self.name,
                                                                "workflow_state": ["not in", ["Closed", "Cancelled"]]},

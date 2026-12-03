@@ -1,6 +1,6 @@
 // Copyright (c) 2026, ATS Synthetic
-// HSE Register: area chunte hi production department khud aata hai.
-// "Create Work Permit" production department (ya HSE) ke liye.
+// HSE Register: selecting an area fills in its production department.
+// "Create Work Permit" button for the production department (or HSE).
 frappe.ui.form.on("HSE Register", {
     setup(frm) {
         const active = () => ({ filters: { status: "Active" } });
@@ -25,7 +25,7 @@ frappe.ui.form.on("HSE Register", {
 
     refresh(frm) {
         if (frm.is_new()) {
-            frm.set_intro(__("Area chunein: us ka production department khud aa jayega. Save karte hi us department ko Work Permit banane ka popup chala jayega."), "blue");
+            frm.set_intro(__("Select the Area and its production department is filled in automatically. On save, that department is notified to raise a Work Permit."), "blue");
             return;
         }
         const can_create = frappe.user.has_role(["Work Permit User", "HSE User", "System Manager"]);
@@ -41,7 +41,7 @@ frappe.ui.form.on("HSE Register", {
                     ` <span class="text-muted">(${frappe.utils.escape_html(__(p.workflow_state || "Draft"))})</span>`).join(" &nbsp;·&nbsp; ");
                 frm.dashboard.set_headline(__("Work Permits: {0}", [links]));
             } else {
-                frm.dashboard.set_headline(__("Abhi koi Work Permit nahi bana. Production department ({0}) ko bataya gaya hai.",
+                frm.dashboard.set_headline(__("No Work Permit has been raised yet. The production department ({0}) has been notified.",
                     [frappe.utils.escape_html(frm.doc.department || "-")]), "orange");
             }
         });

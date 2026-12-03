@@ -1,4 +1,4 @@
-// Indicator: status (Pending / OK) + register ka colour
+// Indicator: status (Pending / OK) + register colour
 frappe.listview_settings["HSE Register"] = {
     add_fields: ["status", "color", "department"],
     get_indicator(doc) {

@@ -157,7 +157,7 @@
   {
    "fieldname": "return_reason",
    "fieldtype": "Small Text",
-   "label": "Sent back reason",
+   "label": "Reason (sent back / cancelled)",
    "read_only": 1,
    "no_copy": 1,
    "depends_on": "eval:doc.return_reason && ['Draft','Work In Progress'].includes(doc.workflow_state)"
@@ -192,7 +192,7 @@
    "in_list_view": 1,
    "in_standard_filter": 1,
    "read_only": 1,
-   "description": "Khud banta hai (WP-saal-number)"
+   "description": "Generated automatically (WP-year-number)"
   },
   {
    "fieldname": "permit_color",
@@ -227,7 +227,7 @@
    "fieldtype": "Data",
    "label": "Reference No.",
    "read_only": 1,
-   "description": "Permit ki tareekh, khud aati hai"
+   "description": "Permit date, set automatically"
   },
   {
    "fieldname": "column_break_1",
@@ -254,7 +254,7 @@
    "label": "From (date)",
    "default": "Today",
    "reqd": 1,
-   "description": "Khud aaj ki tareekh (badli nahi ja sakti)",
+   "description": "Set to today automatically (read-only)",
    "read_only": 1
   },
   {
@@ -263,7 +263,7 @@
    "label": "From (time)",
    "read_only": 1,
    "default": "Now",
-   "description": "Khud us waqt ka time (badla nahi ja sakta)"
+   "description": "Set to the current time automatically (read-only)"
   },
   {
    "fieldname": "column_break_v1",
@@ -294,7 +294,7 @@
    "options": "\nMonday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday",
    "reqd": 1,
    "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
-   "description": "From (date) se khud bharta hai"
+   "description": "Filled in automatically from the From date"
   },
   {
    "fieldname": "validity_section_2",
@@ -310,7 +310,7 @@
    "fieldname": "issued_section",
    "fieldtype": "Section Break",
    "label": "Receiver department",
-   "description": "Kis department ko kaam ke liye permit diya ja raha hai"
+   "description": "Department to which the permit is being issued"
   },
   {
    "fieldname": "receiver_department",
@@ -390,7 +390,7 @@
    "fieldtype": "Section Break",
    "label": "Fire extinguisher (CO2 / DCP / AFFF)",
    "depends_on": "eval:doc.check_6 == 'Yes'",
-   "description": "Check 6 'Yes' hai: jagah par kaun se fire extinguisher rakhe gaye, chunein (aik ya zyada)"
+   "description": "Select the fire extinguishers placed at the site (one or more)"
   },
   {
    "fieldname": "fire_co2",
@@ -454,7 +454,7 @@
    "label": "Reason for any 'No' answer",
    "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
    "depends_on": "eval:['check_1','check_2','check_3','check_4','check_5','check_7'].some(f => doc[f] === 'No')",
-   "description": "Kisi check ka jawab 'No' ho to wajah aur safety ka intezam likhein (Issue se pehle zaroori)"
+   "description": "Required before issue if any check is 'No': state the reason and the safety arrangement"
   },
   {
    "fieldname": "signoff_section_1",
@@ -517,7 +517,7 @@
    "fieldname": "receiver_section",
    "fieldtype": "Section Break",
    "label": "Employee sent for the work",
-   "description": "Receiver department: kaam karne wala employee chunein",
+   "description": "Receiver department: select the employee carrying out the work",
    "depends_on": "eval:['Issued','Work In Progress','Pending HSE Close-out','Closed','Cancelled'].includes(doc.workflow_state)"
   },
   {
@@ -527,7 +527,7 @@
    "options": "Employee",
    "in_standard_filter": 1,
    "read_only_depends_on": "eval:doc.workflow_state != 'Issued'",
-   "description": "Receiver department bharega"
+   "description": "Completed by the receiver department"
   },
   {
    "fieldname": "column_break_rx",
@@ -624,7 +624,7 @@
    "fieldtype": "Time",
    "label": "IT",
    "read_only": 1,
-   "description": "Issue Time: 'Issue Permit' par khud lagta hai"
+   "description": "Issue time: recorded automatically on 'Issue Permit'"
   },
   {
    "fieldname": "column_break_t1",
@@ -635,7 +635,7 @@
    "fieldtype": "Time",
    "label": "FT",
    "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
-   "description": "HSE bharega"
+   "description": "Completed by HSE"
   },
   {
    "fieldname": "column_break_t2",
@@ -646,7 +646,7 @@
    "fieldtype": "Time",
    "label": "LT",
    "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
-   "description": "HSE bharega"
+   "description": "Completed by HSE"
   },
   {
    "fieldname": "tags_section_2",
@@ -658,7 +658,7 @@
    "label": "HSE employee (tags)",
    "options": "Employee",
    "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
-   "description": "HSE ka woh employee jis ne FT / LT lagaye"
+   "description": "HSE employee who recorded FT / LT"
   },
   {
    "fieldname": "column_break_t3",
@@ -698,7 +698,7 @@
    "fieldname": "closeout_section",
    "fieldtype": "Section Break",
    "label": "4. Close-out",
-   "description": "Filled in when the work ends. The area is checked and the permit is cancelled.",
+   "description": "Completed by HSE when the work ends.",
    "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
   },
   {
@@ -708,7 +708,7 @@
    "options": "\nWork complete\nWork incomplete",
    "in_standard_filter": 1,
    "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
-   "description": "Close Permit se pehle chunein. Permit cancel karna ho to upar 'Cancel Permit' dabayein."
+   "description": "Required before closing. To void the permit, use 'Cancel Permit' above."
   },
   {
    "fieldname": "closeout_receiver_section",
@@ -930,7 +930,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-03 15:00:00.000000",
+ "modified": "2026-12-03 17:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",

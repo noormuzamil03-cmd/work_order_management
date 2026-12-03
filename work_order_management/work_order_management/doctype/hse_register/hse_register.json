@@ -68,7 +68,7 @@
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1,
-   "description": "Area chunne par khud aata hai. Isi department ko Work Permit banane ke liye bheja jata hai."
+   "description": "Filled in automatically from the Area. This department is asked to raise the Work Permit."
   },
   {
    "fieldname": "column_break_1",
@@ -76,7 +76,7 @@
   },
   {
    "fieldname": "color",
-   "label": "Color",
+   "label": "Colour",
    "fieldtype": "Select",
    "options": "Green\nRed\nBlue\nYellow",
    "default": "Green",
@@ -93,14 +93,14 @@
    "in_standard_filter": 1,
    "read_only": 1,
    "in_list_view": 1,
-   "description": "Khud badalta hai: sab Work Permits close hone par OK"
+   "description": "Updated automatically: becomes OK when all Work Permits are closed"
   },
   {
    "fieldname": "close_date",
    "label": "Close Date",
    "fieldtype": "Date",
    "read_only": 1,
-   "description": "Aakhri Work Permit close hone par khud lagti hai"
+   "description": "Set automatically when the last Work Permit is closed"
   },
   {
    "fieldname": "section_employee",
@@ -109,7 +109,7 @@
   },
   {
    "fieldname": "employee",
-   "label": "Employee Name",
+   "label": "Employee",
    "fieldtype": "Link",
    "options": "Employee",
    "reqd": 1,
@@ -147,7 +147,7 @@
   },
   {
    "fieldname": "receiver",
-   "label": "Receiver Name",
+   "label": "Receiver",
    "fieldtype": "Link",
    "options": "Employee"
   },
@@ -170,17 +170,17 @@
   },
   {
    "fieldname": "section_detail",
-   "label": "Detail",
+   "label": "Details",
    "fieldtype": "Section Break"
   },
   {
    "fieldname": "detail",
-   "label": "Detail (Urdu)",
+   "label": "Details (Urdu)",
    "fieldtype": "Small Text"
   },
   {
    "fieldname": "hse_signed",
-   "label": "HSE Incharge has signed",
+   "label": "Signed by HSE In-charge",
    "fieldtype": "Check"
   }
  ],
@@ -250,7 +250,7 @@
   }
  ],
  "creation": "2026-11-25 16:25:00.000000",
- "modified": "2026-12-01 16:00:00.000000",
+ "modified": "2026-12-03 17:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "states": []

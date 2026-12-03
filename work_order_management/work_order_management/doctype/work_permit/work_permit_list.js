@@ -1,4 +1,4 @@
-// Work Permit list: workflow ka step (aur waqt guzar gaya ho to EXPIRED). Colour alag column/filter mein.
+// Work Permit list: workflow step (EXPIRED if validity has lapsed). Colour has its own column/filter.
 frappe.listview_settings["Work Permit"] = {
 	add_fields: ["permit_color", "workflow_state", "permit_date", "valid_from", "valid_until", "valid_until_work_complete",
 		"valid_from_date", "valid_until_date",

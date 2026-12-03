@@ -33,7 +33,7 @@ frappe.query_reports["Work Permit Report"] = {
 function wp_report_print(report) {
 	const rows = (report.data || []).filter((r) => r && r.name);
 	if (!rows.length) {
-		frappe.msgprint(__("Print ke liye koi record nahi hai."));
+		frappe.msgprint(__("There are no records to print."));
 		return;
 	}
 	const f = report.get_filter_values() || {};

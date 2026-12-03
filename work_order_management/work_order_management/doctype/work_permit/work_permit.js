@@ -132,7 +132,7 @@ const WP_REQ = [
 	["tag_ft", "tag_lt", "work_status"],
 ];
 
-// ------------------------------------------------------------------ workflow: kis ki baari hai
+// ------------------------------------------------------------------ workflow: whose action is it
 const WP_STEPS = [
 	["Draft", "Production", "تیاری", "پروڈکشن"],
 	["Issued", "Receiver", "جاری", "وصول کنندہ"],
@@ -144,12 +144,12 @@ function wp_short(d) { return (d || "-").replace(/ - [^-]+$/, ""); }
 function wp_turn(frm) {
 	const d = frm.doc, st = d.workflow_state || "Draft";
 	const map = {
-		"Draft": __("Production ({0}) form bhar kar 'Issue Permit' karega", [wp_short(d.department)]),
-		"Issued": __("Receiver ({0}) employee chun kar 'Accept & Start Work' karega", [wp_short(d.receiver_department)]),
-		"Work In Progress": __("Kaam jaari hai. Khatam hone par production 'Work Done - Call HSE' karega"),
-		"Pending HSE Close-out": __("HSE employee bhej kar FT, LT aur close-out bharega, phir 'Close Permit'"),
-		"Closed": __("Permit band ho chuka hai"),
-		"Cancelled": __("Permit cancel ho chuka hai"),
+		"Draft": __("Production ({0}) to complete the form and issue the permit", [wp_short(d.department)]),
+		"Issued": __("Receiver ({0}) to assign an employee and accept the permit", [wp_short(d.receiver_department)]),
+		"Work In Progress": __("Work in progress. Production will click 'Work Done - Call HSE' when finished"),
+		"Pending HSE Close-out": __("HSE to record FT, LT and the close-out, then close the permit"),
+		"Closed": __("This permit is closed"),
+		"Cancelled": __("This permit has been cancelled"),
 	};
 	return map[st] || "";
 }
@@ -157,13 +157,13 @@ const WP_TAB_OF = { "Draft": "details_tab", "Issued": "signoffs_tab", "Work In P
 	"Pending HSE Close-out": "closeout_tab", "Closed": "closeout_tab", "Cancelled": "details_tab" };
 const WP_MAIN = ["Issue Permit", "Accept & Start Work", "Work Done - Call HSE", "Close Permit"];
 const WP_TODO = {
-	"Draft": "Permit ki details, validity, receiver department, hazards aur 7 safety checks bharein. Signatures kar ke 'Issue Permit' dabayein.",
-	"Issued": "Kaam karne wala employee aur site supervisor chunein, signatures karein, phir 'Accept & Start Work' dabayein.",
-	"Work In Progress": "Kaam khatam ho jaye to 'Work Done - Call HSE' dabayein. HSE ko khud popup chala jayega.",
-	"Pending HSE Close-out": "Site par employee bhejein: FT, LT aur HSE employee bharein, Work status (complete / incomplete) chunein, phir 'Close Permit'. Permit band karna ho to 'Cancel Permit'.",
+	"Draft": "Complete the permit details, validity, receiver department, hazards and the 7 safety checks. Sign, then click 'Issue Permit'.",
+	"Issued": "Select the employee carrying out the work and the site supervisor, sign, then click 'Accept & Start Work'.",
+	"Work In Progress": "When the work is finished, click 'Work Done - Call HSE'. HSE will be notified automatically.",
+	"Pending HSE Close-out": "Send an employee to site: record FT, LT and the HSE employee, select the work status (complete / incomplete), then click 'Close Permit'. To void the permit, click 'Cancel Permit'.",
 };
 
-// is step par kis party ki baari hai (naam ke saath)
+// party responsible at this step (with department)
 function wp_party(frm) {
 	const d = frm.doc;
 	return {
@@ -190,19 +190,19 @@ function wp_status(frm) {
 	const expired = frm.doc.__onload && frm.doc.__onload.expired;
 	$bar.show().attr("dir", ur ? "rtl" : "ltr").html(`<div class="wp-steps-row">${steps}</div><div class="wp-task"></div>`);
 
-	// kis ki baari: user ke paas is step ke actions hain to "Aap ki baari", warna kis ka intezar
+	// "Your action" if the user has actions at this step, otherwise who it is awaiting
 	frappe.xcall("frappe.model.workflow.get_transitions", { doc: frm.doc }).then((tr) => {
 		const actions = (tr || []).map((t) => t.action);
 		const main = WP_MAIN.find((a) => actions.includes(a));
 		const mine = !!main && !["Closed", "Cancelled"].includes(st);
 		const $t = $bar.find(".wp-task").toggleClass("mine", mine).toggleClass("x", st === "Cancelled");
 		const reason = frm.doc.return_reason && ["Draft", "Work In Progress"].includes(st)
-			? `<div class="wp-back">&#8617; ${__("Wapis bheja gaya")}: ${wp_esc(frm.doc.return_reason)}</div>` : "";
+			? `<div class="wp-back">&#8617; ${__("Sent back")}: ${wp_esc(frm.doc.return_reason)}</div>` : "";
 		$t.html(`
 			<div class="wp-task-txt">
 				${expired ? `<b class="wp-exp">${__("EXPIRED")}</b>` : ""}
 				${(() => { const v = wp_validity(frm); return v ? `<span class="wp-val ${v.cls}">&#9719; ${wp_esc(v.text)}</span>` : ""; })()}
-				<b>${mine ? __("Aap ki baari") + " · " + wp_esc(wp_party(frm)) : (["Closed", "Cancelled"].includes(st) ? __(st) : __("Intezar") + " · " + wp_esc(wp_party(frm)))}</b>
+				<b>${mine ? __("Your action") + " · " + wp_esc(wp_party(frm)) : (["Closed", "Cancelled"].includes(st) ? __(st) : __("Awaiting") + " · " + wp_esc(wp_party(frm)))}</b>
 				<span>${wp_esc(mine ? __(WP_TODO[st] || "") : wp_turn(frm))}</span>
 				${reason}
 			</div>
@@ -211,11 +211,11 @@ function wp_status(frm) {
 				${main ? `<button class="btn btn-sm btn-primary" data-act="${wp_esc(main)}">${wp_esc(__(main))} &rarr;</button>` : ""}
 			</div>`);
 		$t.find("[data-act]").on("click", (e) => wp_do(frm, $(e.currentTarget).data("act")));
-		// Frappe ka "Actions" dropdown chhupa do, buttons yahin hain
+		// hide Frappe's "Actions" dropdown; buttons are shown here
 		$(frm.page.wrapper).find(".page-actions .actions-btn-group").toggle(!actions.length);
 	}).catch(() => {});
 
-	// jis party ki baari hai us ka tab khud khule (sirf pehli dafa)
+	// open the responsible party's tab automatically (first load only)
 	if (frm._wp_tab_for !== frm.doc.name + st) {
 		frm._wp_tab_for = frm.doc.name + st;
 		const tab = (frm.layout.tabs || []).find((x) => x.df && x.df.fieldname === WP_TAB_OF[st]);
@@ -223,12 +223,12 @@ function wp_status(frm) {
 	}
 }
 
-// workflow action: wajah (Send Back/Cancel), unsaved ho to save, phir apply
+// workflow action: ask reason (Send Back/Cancel), save if dirty, then apply
 async function wp_do(frm, action) {
 	frm.selected_workflow_action = action;
 	try {
-		if (action === "Send Back") await wp_ask_reason(frm, __("Wapis bhejne ki wajah"));
-		else if (action === "Cancel Permit") await wp_ask_reason(frm, __("Cancel karne ki wajah"));
+		if (action === "Send Back") await wp_ask_reason(frm, __("Reason for sending back"));
+		else if (action === "Cancel Permit") await wp_ask_reason(frm, __("Reason for cancellation"));
 		if (frm.is_dirty()) await frm.save();
 	} catch (e) { return; }
 	frappe.dom.freeze(__("{0}…", [__(action)]));
@@ -237,7 +237,7 @@ async function wp_do(frm, action) {
 		.finally(() => frappe.dom.unfreeze());
 }
 
-// "Send Back" / "Cancel": wajah poochna (server par zaroori hai)
+// "Send Back" / "Cancel": prompt for a reason (required on the server)
 function wp_ask_reason(frm, title) {
 	return new Promise((resolve, reject) => {
 		const d = new frappe.ui.Dialog({
@@ -245,7 +245,7 @@ function wp_ask_reason(frm, title) {
 			fields: [{ fieldname: "reason", fieldtype: "Small Text", label: __("Reason"), reqd: 1 }],
 			primary_action_label: __("Send"),
 			primary_action(v) {
-				frm.doc.return_reason = v.reason;  // seedha doc par, taa ke workflow ke saath save ho
+				frm.doc.return_reason = v.reason;  // set on the doc so it is saved with the workflow action
 				d.hide();
 				resolve();
 			},
@@ -304,7 +304,7 @@ function wp_colors(frm) {
 		$bar = $(`<div class="wp-colors"></div>`).insertBefore($tabs);
 		$bar.on("click", ".wp-color", (e) => {
 			if (frm.doc.hse_register) {
-				frappe.show_alert({ message: __("Colour HSE Register ({0}) se fix hai. Badalna ho to HSE Register mein badlein.", [frm.doc.hse_register]), indicator: "blue" });
+				frappe.show_alert({ message: __("The colour is set by HSE Register {0}. To change it, update the HSE Register.", [frm.doc.hse_register]), indicator: "blue" });
 				return;
 			}
 			if (frm.doc.docstatus === 2 || (frm.doc.workflow_state && frm.doc.workflow_state !== "Draft")) return;
@@ -405,7 +405,7 @@ function wp_check_pills(frm) {
 		fld.$wrapper.find(".wp-pills").remove();
 		const editable = fld.disp_status === "Write";
 		const v = frm.doc[f] || "";
-		// check 6 ulta hai: "Yes" = khatra maujood
+		// check 6 is inverted: "Yes" means a hazard exists
 		const bad = f === "check_6" ? "Yes" : "No";
 		const $p = $(`<div class="wp-pills ${editable ? "" : "ro"}">${["Yes", "No", "N/A"].map((o) =>
 			`<button type="button" class="wp-pill ${v === o ? "on" : ""} ${o === bad ? "bad" : o === "N/A" ? "na" : "good"}" data-v="${o}" ${editable ? "" : "disabled"}>${wp_esc(ur ? (WP_UR.options[o] || o) : __(o))}</button>`).join("")}</div>`);
@@ -435,7 +435,7 @@ function wp_validity(frm) {
 	return { text: __("{0} left (valid {1})", [dur(mins), range]), cls: mins < 60 ? "warn" : "ok" };
 }
 
-// ------------------------------------------------------------------ summary (receiver / HSE ko production ka hissa ek nazar mein)
+// ------------------------------------------------------------------ summary (production's part at a glance for receiver / HSE)
 function wp_summary_html(frm, for_hse) {
 	const d = frm.doc;
 	const ans = (f) => {
@@ -462,7 +462,7 @@ function wp_summary_html(frm, for_hse) {
 	</div>`;
 }
 
-// ------------------------------------------------------------------ timeline (kis ne kab kya kiya + kitna waqt laga)
+// ------------------------------------------------------------------ timeline (who did what, when, and how long it took)
 function wp_timeline_html(frm) {
 	const d = frm.doc, names = (d.__onload && d.__onload.user_names) || {};
 	const who = (u) => (u ? wp_esc(names[u] || u) : "");
@@ -483,14 +483,14 @@ function wp_timeline_html(frm) {
 			<div><b>${x[0]}</b><div class="text-muted">${wp_esc(frappe.datetime.str_to_user(x[1]).slice(0, 16))}${x[2] ? " · " + who(x[2]) : ""}
 			${i ? `<span class="wp-tl-gap">+${gap(steps[i - 1][1], x[1])}</span>` : ""}</div></div>
 		</div>`).join("")}
-		${d.closed_on && d.issued_on ? `<div class="wp-tl-total">${__("Issue se close tak")}: <b>${gap(d.issued_on, d.closed_on)}</b></div>` : ""}
+		${d.closed_on && d.issued_on ? `<div class="wp-tl-total">${__("Issue to close")}: <b>${gap(d.issued_on, d.closed_on)}</b></div>` : ""}
 	</div>`;
 }
 
 
 // ------------------------------------------------------------------ text boxes: English / اردو
-// Urdu chunne par box daayein se baayein (RTL) ho jata hai aur keyboard phonetic Urdu likhta hai
-// (a=ا b=ب p=پ t=ت T=ٹ ... ). Windows mein Urdu keyboard install karne ki zaroorat nahi.
+// Selecting Urdu switches the box to RTL and the keyboard types phonetic Urdu
+// (a=ا b=ب p=پ t=ت T=ٹ ... ). No Windows Urdu keyboard needed.
 const WP_TEXT_FIELDS = ["possible_hazards", "checks_remarks", "additional_safety", "hse_remarks"];
 const WP_URDU_KEYS = {
 	a: "ا", A: "آ", b: "ب", B: "ب", c: "چ", C: "ث", d: "د", D: "ڈ", e: "ع", E: "ٰ", f: "ف", F: "ف",
@@ -506,7 +506,7 @@ function wp_text_lang(frm) {
 	WP_TEXT_FIELDS.forEach((f) => {
 		const fld = frm.get_field(f);
 		if (!fld || !fld.$wrapper || !fld.$input) return;
-		// pehli dafa: likhe hue text se andaza, warna form ki zabaan
+		// first load: detect from existing text, otherwise use the form language
 		if (!(f in frm._wp_tl)) frm._wp_tl[f] = WP_HAS_URDU.test(frm.doc[f] || "") || wp_lang() === "ur";
 		const ur = frm._wp_tl[f];
 		const editable = fld.disp_status === "Write";
@@ -655,7 +655,7 @@ const WP_EVENTS = {
 			if (!frm.doc.valid_from) frm.set_value("valid_from", frappe.datetime.now_time());
 			else if (!frm.doc.valid_day) frm.trigger("valid_from_date");
 			if (frm.doc.hse_register && !frm.doc.department) frm.trigger("hse_register");
-			frm.set_intro(__("Permit No save karte hi khud ban jayega. Behtar hai Work Permit HSE Register ke 'Create Work Permit' button se banayein, taa ke department aur colour khud aa jayein."), "blue");
+			frm.set_intro(__("The Permit No is generated on save. Raise permits from the HSE Register using 'Create Work Permit' so the department and colour are filled in automatically."), "blue");
 		}
 		frm.add_custom_button(ur ? "English" : "اردو", () => {
 			try { localStorage.setItem(WP_KEY, ur ? "en" : "ur"); } catch (e) { /* ignore */ }
@@ -676,25 +676,25 @@ const WP_EVENTS = {
 	},
 	before_workflow_action(frm) {
 		const act = frm.selected_workflow_action;
-		if (act === "Send Back") return wp_ask_reason(frm, __("Wapis bhejne ki wajah"));
-		if (act === "Cancel Permit") return wp_ask_reason(frm, __("Cancel karne ki wajah"));
+		if (act === "Send Back") return wp_ask_reason(frm, __("Reason for sending back"));
+		if (act === "Cancel Permit") return wp_ask_reason(frm, __("Reason for cancellation"));
 		if (frm.is_dirty()) return frm.save();
 	},
 	after_workflow_action(frm) { frm.reload_doc(); },
-	// HSE Register chunte hi us ka production department aur colour; Reference No = permit ki tareekh
+	// selecting an HSE Register fills its production department and colour; Reference No = permit date
 	hse_register(frm) {
 		if (!frm.doc.hse_register) return;
 		frappe.db.get_value("HSE Register", frm.doc.hse_register, ["department", "color"]).then((r) => {
 			const v = (r && r.message) || {};
 			if (v.department && !frm.doc.department) frm.set_value("department", v.department);
-			if (v.color) frm.set_value("permit_color", v.color);  // register ka colour hi permit ka colour
+			if (v.color) frm.set_value("permit_color", v.color);  // permit colour always follows the register
 		});
 	},
 	permit_date(frm) {
 		if (frm.is_new() && frm.doc.permit_date) frm.set_value("reference_no", moment(frm.doc.permit_date).format("DD-MM-YYYY"));
 	},
 	valid_until_work_complete(frm) { wp_chips(frm); },
-	// From (date) se Day khud; Until (date) khaali ho to wahi tareekh
+	// Day follows From (date); empty Until (date) defaults to the same date
 	valid_from_date(frm) {
 		const d = frm.doc.valid_from_date;
 		if (!d) return;
@@ -703,6 +703,6 @@ const WP_EVENTS = {
 	},
 	permit_color(frm) { wp_colors(frm); },
 };
-// har check badalne par buttons update
+// refresh pills whenever a check changes
 WP_CHECKS.forEach((f) => { WP_EVENTS[f] = (frm) => wp_check_pills(frm); });
 frappe.ui.form.on("Work Permit", WP_EVENTS);

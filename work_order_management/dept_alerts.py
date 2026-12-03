@@ -327,7 +327,7 @@ def get_department_snapshot(department: str | None = None) -> dict:
 
 @frappe.whitelist()
 def get_permit_summary() -> dict:
-    """Workspace ke liye: har step par kitne permits (user ki permission ke mutabiq)."""
+    """For the workspace: permit count per step (respecting user permissions)."""
     from work_order_management import permit_workflow as wf
     from work_order_management.work_order_management.doctype.work_permit.work_permit import is_expired
 

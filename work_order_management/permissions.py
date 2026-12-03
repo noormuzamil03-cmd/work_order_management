@@ -140,9 +140,9 @@ def completion_has_permission(doc, ptype=None, user=None):
 
 
 # ---------------- Employee search (Completed By / Received By) ----------------
-# ERPNext ka standard Employee search (employee_query) har user par us ki
-# User Permission laga deta hai, is liye aam users ko sirf apna naam milta tha.
-# Ye search sirf Work Order Completion ke fields ke liye saare Active employees dikhata hai.
+# ERPNext's standard Employee search (employee_query) applies each user's
+# User Permissions, so regular users could only find themselves.
+# This search returns all Active employees, for Work Order Completion fields only.
 
 @frappe.whitelist()
 def employee_search(
@@ -178,7 +178,7 @@ def employee_search(
     )
 
 # ---------------- Work Permit / HSE Register ----------------
-# HSE team (aur System Manager) sab dekhte hain. Baqi users: apne department ke permits
+# HSE team (and System Manager) see everything. Other users: their own department's permits
 # (production = department, receiver = receiver_department), apne banaye / assigned / shared.
 
 PERMIT = "Work Permit"
@@ -216,7 +216,7 @@ def register_query(user=None):
     depts = user_departments(user)
     if depts:
         conditions.append(_in_list_sql(alias, "department", depts))
-        # receiver department ko bhi us register ka pata ho jis ka permit us ke paas hai
+        # the receiver department can also see registers whose permit is with them
         conditions.append(
             f"{alias}.`name` in (select p.hse_register from `tabWork Permit` p where "
             f"{_in_list_sql('p', 'receiver_department', depts)})"

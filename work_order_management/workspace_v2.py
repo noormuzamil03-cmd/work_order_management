@@ -458,20 +458,20 @@ function render_wait() {
   if (more) more.addEventListener("click", () => $("[data-awaiting]").click());
 }
 
-// ---------- Work Permits: har step par kitne
+// ---------- Work Permits: count per step
 frappe.xcall(API + "get_permit_summary").then((r) => {
   if (!r || !r.allowed) return;
   const box = $(".wom-permits");
   box.style.display = "";
   const c = r.counts || {};
   const tiles = [
-    { n: (r.waiting_registers || []).length, l: __("HSE Registers"), s: __("permit nahi bana"), cls: "warn",
+    { n: (r.waiting_registers || []).length, l: __("HSE Registers"), s: __("no permit yet"), cls: "warn",
       go: () => frappe.set_route("List", "HSE Register", { status: "Pending" }) },
-    { n: c["Draft"] || 0, l: __("Draft"), s: __("production bhar raha"), go: () => plist("Draft") },
-    { n: c["Issued"] || 0, l: __("Issued"), s: __("receiver ka intezar"), cls: "warn", go: () => plist("Issued") },
-    { n: c["Work In Progress"] || 0, l: __("Work in progress"), s: __("kaam jaari"), go: () => plist("Work In Progress") },
-    { n: c["Pending HSE Close-out"] || 0, l: __("HSE close-out"), s: __("HSE ka intezar"), cls: "warn", go: () => plist("Pending HSE Close-out") },
-    { n: (r.expired || []).length, l: __("Expired"), s: __("waqt guzar gaya"), cls: "bad",
+    { n: c["Draft"] || 0, l: __("Draft"), s: __("being prepared by production"), go: () => plist("Draft") },
+    { n: c["Issued"] || 0, l: __("Issued"), s: __("awaiting receiver"), cls: "warn", go: () => plist("Issued") },
+    { n: c["Work In Progress"] || 0, l: __("Work in progress"), s: __("in progress"), go: () => plist("Work In Progress") },
+    { n: c["Pending HSE Close-out"] || 0, l: __("HSE close-out"), s: __("awaiting HSE"), cls: "warn", go: () => plist("Pending HSE Close-out") },
+    { n: (r.expired || []).length, l: __("Expired"), s: __("validity lapsed"), cls: "bad",
       go: () => { frappe.route_options = { name: ["in", r.expired] }; frappe.set_route("List", "Work Permit"); } },
   ];
   const grid = $(".wom-pgrid");
@@ -626,7 +626,7 @@ def build():
     print(f"Workspace '{WS}' updated: {len(card_names)} cards, {len(chart_names)} charts, "
           f"{len(ws.shortcuts)} shortcuts, {len(cards)} link cards.")
 
-    # Work Permits ka alag workspace (HSE / Production / Receiver ka kaam)
+    # Separate Work Permits workspace (HSE / Production / Receiver tasks)
     from work_order_management.permit_workspace import build as build_permits
 
     build_permits()

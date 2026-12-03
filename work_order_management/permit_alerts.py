@@ -1,14 +1,14 @@
 # Work Permit / HSE Register popups
 #
-# Har step par agle department ke users ki screen par popup (wohi Work Order Alert system):
+# On each step, the next party gets an on-screen popup (shared Work Order Alert system):
 #   HSE Register bana          -> production department: "Work Permit banayein"
-#   Issue Permit               -> receiver department: "Permit aap ke paas hai, employee bhejein"
-#   Send Back (receiver)       -> production department (wajah ke saath)
+#   Issue Permit               -> receiver department: "Permit issued to you, assign an employee"
+#   Send Back (receiver)       -> production department (with reason)
 #   Accept & Start Work        -> production department (info)
-#   Work Done - Call HSE       -> HSE team: "Close-out ke liye employee bhejein"
-#   Send Back (HSE)            -> production + receiver (wajah ke saath)
+#   Work Done - Call HSE       -> HSE team: "Assign an employee for close-out"
+#   Send Back (HSE)            -> production + receiver (with reason)
 #   Closed / Cancelled         -> production + receiver (info)
-# Permit/Register ka colour: Red = har 2 min dobara, Yellow = har 5 min, baqi aik dafa.
+# Permit/Register colour: Red repeats every 2 min, Yellow every 5 min, others once.
 
 import frappe
 from frappe import _
@@ -91,7 +91,7 @@ def close_alerts(doctype, name, reason, delete=False):
 def on_register_created(reg):
     notify(
         REGISTER, reg.name, department_permit_users(reg.department),
-        _("HSE Register {0}: Work Permit banayein").format(reg.name),
+        _("HSE Register {0}: please raise a Work Permit").format(reg.name),
         reg.detail or "", priority_of(reg.color),
     )
 
@@ -102,7 +102,7 @@ def on_permit_step(doc, before):
     no = doc.permit_no or doc.name
     reason = (doc.return_reason or "").strip()
 
-    # pichle step ke popups band (kaam aage barh gaya)
+    # close popups from the previous step (the permit has moved on)
     close_alerts(PERMIT, doc.name, _("Moved to {0}").format(state))
     if doc.hse_register and before is None:
         close_alerts(REGISTER, doc.hse_register, _("Work Permit {0} created").format(no))
@@ -111,23 +111,23 @@ def on_permit_step(doc, before):
     recv = department_permit_users(doc.receiver_department)
 
     if state == wf.ISSUED:
-        notify(PERMIT, doc.name, recv, _("Work Permit {0} aap ko issue hua: employee bhejein").format(no),
+        notify(PERMIT, doc.name, recv, _("Work Permit {0} issued to you: please assign an employee").format(no),
                doc.possible_hazards or "", prio)
     elif state == wf.DRAFT and before == wf.ISSUED:
-        notify(PERMIT, doc.name, prod, _("Work Permit {0} wapis aaya (receiver)").format(no), reason, prio)
+        notify(PERMIT, doc.name, prod, _("Work Permit {0} sent back by the receiver").format(no), reason, prio)
     elif state == wf.WIP and before == wf.ISSUED:
-        notify(PERMIT, doc.name, prod, _("Work Permit {0}: kaam shuru ho gaya").format(no),
+        notify(PERMIT, doc.name, prod, _("Work Permit {0}: work has started").format(no),
                _("Employee: {0}").format(doc.permit_issued_to_name or doc.permit_issued_to or "-"))
     elif state == wf.WIP and before == wf.CLOSEOUT:
-        notify(PERMIT, doc.name, prod + recv, _("Work Permit {0} HSE ne wapis bheja").format(no), reason, prio)
+        notify(PERMIT, doc.name, prod + recv, _("Work Permit {0} sent back by HSE").format(no), reason, prio)
     elif state == wf.CLOSEOUT:
         notify(PERMIT, doc.name, hse_users(),
-               _("Work Permit {0}: kaam khatam, close-out ke liye employee bhejein").format(no),
+               _("Work Permit {0}: work finished, please assign an employee for close-out").format(no),
                _("Area: {0}").format(doc.hse_area or short(doc.department)), prio)
     elif state == wf.CLOSED:
-        notify(PERMIT, doc.name, prod + recv, _("Work Permit {0} close ho gaya").format(no))
+        notify(PERMIT, doc.name, prod + recv, _("Work Permit {0} has been closed").format(no))
     elif state == wf.CANCELLED:
-        notify(PERMIT, doc.name, prod + recv, _("Work Permit {0} cancel ho gaya").format(no), reason)
+        notify(PERMIT, doc.name, prod + recv, _("Work Permit {0} has been cancelled").format(no), reason)
 
 
 # ------------------------------------------------------------------ popup content

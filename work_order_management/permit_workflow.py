@@ -1,14 +1,14 @@
 # Work Permit workflow (HSE Register -> Production -> Receiver -> Production -> HSE)
 #
-#   HSE Register (HSE team, area ka production department chuna jata hai)
-#     -> Draft                  Production: details, safety checks, apni signatures (declaration tak)
-#     -> Issued                 "Issue Permit": IT khud lagta hai, receiver department ko jata hai
-#     -> Work In Progress       Receiver: employee bhejta hai, supervisor + receiver signatures
-#     -> Pending HSE Close-out  Production: "Work Done - Call HSE", HSE ko popup
-#     -> Closed                 HSE: FT, LT, HSE sign, close-out; HSE Register OK ho jata hai
+#   HSE Register (raised by HSE; the area's production department is selected)
+#     -> Draft                  Production: details, safety checks, own signatures (up to the declaration)
+#     -> Issued                 "Issue Permit": IT recorded automatically, sent to the receiver department
+#     -> Work In Progress       Receiver: assigns an employee, supervisor + receiver signatures
+#     -> Pending HSE Close-out  Production: "Work Done - Call HSE", HSE is notified
+#     -> Closed                 HSE: FT, LT, HSE signature, close-out; HSE Register becomes OK
 #
-# Har step par "Send Back" (wajah ke saath) aur HSE ke paas "Cancel".
-# Kaun sa department kaun sa step kar sakta hai: work_permit.py (validate) check karta hai.
+# Every step has "Send Back" (with reason); HSE can also "Cancel".
+# Which department may perform which step is enforced in work_permit.py (validate).
 
 import frappe
 
@@ -85,7 +85,7 @@ def _definition():
 
 
 def ensure():
-    """migrate par: roles, states, actions aur workflow (code ke mutabiq update)."""
+    """On migrate: create/update roles, states, actions and the workflow to match the code."""
     if not frappe.db.exists("DocType", DT):
         return
     _masters()
