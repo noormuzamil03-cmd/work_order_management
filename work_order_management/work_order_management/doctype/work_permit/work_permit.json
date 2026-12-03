@@ -746,87 +746,103 @@
   {
    "fieldname": "completion_section",
    "fieldtype": "Section Break",
-   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
+   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)",
+   "hidden": 1
   },
   {
    "fieldname": "declaration_2",
    "fieldtype": "HTML",
-   "options": "<div style=\"background:var(--yellow-50,#FFF4D0);border:1.5px dashed #DDA800;border-radius:12px;padding:12px 14px\"><span style=\"font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;background:#FFC21A;color:#2B2100;padding:2px 9px;border-radius:999px\">Upon work completion</span><p style=\"margin:10px 0 0;color:#2B2100\">I declare that, on completion or non-completion of the work, I have checked the work area thoroughly. The affected area is completely clean and production can safely restart here. This permit is cancelled.</p></div>"
+   "options": "<div style=\"background:var(--yellow-50,#FFF4D0);border:1.5px dashed #DDA800;border-radius:12px;padding:12px 14px\"><span style=\"font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;background:#FFC21A;color:#2B2100;padding:2px 9px;border-radius:999px\">Upon work completion</span><p style=\"margin:10px 0 0;color:#2B2100\">I declare that, on completion or non-completion of the work, I have checked the work area thoroughly. The affected area is completely clean and production can safely restart here. This permit is cancelled.</p></div>",
+   "hidden": 1
   },
   {
    "fieldname": "closeout_issuer_section",
    "fieldtype": "Section Break",
-   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
+   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)",
+   "hidden": 1
   },
   {
    "fieldname": "sign_issuer_closeout",
    "fieldtype": "Signature",
    "label": "Signature · Permit Issuer",
-   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "hidden": 1
   },
   {
    "fieldname": "column_break_i1",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "hidden": 1
   },
   {
    "fieldname": "issuer_date",
    "fieldtype": "Date",
    "label": "Date",
    "mandatory_depends_on": "eval:doc.workflow_state == 'Pending HSE Close-out' && doc.work_status",
-   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "hidden": 1
   },
   {
    "fieldname": "column_break_i2",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "hidden": 1
   },
   {
    "fieldname": "issuer_time",
    "fieldtype": "Time",
    "label": "Time",
    "mandatory_depends_on": "eval:doc.workflow_state == 'Pending HSE Close-out' && doc.work_status",
-   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "hidden": 1
   },
   {
    "fieldname": "copies_section",
    "fieldtype": "Section Break",
    "label": "Signed copy of this work permit for",
-   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)"
+   "depends_on": "eval:['Pending HSE Close-out','Closed'].includes(doc.workflow_state)",
+   "hidden": 1
   },
   {
    "fieldname": "copy_issuer",
    "fieldtype": "Check",
    "label": "Issuer",
-   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "hidden": 1
   },
   {
    "fieldname": "column_break_k1",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "hidden": 1
   },
   {
    "fieldname": "copy_receiver",
    "fieldtype": "Check",
    "label": "Receiver",
-   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "hidden": 1
   },
   {
    "fieldname": "column_break_k2",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "hidden": 1
   },
   {
    "fieldname": "copy_hse",
    "fieldtype": "Check",
    "label": "HSE Department",
-   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "hidden": 1
   },
   {
    "fieldname": "column_break_k3",
-   "fieldtype": "Column Break"
+   "fieldtype": "Column Break",
+   "hidden": 1
   },
   {
    "fieldname": "copy_record",
    "fieldtype": "Check",
    "label": "Record",
-   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "hidden": 1
   },
   {
    "fieldname": "history_section",
@@ -914,7 +930,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-03 13:40:00.000000",
+ "modified": "2026-12-03 11:40:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",
