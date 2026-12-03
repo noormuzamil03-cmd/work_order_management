@@ -487,8 +487,62 @@ function wp_timeline_html(frm) {
 	</div>`;
 }
 
+
+// ------------------------------------------------------------------ text boxes: English / اردو
+// Urdu chunne par box daayein se baayein (RTL) ho jata hai aur keyboard phonetic Urdu likhta hai
+// (a=ا b=ب p=پ t=ت T=ٹ ... ). Windows mein Urdu keyboard install karne ki zaroorat nahi.
+const WP_TEXT_FIELDS = ["possible_hazards", "checks_remarks", "additional_safety", "hse_remarks"];
+const WP_URDU_KEYS = {
+	a: "ا", A: "آ", b: "ب", B: "ب", c: "چ", C: "ث", d: "د", D: "ڈ", e: "ع", E: "ٰ", f: "ف", F: "ف",
+	g: "گ", G: "غ", h: "ح", H: "ھ", i: "ی", I: "ِ", j: "ج", J: "ض", k: "ک", K: "خ", l: "ل", L: "ل",
+	m: "م", M: "م", n: "ن", N: "ں", o: "ہ", O: "ۃ", p: "پ", P: "ُ", q: "ق", Q: "ق", r: "ر", R: "ڑ",
+	s: "س", S: "ص", t: "ت", T: "ٹ", u: "ء", U: "ئ", v: "ط", V: "ظ", w: "و", W: "ؤ", x: "ش", X: "ژ",
+	y: "ے", Y: "ي", z: "ز", Z: "ذ", ",": "،", ".": "۔", "?": "؟", ";": "؛",
+};
+const WP_HAS_URDU = /[؀-ۿ]/;
+
+function wp_text_lang(frm) {
+	frm._wp_tl = frm._wp_tl || {};
+	WP_TEXT_FIELDS.forEach((f) => {
+		const fld = frm.get_field(f);
+		if (!fld || !fld.$wrapper || !fld.$input) return;
+		// pehli dafa: likhe hue text se andaza, warna form ki zabaan
+		if (!(f in frm._wp_tl)) frm._wp_tl[f] = WP_HAS_URDU.test(frm.doc[f] || "") || wp_lang() === "ur";
+		const ur = frm._wp_tl[f];
+		const editable = fld.disp_status === "Write";
+		const $label = fld.$wrapper.find(".control-label").first();
+		$label.find(".wp-tl").remove();
+		if (editable) {
+			$label.append(`<span class="wp-tl"><button type="button" data-l="en" class="${ur ? "" : "on"}">EN</button><button type="button" data-l="ur" class="${ur ? "on" : ""}">اردو</button></span>`);
+			$label.find(".wp-tl button").on("click", (e) => {
+				e.preventDefault();
+				e.stopPropagation();
+				frm._wp_tl[f] = $(e.currentTarget).data("l") === "ur";
+				wp_text_lang(frm);
+				fld.$input.trigger("focus");
+			});
+		}
+		fld.$input.toggleClass("wp-urdu", ur).attr("dir", ur ? "rtl" : "auto")
+			.attr("placeholder", ur && editable ? "یہاں اردو میں لکھیں (a=ا b=ب p=پ t=ت …)" : "");
+		fld.$wrapper.find(".control-value, .like-disabled-input").css("unicode-bidi", "plaintext");
+		fld.$input.off("keydown.wpur").on("keydown.wpur", (e) => {
+			if (!frm._wp_tl[f] || e.ctrlKey || e.metaKey || e.altKey) return;
+			const ch = WP_URDU_KEYS[e.key];
+			if (!ch) return;
+			e.preventDefault();
+			const el = e.currentTarget;
+			if (!document.execCommand || !document.execCommand("insertText", false, ch)) {
+				const a = el.selectionStart, b = el.selectionEnd;
+				el.setRangeText(ch, a, b, "end");
+				el.dispatchEvent(new Event("input", { bubbles: true }));
+			}
+		});
+	});
+}
+
 function wp_extras(frm) {
 	wp_check_pills(frm);
+	wp_text_lang(frm);
 	const r = frm.get_field("recv_summary"), h = frm.get_field("hse_summary"), t = frm.get_field("timeline_html");
 	if (r && r.$wrapper) r.$wrapper.html(wp_summary_html(frm, false));
 	if (h && h.$wrapper) h.$wrapper.html(wp_summary_html(frm, true));
@@ -538,6 +592,11 @@ const WP_STYLE = `
 	.wp-task.mine .wp-task-txt span{color:var(--text-color)}
 	.wp-task-btns{display:flex;gap:8px;flex-wrap:wrap}
 	.wp-back{margin-top:4px;color:#C0392B;font-weight:600}
+	.wp-tl{display:inline-flex!important;flex-direction:row;width:auto!important;margin-inline-start:10px;border:1px solid var(--border-color);border-radius:7px;overflow:hidden;vertical-align:middle}
+	.wp-tl button{display:inline-block!important;width:auto!important;flex:none;border:0;background:transparent;color:var(--text-muted);font-size:11.5px;font-weight:600;padding:2px 10px;line-height:18px;cursor:pointer}
+	.wp-tl button+button{border-inline-start:1px solid var(--border-color)}
+	.wp-tl button.on{background:var(--primary,#2F6FDE);color:#fff}
+	textarea.wp-urdu{font-family:"Jameel Noori Nastaleeq","Noto Nastaliq Urdu","Noto Naskh Arabic",Tahoma,sans-serif!important;font-size:16px!important;line-height:1.9!important;text-align:right}
 	.wp-val{display:inline-block;width:max-content;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--control-bg);color:var(--text-color)}
 	.wp-val.ok{background:color-mix(in srgb,#2FA866 15%,var(--card-bg));color:#1E7D3A}
 	.wp-val.warn{background:color-mix(in srgb,#F2B705 22%,var(--card-bg));color:#8A5A00}
