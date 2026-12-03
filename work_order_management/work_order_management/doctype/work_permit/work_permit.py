@@ -59,6 +59,11 @@ class WorkPermit(Document):
             self.valid_from_date = old.valid_from_date
         elif self.is_new():
             self.valid_from_date = nowdate()
+        # From (time) bhi: banne ke waqt ka time, baad mein koi nahi badal sakta
+        if old and old.valid_from:
+            self.valid_from = old.valid_from
+        elif self.is_new() or not self.valid_from:
+            self.valid_from = nowtime()
         # Day = From (date) ka din; Until (date) khaali ho to From (date) (raat ke paar ho to agla din)
         if self.valid_from_date:
             self.valid_day = WEEKDAYS[getdate(self.valid_from_date).weekday()]

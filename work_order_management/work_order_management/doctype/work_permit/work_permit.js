@@ -593,6 +593,7 @@ const WP_EVENTS = {
 		if (frm.is_new()) {
 			if (frm.doc.permit_date && !frm.doc.reference_no) frm.set_value("reference_no", moment(frm.doc.permit_date).format("DD-MM-YYYY"));
 			if (!frm.doc.valid_from_date) frm.set_value("valid_from_date", frappe.datetime.get_today());
+			if (!frm.doc.valid_from) frm.set_value("valid_from", frappe.datetime.now_time());
 			else if (!frm.doc.valid_day) frm.trigger("valid_from_date");
 			if (frm.doc.hse_register && !frm.doc.department) frm.trigger("hse_register");
 			frm.set_intro(__("Permit No save karte hi khud ban jayega. Behtar hai Work Permit HSE Register ke 'Create Work Permit' button se banayein, taa ke department aur colour khud aa jayein."), "blue");

@@ -261,8 +261,9 @@
    "fieldname": "valid_from",
    "fieldtype": "Time",
    "label": "From (time)",
-   "reqd": 1,
-   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'"
+   "read_only": 1,
+   "default": "Now",
+   "description": "Khud us waqt ka time (badla nahi ja sakta)"
   },
   {
    "fieldname": "column_break_v1",
@@ -913,7 +914,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-03 13:30:00.000000",
+ "modified": "2026-12-03 13:40:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",
