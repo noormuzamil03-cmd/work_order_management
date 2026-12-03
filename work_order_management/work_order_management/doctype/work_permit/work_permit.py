@@ -130,7 +130,7 @@ class WorkPermit(Document):
         elif after == wf.CLOSED:
             if not (admin or hse):
                 frappe.throw(_("Sirf HSE permit close kar sakta hai."), frappe.PermissionError)
-            need(["tag_ft", "tag_lt", "work_status"], _("Close Permit"))
+            need(["tag_ft", "tag_lt", "tag_employee", "work_status"], _("Close Permit"))
             self.receiver_date = self.receiver_date or nowdate()
             self.receiver_time = self.receiver_time or nowtime()
             self.issuer_date = self.issuer_date or nowdate()
@@ -141,6 +141,10 @@ class WorkPermit(Document):
         elif after == wf.CANCELLED:
             if not (admin or hse):
                 frappe.throw(_("Sirf HSE permit cancel kar sakta hai."), frappe.PermissionError)
+            if not (self.return_reason or "").strip():
+                frappe.throw(_("Cancel karne ki wajah likhna zaroori hai."))
+            self.closed_on = now_datetime()
+            self.closed_by = user
 
     def _check_editor(self, state):
         """Bina step badle save: sirf wohi party jis ki baari hai (doosre department ka hissa na badle)."""

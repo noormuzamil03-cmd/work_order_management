@@ -81,6 +81,10 @@
   "tag_ft",
   "column_break_t2",
   "tag_lt",
+  "tags_section_2",
+  "tag_employee",
+  "column_break_t3",
+  "tag_employee_name",
   "hse_section",
   "hse_remarks",
   "hse_statement",
@@ -588,6 +592,29 @@
    "description": "HSE bharega"
   },
   {
+   "fieldname": "tags_section_2",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "tag_employee",
+   "fieldtype": "Link",
+   "label": "HSE employee (tags)",
+   "options": "Employee",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "description": "HSE ka woh employee jis ne FT / LT lagaye"
+  },
+  {
+   "fieldname": "column_break_t3",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "tag_employee_name",
+   "fieldtype": "Data",
+   "label": "Employee name",
+   "fetch_from": "tag_employee.employee_name",
+   "read_only": 1
+  },
+  {
    "fieldname": "hse_section",
    "fieldtype": "Section Break",
    "label": "HSE inspection",
@@ -623,7 +650,8 @@
    "label": "Work status",
    "options": "\nWork complete\nWork incomplete",
    "in_standard_filter": 1,
-   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'"
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending HSE Close-out'",
+   "description": "Close Permit se pehle chunein. Permit cancel karna ho to upar 'Cancel Permit' dabayein."
   },
   {
    "fieldname": "closeout_receiver_section",
@@ -829,7 +857,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-01 18:00:00.000000",
+ "modified": "2026-12-03 11:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",

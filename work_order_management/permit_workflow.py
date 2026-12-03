@@ -79,6 +79,7 @@ def _definition():
             t(DRAFT, A_CANCEL, CANCELLED, HSE_ROLE),
             t(ISSUED, A_CANCEL, CANCELLED, HSE_ROLE),
             t(WIP, A_CANCEL, CANCELLED, HSE_ROLE),
+            t(CLOSEOUT, A_CANCEL, CANCELLED, HSE_ROLE),
         ],
     }
 

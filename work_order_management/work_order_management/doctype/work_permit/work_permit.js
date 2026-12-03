@@ -155,7 +155,7 @@ const WP_TODO = {
 	"Draft": "Permit ki details, validity, receiver department, hazards aur 7 safety checks bharein. Signatures kar ke 'Issue Permit' dabayein.",
 	"Issued": "Kaam karne wala employee aur site supervisor chunein, signatures karein, phir 'Accept & Start Work' dabayein.",
 	"Work In Progress": "Kaam khatam ho jaye to 'Work Done - Call HSE' dabayein. HSE ko khud popup chala jayega.",
-	"Pending HSE Close-out": "Site par ja kar FT aur LT bharein, inspection aur close-out mukammal karein, phir 'Close Permit' dabayein.",
+	"Pending HSE Close-out": "Site par employee bhejein: FT, LT aur HSE employee bharein, Work status (complete / incomplete) chunein, phir 'Close Permit'. Permit band karna ho to 'Cancel Permit'.",
 };
 
 // is step par kis party ki baari hai (naam ke saath)
@@ -458,7 +458,7 @@ function wp_timeline_html(frm) {
 		[__("Issued to receiver"), d.issued_on, d.issued_by],
 		[__("Accepted, work started"), d.accepted_on, d.accepted_by],
 		[__("Work done, HSE called"), d.work_done_on, d.work_done_by],
-		[__("Closed by HSE"), d.closed_on, d.closed_by],
+		[d.workflow_state === "Cancelled" ? __("Cancelled by HSE") : __("Closed by HSE"), d.closed_on, d.closed_by],
 	].filter((x) => x[1]);
 	const gap = (a, b) => {
 		const m = Math.max(0, moment(b).diff(moment(a), "minutes"));

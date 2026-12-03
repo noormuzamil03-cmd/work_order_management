@@ -624,3 +624,8 @@ def build():
     frappe.clear_cache()
     print(f"Workspace '{WS}' updated: {len(card_names)} cards, {len(chart_names)} charts, "
           f"{len(ws.shortcuts)} shortcuts, {len(cards)} link cards.")
+
+    # Work Permits ka alag workspace (HSE / Production / Receiver ka kaam)
+    from work_order_management.permit_workspace import build as build_permits
+
+    build_permits()
