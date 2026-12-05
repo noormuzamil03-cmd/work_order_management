@@ -630,3 +630,8 @@ def build():
     from work_order_management.permit_workspace import build as build_permits
 
     build_permits()
+
+    # Sidebar: Work Order Management > Work Orders / Work Permits
+    from work_order_management.sidebar import build as build_sidebar
+
+    build_sidebar()
