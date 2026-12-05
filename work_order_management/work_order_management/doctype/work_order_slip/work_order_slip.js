@@ -106,9 +106,13 @@ function wom_setup_urdu(frm) {
 
 /* ---------- Form ---------- */
 
+const WOM_ALLOWED_SHIFTS = ["General Shift", "Shift-A", "Shift-B"];
+
 frappe.ui.form.on("Work Order Slip", {
 	setup(frm) {
 		frm.set_query("requested_by", () => ({ filters: { enabled: 1, user_type: "System User" } }));
+		// Only these shifts can be selected (also enforced on the server)
+		frm.set_query("shift", () => ({ filters: { name: ["in", WOM_ALLOWED_SHIFTS] } }));
 	},
 
 	onload(frm) {

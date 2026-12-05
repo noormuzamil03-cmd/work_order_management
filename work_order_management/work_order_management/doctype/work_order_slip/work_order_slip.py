@@ -3,6 +3,9 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import now_datetime
 
+# Only these Shift Types can be selected on a Work Order Slip
+ALLOWED_SHIFTS = ("General Shift", "Shift-A", "Shift-B")
+
 
 class WorkOrderSlip(Document):
     # begin: auto-generated types
@@ -41,6 +44,13 @@ class WorkOrderSlip(Document):
         self.date = current.strftime("%Y-%m-%d")
         self.time = current.strftime("%H:%M:%S")
         self.set_requester()
+
+    def validate(self):
+        if self.shift and self.shift not in ALLOWED_SHIFTS:
+            frappe.throw(
+                _("Shift must be one of: {0}").format(", ".join(ALLOWED_SHIFTS)),
+                title=_("Invalid Shift"),
+            )
 
     def set_requester(self):
         """Requested By = the logged-in user and his Employee record."""
