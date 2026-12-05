@@ -459,8 +459,12 @@ function render_wait() {
 }
 
 // ---------- Work Permits: count per step
+// The "Work Orders" child page shows work orders only; permits have their own page.
+const WO_ONLY = location.pathname.split("/").filter(Boolean).pop() === "work-orders"
+  || (frappe.get_route() || []).includes("Work Orders");
+if (WO_ONLY) $$("[data-new='Work Permit'], [data-new='HSE Register']").forEach((b) => b.remove());
 frappe.xcall(API + "get_permit_summary").then((r) => {
-  if (!r || !r.allowed) return;
+  if (WO_ONLY || !r || !r.allowed) return;
   const box = $(".wom-permits");
   box.style.display = "";
   const c = r.counts || {};
