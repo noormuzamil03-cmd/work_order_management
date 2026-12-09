@@ -375,6 +375,7 @@ function wp_apply(frm) {
 	wp_colors(frm);
 	wp_status(frm);
 	wp_extras(frm);
+	wp_checks_lang(frm);
 }
 
 function wp_keyboard(frm) {
@@ -397,8 +398,41 @@ function wp_keyboard(frm) {
 
 // ------------------------------------------------------------------ safety checks: Yes / No / N/A buttons
 const WP_CHECKS = ["check_1", "check_2", "check_3", "check_4", "check_5", "check_6", "check_7"];
+
+// Safety checks have their own EN / اردو switch (starts with the form language)
+function wp_chk_ur(frm) {
+	return frm._wp_chk_lang ? frm._wp_chk_lang === "ur" : wp_lang() === "ur";
+}
+function wp_checks_lang(frm) {
+	const ur = wp_chk_ur(frm);
+	const sec = frm.fields_dict.checks_section, en = frm.wp_en && frm.wp_en.checks_section;
+	if (sec && en) {
+		const [l, d] = ur ? WP_UR.sections.checks_section : [en.label, en.description];
+		if (sec.head && l) {
+			const ind = sec.head.find(".collapse-indicator").detach();
+			sec.head.text(l).append(ind);
+			const $t = $(`<span class="wp-tl"><button type="button" data-l="en" class="${ur ? "" : "on"}">EN</button><button type="button" data-l="ur" class="${ur ? "on" : ""}">اردو</button></span>`);
+			$t.on("click", "button", (e) => {
+				e.preventDefault();
+				e.stopPropagation();   // do not collapse the section
+				frm._wp_chk_lang = $(e.currentTarget).data("l");
+				wp_checks_lang(frm);
+			});
+			sec.head.append($t);
+		}
+		if (sec.description_wrapper && d) sec.description_wrapper.text(d);
+		if (sec.wrapper) sec.wrapper.attr("dir", ur ? "rtl" : "ltr").toggleClass("wp-ur", ur);
+	}
+	WP_CHECKS.concat(["check_6_details", "check_6_safety"]).forEach((f) => {
+		const e = frm.wp_en && frm.wp_en[f];
+		if (!e || !WP_UR.labels[f]) return;
+		frm.set_df_property(f, "label", ur ? WP_UR.labels[f] : e.label);
+	});
+	wp_check_pills(frm);
+}
+
 function wp_check_pills(frm) {
-	const ur = wp_lang() === "ur";
+	const ur = wp_chk_ur(frm);
 	WP_CHECKS.forEach((f) => {
 		const fld = frm.get_field(f);
 		if (!fld || !fld.$wrapper) return;
@@ -659,6 +693,7 @@ const WP_EVENTS = {
 		}
 		frm.add_custom_button(ur ? "English" : "اردو", () => {
 			try { localStorage.setItem(WP_KEY, ur ? "en" : "ur"); } catch (e) { /* ignore */ }
+			frm._wp_chk_lang = null;   // safety checks follow the new form language
 			frm.refresh();
 		});
 		if (!frm.is_new()) {
