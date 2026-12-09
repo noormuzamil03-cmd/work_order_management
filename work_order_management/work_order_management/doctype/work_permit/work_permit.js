@@ -687,7 +687,8 @@ const WP_EVENTS = {
 			if (frm.doc.permit_date && !frm.doc.reference_no) frm.set_value("reference_no", moment(frm.doc.permit_date).format("DD-MM-YYYY"));
 			if (!frm.doc.valid_from_date) frm.set_value("valid_from_date", frappe.datetime.get_today());
 			if (!frm.doc.valid_from) frm.set_value("valid_from", frappe.datetime.now_time());
-			else if (!frm.doc.valid_day) frm.trigger("valid_from_date");
+			// Day always follows From (date), also when the date came from the default (today)
+			if (frm.doc.valid_from_date && !frm.doc.valid_day) frm.trigger("valid_from_date");
 			if (frm.doc.hse_register && !frm.doc.department) frm.trigger("hse_register");
 			frm.set_intro(__("The Permit No is generated on save. Raise permits from the HSE Register using 'Create Work Permit' so the department and colour are filled in automatically."), "blue");
 		}
