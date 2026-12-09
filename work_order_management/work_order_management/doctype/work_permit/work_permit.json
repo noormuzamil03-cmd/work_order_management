@@ -240,7 +240,9 @@
    "options": "Department",
    "reqd": 1,
    "in_list_view": 1,
-   "read_only_depends_on": "eval:doc.workflow_state && doc.workflow_state != 'Draft'",
+   "read_only": 1,
+   "fetch_from": "hse_register.department",
+   "description": "Taken from the HSE Register",
    "in_standard_filter": 1
   },
   {
@@ -930,7 +932,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-09 12:10:00.000000",
+ "modified": "2026-12-09 12:15:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Permit",
