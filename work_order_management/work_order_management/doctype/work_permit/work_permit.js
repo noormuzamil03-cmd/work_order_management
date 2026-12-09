@@ -126,7 +126,7 @@ const WP_EN_NOTE = {
 };
 // required items per part (same list as the HTML form)
 const WP_REQ = [
-	["department", "valid_from_date", "valid_from", "valid_until_date", "valid_until", "valid_day", "receiver_department", "possible_hazards"],
+	["department", "valid_from_date", "valid_from", "valid_until_date", "valid_until", "receiver_department", "possible_hazards"],
 	["check_1", "check_2", "check_3", "check_4", "check_5", "check_6", "check_7"],
 	["permit_issued_to", "site_supervisor"],
 	["tag_ft", "tag_lt", "work_status"],
