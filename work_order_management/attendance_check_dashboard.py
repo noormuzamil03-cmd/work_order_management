@@ -248,6 +248,10 @@ def build():
     content.insert(0, {"id": frappe.generate_hash(length=10), "type": "custom_block",
                        "data": {"custom_block_name": BLOCK, "col": 12}})
     ws.content = json.dumps(content)
+    # The standard workspace can carry links to doctypes that are not installed on this site
+    # (e.g. HRMS "Overtime Type" / "Overtime Slip"); those rows are left exactly as they are,
+    # so link validation is skipped for this save instead of failing the whole update.
+    ws.flags.ignore_links = True
     ws.save(ignore_permissions=True)
     frappe.db.commit()
     frappe.clear_cache()
