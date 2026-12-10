@@ -45,10 +45,23 @@ def _dept_cond(department, vals):
     return " and a.department in (select name from `tabDepartment` where lft >= %(d_lft)s and rgt <= %(d_rgt)s)"
 
 
-def _check_join():
-    """Join to Attendance Check, or an empty stand-in where that doctype is not installed."""
+def _check_join(vals, date_from, date_to):
+    """One check per employee + day (the first one saved), or an empty stand-in where the
+    Attendance Check doctype is not installed.
+
+    The checking tool can save the same attendance twice (e.g. Save pressed twice quickly:
+    both requests see "not checked yet" and both insert). Joining the raw table would then
+    count those records twice, so duplicates are folded here and the earliest check wins.
+    """
     if frappe.db.table_exists("Attendance Check"):
-        return "`tabAttendance Check`"
+        vals.update(ck_from=date_from, ck_to=date_to)
+        return """(select x.employee, x.attendance_date, min(x.name) as name,
+            substring_index(group_concat(x.checked_by order by x.creation, x.name separator '|~|'), '|~|', 1) as checked_by,
+            substring_index(group_concat(ifnull(x.checked_by_name, '') order by x.creation, x.name separator '|~|'), '|~|', 1) as checked_by_name,
+            min(x.creation) as creation
+            from `tabAttendance Check` x
+            where x.attendance_date between %(ck_from)s and %(ck_to)s
+            group by x.employee, x.attendance_date)"""
     return ("(select null as name, null as employee, null as attendance_date, null as checked_by, "
             "null as checked_by_name, null as creation from dual where 1 = 0)")
 
@@ -69,7 +82,7 @@ def get_dashboard(date=None, department=None):
     date = getdate(date)
     vals = {"date": date}
     dcond = _dept_cond(department, vals)
-    ck = _check_join()
+    ck = _check_join(vals, add_days(date, -6), date)   # covers the day and the 7-day trend
 
     base = f"""
         from `tabAttendance` a
@@ -169,7 +182,7 @@ def get_records(date, kind="unchecked", department=None, status=None, checked_by
     _check_access()
     vals = {"date": getdate(date)}
     cond = _dept_cond(department, vals)
-    ck = _check_join()
+    ck = _check_join(vals, vals["date"], vals["date"])
     if kind == "unchecked":
         cond += " and c.name is null"
     elif kind == "checked":
