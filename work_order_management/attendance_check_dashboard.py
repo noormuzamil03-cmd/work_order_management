@@ -137,9 +137,30 @@ def get_dashboard(date=None, department=None):
         r = by_day.get(getdate(d))
         trend.append({"date": str(d), "total": int(r.total) if r else 0, "checked": int(r.checked) if r else 0})
 
+    # every record of the day (the register grid): one square per person
+    register = frappe.db.sql(
+        f"""select a.name as a, a.employee as e, a.employee_name as n, coalesce(a.department, '') as d,
+            a.status as s, if(c.name is null, 0, 1) as k, c.checked_by_name as b
+        {base} order by a.department, a.employee_name""",
+        vals,
+        as_dict=True,
+    )
+    for r in register:
+        r["b"] = " ".join((r.b or "").split())
+
+    # when the checking happened: checks per hour of the day they were saved
+    hours = frappe.db.sql(
+        f"""select hour(c.creation) as h, date(c.creation) as day, count(*) as n
+        {base} and c.name is not null group by date(c.creation), hour(c.creation) order by day, h""",
+        vals,
+        as_dict=True,
+    )
+
     return {
         "date": str(date),
         "today": today(),
+        "register": register,
+        "hours": [{"h": int(r.h), "day": str(r.day), "n": int(r.n)} for r in hours],
         "department": department or "",
         "total": total,
         "checked": checked,
@@ -154,7 +175,8 @@ def get_dashboard(date=None, department=None):
 
 
 @frappe.whitelist()
-def get_records(date, kind="unchecked", department=None, status=None, checked_by=None):
+def get_records(date, kind="unchecked", department=None, status=None, checked_by=None,
+                exact_department=None, check_day=None, check_hour=None):
     """Rows behind a card / chart click: unchecked, checked (optionally by one user), or one status."""
     _check_access()
     vals = {"date": getdate(date)}
@@ -170,6 +192,12 @@ def get_records(date, kind="unchecked", department=None, status=None, checked_by
     if checked_by:
         cond += " and c.checked_by = %(checked_by)s"
         vals["checked_by"] = checked_by
+    if exact_department is not None:
+        cond += " and coalesce(a.department, '') = %(exact_department)s"
+        vals["exact_department"] = exact_department
+    if check_day and check_hour not in (None, ""):
+        cond += " and date(c.creation) = %(check_day)s and hour(c.creation) = %(check_hour)s"
+        vals.update(check_day=getdate(check_day), check_hour=int(check_hour))
     rows = frappe.db.sql(
         f"""select a.name as attendance, a.employee, a.employee_name, a.department, a.status,
             a.in_time, a.out_time, c.checked_by_name as checked_by, c.creation as checked_at

@@ -1,351 +1,450 @@
 # Copyright (c) 2026, ATS Synthetic (Pvt) Ltd
 # HTML / CSS / JS of the "Attendance Check Dashboard" custom block (see attendance_check_dashboard.build).
+#
+# Design: the day's attendance register. Every square is one person's attendance record,
+# grouped by department: maroon when HR has checked it, hollow when it is still to check.
+# Numbers, people, hours and days around it all open the records behind them.
 
 BLOCK_HTML = """
-<div class="acd">
-  <div class="acd-head">
-    <div>
-      <div class="acd-title">Attendance Check</div>
-      <div class="acd-sub"><span class="acd-day"></span><span class="acd-live" title="Updates by itself when anyone saves checks"><i></i>Live</span></div>
+<div class="acd" tabindex="-1">
+  <header class="acd-top">
+    <div class="acd-titles">
+      <h2>Attendance check</h2>
+      <p><span data-k="day"></span><span class="acd-live" title="Refreshes by itself when anyone saves checks in the Attendance Checking Tool"><i></i>Live</span></p>
     </div>
-    <div class="acd-ctrl">
-      <button class="acd-btn icon" data-act="prev" title="Previous day">&#8249;</button>
-      <input class="acd-in" type="date" data-f="date">
-      <button class="acd-btn icon" data-act="next" title="Next day">&#8250;</button>
-      <button class="acd-btn" data-act="latest" title="Latest day with attendance">Latest</button>
-      <select class="acd-in acd-dept" data-f="department"><option value="">All Departments</option></select>
-      <button class="acd-btn icon" data-act="refresh" title="Refresh">&#8635;</button>
-      <button class="acd-btn primary" data-act="tool">Open Checking Tool</button>
-    </div>
-  </div>
+    <nav class="acd-nav" aria-label="Day and department">
+      <button class="acd-b ico" data-act="prev" title="Previous day (←)" aria-label="Previous day">&#8249;</button>
+      <input class="acd-i" type="date" data-f="date" aria-label="Day">
+      <button class="acd-b ico" data-act="next" title="Next day (→)" aria-label="Next day">&#8250;</button>
+      <button class="acd-b" data-act="latest" title="Latest day with attendance">Latest</button>
+      <select class="acd-i acd-dept" data-f="department" aria-label="Department"><option value="">All departments</option></select>
+      <button class="acd-b ico" data-act="refresh" title="Refresh" aria-label="Refresh">&#8635;</button>
+      <button class="acd-b main" data-act="tool">Open checking tool</button>
+    </nav>
+  </header>
 
-  <div class="acd-kpis">
-    <div class="acd-kpi" data-go="total" title="Open the attendance list of this day">
-      <span class="acd-kl">Total Attendance</span>
-      <b data-k="total">–</b>
-      <small data-k="total_note">&nbsp;</small>
+  <section class="acd-hero">
+    <div class="acd-state">
+      <p class="acd-big"><a data-go="checked" data-k="checked">–</a> <span>of</span> <a data-go="total" data-k="total">–</a> <span>records checked</span></p>
+      <div class="acd-track" data-go="unchecked" title="Show the records still to check"><i data-k="bar"></i></div>
+      <dl class="acd-facts">
+        <div data-go="unchecked"><dt>Still to check</dt><dd data-k="unchecked">–</dd></div>
+        <div data-go="who"><dt>People checking</dt><dd data-k="people">–</dd></div>
+        <div data-go="recent"><dt>Last check</dt><dd data-k="last">–</dd></div>
+        <div><dt>Done</dt><dd data-k="pct">–</dd></div>
+      </dl>
     </div>
-    <div class="acd-kpi ok" data-go="checked" title="Show the checked records">
-      <span class="acd-kl">Checked</span>
-      <div class="acd-ringrow">
-        <b data-k="checked">–</b>
-        <svg class="acd-ring" viewBox="0 0 36 36"><circle class="bg" cx="18" cy="18" r="15.9"/><circle class="fg" cx="18" cy="18" r="15.9" stroke-dasharray="0 100"/><text x="18" y="21" data-k="pct">0%</text></svg>
-      </div>
-      <small data-k="checked_note">&nbsp;</small>
+    <div class="acd-tools">
+      <input class="acd-i acd-find" type="search" data-f="find" placeholder="Find a person or ID" aria-label="Find a person">
+      <div class="acd-chips" data-k="chips" role="group" aria-label="Highlight by status"></div>
+      <div class="acd-key"><span><i class="k"></i>Checked</span><span><i class="u"></i>Not checked</span></div>
     </div>
-    <div class="acd-kpi bad" data-go="unchecked" title="Show the records still to check">
-      <span class="acd-kl">Not Checked</span>
-      <b data-k="unchecked">–</b>
-      <small>Click to see who is left</small>
-    </div>
-    <div class="acd-kpi acc" data-go="checkers" title="Who checked">
-      <span class="acd-kl">Checked By</span>
-      <b data-k="checkers">–</b>
-      <small data-k="checkers_note">&nbsp;</small>
-    </div>
-  </div>
+  </section>
 
-  <div class="acd-prog" data-go="unchecked" title="Show the records still to check">
-    <div class="acd-progbar"><i data-k="bar"></i></div>
-    <span data-k="bar_note"></span>
-  </div>
+  <section class="acd-reg" aria-label="Attendance register">
+    <div data-k="register"></div>
+  </section>
 
-  <div class="acd-grid">
-    <section class="acd-card" data-sec="checkers">
-      <h4>Checked by <small>who checked how many</small></h4>
-      <div class="acd-list" data-k="checker_list"></div>
+  <div class="acd-two">
+    <section class="acd-panel" data-sec="who">
+      <h3>Who checked</h3>
+      <div data-k="who"></div>
     </section>
-    <section class="acd-card">
-      <h4>Departments <small>not checked first</small></h4>
-      <div class="acd-list acd-scroll" data-k="dept_list"></div>
+    <section class="acd-panel">
+      <h3>When the checking was done</h3>
+      <div data-k="hours"></div>
     </section>
   </div>
 
-  <div class="acd-grid">
-    <section class="acd-card">
-      <h4>Last 7 days <small>click a day to open it</small></h4>
+  <div class="acd-two">
+    <section class="acd-panel">
+      <h3>Last seven days</h3>
       <div data-k="trend"></div>
-      <div class="acd-legend"><span><i class="t"></i>Attendance</span><span><i class="c"></i>Checked</span></div>
     </section>
-    <section class="acd-card">
-      <h4>By status <small>checked / total</small></h4>
-      <div class="acd-status" data-k="status"></div>
+    <section class="acd-panel">
+      <h3>By attendance status</h3>
+      <div data-k="status"></div>
     </section>
   </div>
 
-  <section class="acd-card">
-    <h4>Latest checks <small>most recent first</small></h4>
-    <div class="acd-list" data-k="recent"></div>
+  <section class="acd-panel" data-sec="recent">
+    <h3>Latest checks</h3>
+    <div data-k="recent"></div>
   </section>
 </div>
 """
 
 BLOCK_CSS = """
 :host { display:block; }
-.acd { --acc:#8b1a1a; --acc-soft:rgba(139,26,26,.10); --g:#2e7d32; --g-soft:rgba(46,125,50,.12); --r:#c0392b; --r-soft:rgba(192,57,43,.10);
-  --o:#b26a00; --line:var(--border-color, #e2e6e9); --bg:var(--card-bg, #fff); --soft:var(--subtle-fg, rgba(0,0,0,.035));
-  --txt:var(--text-color, #1f272e); --mut:var(--text-muted, #6b7280);
-  font-family: var(--font-stack, Inter, system-ui, sans-serif); color:var(--txt); padding:4px 2px 8px; }
+.acd {
+  --m:#7b1e2b; --m2:#9c2a3a; --m-soft:rgba(123,30,43,.09); --m-txt:#7b1e2b;
+  --ink:var(--text-color, #1f2328); --slate:var(--text-muted, #667085);
+  --line:var(--border-color, #e3e6ea); --paper:var(--card-bg, #fff); --hover:var(--subtle-fg, rgba(0,0,0,.04));
+  --hollow:var(--border-color, #d6dae0);
+  color:var(--ink); font-family:var(--font-stack, Inter, system-ui, sans-serif);
+  font-variant-numeric:tabular-nums; padding:6px 2px 10px; outline:none;
+}
+:host-context([data-theme="dark"]) .acd { --m-txt:#e8828f; --m-soft:rgba(232,130,143,.14); }
 .acd * { box-sizing:border-box; }
-.acd-head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:14px; }
-.acd-title { font-size:22px; font-weight:700; letter-spacing:-.2px; }
-.acd-sub { color:var(--mut); font-size:13px; margin-top:2px; display:flex; gap:12px; align-items:center; }
-.acd-live { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:600; color:var(--g); background:var(--g-soft); padding:2px 8px; border-radius:20px; }
-.acd-live i { width:6px; height:6px; border-radius:50%; background:var(--g); animation:acdp 1.8s infinite; }
-@keyframes acdp { 0%,100%{opacity:1} 50%{opacity:.25} }
-.acd-ctrl { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
-.acd-in, .acd-btn { height:32px; border:1px solid var(--line); background:var(--bg); color:var(--txt); border-radius:8px; padding:0 10px; font-size:13px; font-family:inherit; }
-.acd-dept { max-width:220px; }
-.acd-btn { cursor:pointer; font-weight:500; }
-.acd-btn:hover { background:var(--soft); }
-.acd-btn.icon { width:32px; padding:0; font-size:18px; line-height:1; }
-.acd-btn.primary { background:var(--acc); border-color:var(--acc); color:#fff; }
-.acd-btn.primary:hover { filter:brightness(1.1); background:var(--acc); }
+.acd a { color:inherit; text-decoration:none; cursor:pointer; }
+.acd h2, .acd h3, .acd p { margin:0; }
 
-.acd-kpis { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:12px; }
-.acd-kpi { position:relative; background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; cursor:pointer; transition:box-shadow .15s, transform .15s; overflow:hidden; }
-.acd-kpi::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--mut); }
-.acd-kpi.ok::before { background:var(--g); } .acd-kpi.bad::before { background:var(--r); } .acd-kpi.acc::before { background:var(--acc); }
-.acd-kpi:hover { box-shadow:0 4px 14px rgba(0,0,0,.08); transform:translateY(-1px); }
-.acd-kl { font-size:11.5px; text-transform:uppercase; letter-spacing:.5px; color:var(--mut); font-weight:600; }
-.acd-kpi b { display:block; font-size:30px; font-weight:700; margin:4px 0 2px; font-variant-numeric:tabular-nums; }
-.acd-kpi.ok b { color:var(--g); } .acd-kpi.bad b { color:var(--r); }
-.acd-kpi small { font-size:12px; color:var(--mut); }
-.acd-ringrow { display:flex; align-items:center; justify-content:space-between; }
-.acd-ring { width:54px; height:54px; transform:rotate(-90deg); }
-.acd-ring circle { fill:none; stroke-width:3.6; }
-.acd-ring .bg { stroke:var(--line); } .acd-ring .fg { stroke:var(--g); stroke-linecap:round; transition:stroke-dasharray .6s; }
-.acd-ring text { transform:rotate(90deg); transform-origin:18px 18px; font-size:8.5px; font-weight:700; text-anchor:middle; fill:var(--txt); }
+/* header */
+.acd-top { display:flex; justify-content:space-between; align-items:flex-end; gap:18px; flex-wrap:wrap; padding-bottom:16px; border-bottom:2px solid var(--m); }
+.acd-titles h2 { font-size:26px; font-weight:750; letter-spacing:-.4px; line-height:1.15; }
+.acd-titles p { color:var(--slate); font-size:14px; margin-top:4px; display:flex; gap:12px; align-items:center; }
+.acd-live { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:600; color:var(--m-txt); }
+.acd-live i { width:7px; height:7px; border-radius:50%; background:var(--m); box-shadow:0 0 0 0 rgba(123,30,43,.5); animation:acd-pulse 2.4s infinite; }
+@keyframes acd-pulse { 70% { box-shadow:0 0 0 7px rgba(123,30,43,0); } 100% { box-shadow:0 0 0 0 rgba(123,30,43,0); } }
+.acd-nav { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.acd-i, .acd-b { height:34px; border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:6px; padding:0 11px; font:inherit; font-size:13.5px; }
+.acd-b { cursor:pointer; font-weight:550; }
+.acd-b:hover { background:var(--hover); }
+.acd-b.ico { width:34px; padding:0; font-size:19px; line-height:1; }
+.acd-b.main { background:var(--m); border-color:var(--m); color:#fff; }
+.acd-b.main:hover { background:var(--m2); }
+.acd-dept { max-width:230px; }
+.acd :focus-visible { outline:2px solid var(--m); outline-offset:2px; }
 
-.acd-prog { display:flex; align-items:center; gap:12px; margin:14px 0; cursor:pointer; }
-.acd-progbar { flex:1; height:10px; background:var(--r-soft); border-radius:10px; overflow:hidden; }
-.acd-progbar i { display:block; height:100%; width:0; background:linear-gradient(90deg, var(--g), #43a047); border-radius:10px; transition:width .6s; }
-.acd-prog span { font-size:12.5px; color:var(--mut); white-space:nowrap; }
+/* hero: the state of the day */
+.acd-hero { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(260px,1fr); gap:28px; align-items:end; padding:22px 0 18px; }
+.acd-big { font-size:20px; color:var(--slate); line-height:1.25; }
+.acd-big a { font-size:54px; font-weight:780; letter-spacing:-1.5px; color:var(--ink); }
+.acd-big a[data-go="checked"] { color:var(--m-txt); }
+.acd-big a:hover { text-decoration:underline; text-decoration-thickness:3px; text-underline-offset:6px; }
+.acd-track { height:14px; margin:14px 0 16px; background:var(--m-soft); border-radius:3px; overflow:hidden; cursor:pointer; }
+.acd-track i { display:block; height:100%; width:0; background:var(--m); transition:width .7s cubic-bezier(.2,.7,.2,1); }
+.acd-facts { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); margin:0; border-top:1px solid var(--line); }
+.acd-facts div { padding:10px 12px 2px 0; }
+.acd-facts div[data-go] { cursor:pointer; }
+.acd-facts div[data-go]:hover dd { color:var(--m-txt); }
+.acd-facts dt { font-size:12.5px; color:var(--slate); }
+.acd-facts dd { margin:2px 0 0; font-size:21px; font-weight:700; }
+.acd-tools { display:flex; flex-direction:column; gap:10px; }
+.acd-find { width:100%; }
+.acd-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.acd-chip { border:1px solid var(--line); background:var(--paper); color:var(--ink); border-radius:20px; padding:4px 11px; font:inherit; font-size:12.5px; cursor:pointer; }
+.acd-chip b { font-weight:700; margin-left:4px; }
+.acd-chip[aria-pressed="true"] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+.acd-key { display:flex; gap:16px; font-size:12.5px; color:var(--slate); }
+.acd-key i { display:inline-block; width:11px; height:11px; border-radius:2px; margin-right:6px; vertical-align:-1px; }
+.acd-key i.k { background:var(--m); } .acd-key i.u { border:1.5px solid var(--hollow); }
 
-.acd-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
-.acd-card { background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
-.acd-card h4 { margin:0 0 10px; font-size:14px; font-weight:700; display:flex; justify-content:space-between; align-items:baseline; }
-.acd-card h4 small { font-weight:400; color:var(--mut); font-size:12px; }
-.acd-scroll { max-height:330px; overflow:auto; }
-.acd-row { display:grid; align-items:center; gap:10px; padding:8px 6px; border-radius:8px; cursor:pointer; font-size:13px; }
-.acd-row:hover { background:var(--soft); }
-.acd-row + .acd-row { border-top:1px dashed var(--line); }
-.acd-chk { grid-template-columns:30px 1fr 70px 120px; }
-.acd-dep { grid-template-columns:1fr 150px 92px; }
-.acd-rec { grid-template-columns:1fr 1fr 130px 120px; }
-.acd-av { width:30px; height:30px; border-radius:50%; background:var(--acc-soft); color:var(--acc); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12px; }
-.acd-nm b { display:block; font-weight:600; }
-.acd-nm small, .acd-mut { color:var(--mut); font-size:11.5px; }
-.acd-num { text-align:right; font-weight:700; font-variant-numeric:tabular-nums; }
-.acd-mini { height:7px; background:var(--r-soft); border-radius:6px; overflow:hidden; }
-.acd-mini i { display:block; height:100%; background:var(--g); border-radius:6px; }
-.acd-share { height:5px; background:var(--soft); border-radius:6px; overflow:hidden; margin-top:4px; }
-.acd-share i { display:block; height:100%; background:var(--acc); }
-.acd-pill { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11.5px; font-weight:600; }
-.acd-pill.ok { background:var(--g-soft); color:var(--g); } .acd-pill.bad { background:var(--r-soft); color:var(--r); }
-.acd-empty { text-align:center; color:var(--mut); padding:22px 8px; font-size:13px; }
+/* the register */
+.acd-reg { border-top:1px solid var(--line); padding-top:6px; margin-bottom:22px; }
+.acd-dep { display:grid; grid-template-columns:200px 92px minmax(0,1fr); gap:14px; align-items:start; padding:9px 0; border-bottom:1px solid var(--line); }
+.acd-dep-name { font-size:13.5px; font-weight:650; cursor:pointer; line-height:1.3; }
+.acd-dep-name:hover { color:var(--m-txt); }
+.acd-dep-name small { display:block; font-weight:400; color:var(--slate); font-size:12px; }
+.acd-dep-n { font-size:12.5px; color:var(--slate); text-align:right; line-height:1.3; }
+.acd-dep-n b { display:block; font-size:15px; color:var(--ink); }
+.acd-dep-n.done b { color:var(--m-txt); }
+.acd-sq { display:flex; flex-wrap:wrap; gap:3px; padding-top:3px; }
+.acd-sq i { width:11px; height:11px; border-radius:2px; border:1.5px solid var(--hollow); cursor:pointer; transition:transform .12s; }
+.acd-sq i.k { background:var(--m); border-color:var(--m); }
+.acd-sq i:hover { transform:scale(1.6); position:relative; z-index:2; }
+.acd-reg.filtering .acd-sq i:not(.hit) { opacity:.13; }
+.acd-reg.filtering .acd-sq i.hit { outline:2px solid var(--ink); outline-offset:1px; }
+.acd-reg.filtering .acd-dep.none { display:none; }
+.acd-more { margin-top:10px; }
 
-.acd-status { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px; }
-.acd-st { border:1px solid var(--line); border-radius:10px; padding:10px 12px; cursor:pointer; }
-.acd-st:hover { background:var(--soft); }
-.acd-st span { font-size:12px; color:var(--mut); font-weight:600; }
-.acd-st b { display:block; font-size:18px; margin:2px 0 6px; font-variant-numeric:tabular-nums; }
-.acd-st b em { font-style:normal; font-size:12px; color:var(--mut); font-weight:500; }
+/* panels */
+.acd-two { display:grid; grid-template-columns:1fr 1fr; gap:28px; margin-bottom:22px; }
+.acd-panel { border-top:1px solid var(--line); padding-top:12px; min-width:0; }
+.acd-panel h3 { font-size:15px; font-weight:700; margin-bottom:10px; }
+.acd-row { display:grid; gap:12px; align-items:center; padding:9px 4px; border-bottom:1px dashed var(--line); cursor:pointer; font-size:13.5px; }
+.acd-row:hover { background:var(--hover); }
+.acd-row:last-child { border-bottom:0; }
+.acd-who { grid-template-columns:34px minmax(0,1fr) 64px 120px; }
+.acd-rec { grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 140px; }
+.acd-av { width:34px; height:34px; border-radius:50%; background:var(--m-soft); color:var(--m-txt); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:12.5px; }
+.acd-nm b { display:block; font-weight:620; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.acd-nm small, .acd-mut { color:var(--slate); font-size:12px; }
+.acd-share { height:4px; background:var(--m-soft); border-radius:2px; overflow:hidden; margin-top:5px; }
+.acd-share i { display:block; height:100%; background:var(--m); }
+.acd-num { text-align:right; font-weight:750; font-size:16px; }
+.acd-empty { color:var(--slate); font-size:13.5px; padding:18px 2px; }
 
-.acd-trend { width:100%; height:190px; display:block; }
-.acd-trend .grp { cursor:pointer; }
-.acd-trend .grp:hover rect.t { opacity:.75; }
-.acd-trend rect.t { fill:var(--line); } .acd-trend rect.c { fill:var(--acc); }
-.acd-trend rect.sel { stroke:var(--acc); stroke-width:1.5; fill:none; }
-.acd-trend text { fill:var(--mut); font-size:10px; text-anchor:middle; font-family:inherit; }
-.acd-trend text.v { fill:var(--txt); font-weight:600; }
-.acd-legend { display:flex; gap:16px; font-size:12px; color:var(--mut); margin-top:4px; }
-.acd-legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
-.acd-legend i.t { background:var(--line); } .acd-legend i.c { background:var(--acc); }
+.acd-svg { width:100%; display:block; }
+.acd-svg .col { cursor:pointer; }
+.acd-svg .col:hover .t, .acd-svg .col:hover .h { opacity:.75; }
+.acd-svg .t { fill:var(--hollow); } .acd-svg .c, .acd-svg .h { fill:var(--m); }
+.acd-svg .on { fill:none; stroke:var(--ink); stroke-width:1.5; }
+.acd-svg text { fill:var(--slate); font-size:10.5px; text-anchor:middle; font-family:inherit; }
+.acd-svg text.v { fill:var(--ink); font-weight:650; }
+.acd-svg line { stroke:var(--line); }
 
-.acd.loading .acd-kpi b, .acd.loading .acd-list { opacity:.45; }
-@media (max-width: 1100px) { .acd-kpis { grid-template-columns:repeat(2, minmax(0,1fr)); } .acd-grid { grid-template-columns:1fr; } }
-@media (max-width: 600px) { .acd-kpis { grid-template-columns:1fr; } .acd-rec { grid-template-columns:1fr 1fr; } }
+.acd-st { display:grid; grid-template-columns:minmax(0,1fr) 120px 110px; gap:12px; align-items:center; padding:9px 4px; border-bottom:1px dashed var(--line); cursor:pointer; font-size:13.5px; }
+.acd-st:hover { background:var(--hover); }
+.acd-st:last-child { border-bottom:0; }
+.acd-mini { height:7px; background:var(--m-soft); border-radius:2px; overflow:hidden; }
+.acd-mini i { display:block; height:100%; background:var(--m); }
+
+.acd.loading [data-k] { opacity:.5; transition:opacity .2s; }
+@media (max-width: 1100px) { .acd-hero, .acd-two { grid-template-columns:1fr; } .acd-dep { grid-template-columns:160px 80px minmax(0,1fr); } }
+@media (max-width: 640px) { .acd-facts { grid-template-columns:repeat(2, minmax(0,1fr)); } .acd-dep { grid-template-columns:1fr auto; } .acd-sq { grid-column:1 / -1; } .acd-big a { font-size:40px; } }
+@media (prefers-reduced-motion: reduce) { .acd * { animation:none !important; transition:none !important; } }
 """
 
 BLOCK_JS = r"""
 const el = root_element;
 const API = "work_order_management.attendance_check_dashboard.";
-const $ = (s) => el.querySelector(s);
-const $$ = (s) => el.querySelectorAll(s);
+const q = (s) => el.querySelector(s);
+const qa = (s) => el.querySelectorAll(s);
 const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 const num = (v) => (Number(v) || 0).toLocaleString("en-PK");
 const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
-const set = (k, html) => { const n = el.querySelector('[data-k="' + k + '"]'); if (n) n.innerHTML = html; };
+const put = (k, html) => { const n = el.querySelector('[data-k="' + k + '"]'); if (n) n.innerHTML = html; };
 const initials = (n) => (n || "?").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-const tm = (d) => (d ? moment(d).format("hh:mm a") : "");
-const dshort = (d) => moment(d).format("DD MMM");
-const short_dept = (d) => (d || "No Department").replace(/ - [^-]+$/, "");
+const clock = (d) => (d ? moment(d).format("h:mm a") : "–");
+const dept_name = (d) => (d || "No department").replace(/ - [^-]+$/, "");
+const SQUARE_LIMIT = 120;   // squares shown per department before "show all"
 
-const state = { date: null, department: "", data: null };
-const box = $(".acd");
+const state = { date: null, department: "", data: null, status: "", find: "", open: {} };
+const root = q(".acd");
 
 // ---------- controls
-const date_in = $('[data-f="date"]');
-const dept_in = $('[data-f="department"]');
+const date_in = q('[data-f="date"]'), dept_in = q('[data-f="department"]'), find_in = q('[data-f="find"]');
 frappe.xcall(API + "get_departments").then((list) => {
-  dept_in.innerHTML = '<option value="">' + __("All Departments") + "</option>" +
+  dept_in.innerHTML = '<option value="">' + __("All departments") + "</option>" +
     (list || []).map((d) => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
   dept_in.value = state.department;
 }).catch(() => {});
 date_in.addEventListener("change", () => { state.date = date_in.value || null; load(); });
 dept_in.addEventListener("change", () => { state.department = dept_in.value; load(); });
-el.querySelector('[data-act="prev"]').addEventListener("click", () => shift(-1));
-el.querySelector('[data-act="next"]').addEventListener("click", () => shift(1));
-el.querySelector('[data-act="latest"]').addEventListener("click", () => { state.date = null; load(); });
-el.querySelector('[data-act="refresh"]').addEventListener("click", () => load());
-el.querySelector('[data-act="tool"]').addEventListener("click", () => frappe.set_route("attendance-checking-tool"));
-function shift(n) { if (!state.date) return; state.date = frappe.datetime.add_days(state.date, n); load(); }
+find_in.addEventListener("input", () => { state.find = find_in.value.trim().toLowerCase(); paint_filter(); });
+q('[data-act="prev"]').addEventListener("click", () => step(-1));
+q('[data-act="next"]').addEventListener("click", () => step(1));
+q('[data-act="latest"]').addEventListener("click", () => { state.date = null; load(); });
+q('[data-act="refresh"]').addEventListener("click", () => load());
+q('[data-act="tool"]').addEventListener("click", () => frappe.set_route("attendance-checking-tool"));
+function step(n) { if (state.date) { state.date = frappe.datetime.add_days(state.date, n); load(); } }
+root.addEventListener("keydown", (e) => {
+  if (/INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ""))) return;
+  if (e.key === "ArrowLeft") step(-1);
+  if (e.key === "ArrowRight") step(1);
+});
 
-// ---------- clicks on cards
-const go_attendance = () => {
+// ---------- drill-downs from the hero
+const to_list = () => {
   const o = { attendance_date: state.date, docstatus: 1 };
   if (state.department) o.department = state.department;
   frappe.route_options = o;
   frappe.set_route("List", "Attendance");
 };
-el.querySelector('[data-go="total"]').addEventListener("click", go_attendance);
-el.querySelector('[data-go="checked"]').addEventListener("click", () => records({ kind: "checked" }, __("Checked")));
-$$('[data-go="unchecked"]').forEach((n) => n.addEventListener("click", () => records({ kind: "unchecked" }, __("Not Checked"))));
-el.querySelector('[data-go="checkers"]').addEventListener("click", () => el.querySelector('[data-sec="checkers"]').scrollIntoView({ behavior: "smooth", block: "center" }));
+qa("[data-go]").forEach((n) => n.addEventListener("click", () => {
+  const g = n.dataset.go;
+  if (g === "total") to_list();
+  else if (g === "checked") records({ kind: "checked" }, __("Checked"));
+  else if (g === "unchecked") records({ kind: "unchecked" }, __("Still to check"));
+  else if (g === "who" || g === "recent") q('[data-sec="' + g + '"]').scrollIntoView({ behavior: "smooth", block: "start" });
+}));
 
-// ---------- data
+// ---------- load + render
 let req = 0;
 function load() {
   const my = ++req;
-  box.classList.add("loading");
+  root.classList.add("loading");
   frappe.xcall(API + "get_dashboard", { date: state.date, department: state.department || null })
     .then((d) => { if (my === req) render(d); })
     .catch(() => {})
-    .finally(() => { if (my === req) box.classList.remove("loading"); });
+    .finally(() => { if (my === req) root.classList.remove("loading"); });
 }
 
 function render(d) {
   state.data = d;
   state.date = d.date;
   date_in.value = d.date;
-  $(".acd-day").textContent = moment(d.date).format("dddd, DD MMMM YYYY") + (d.date === d.today ? " · " + __("Today") : "");
+  put("day", esc(moment(d.date).format("dddd, D MMMM YYYY")) + (d.date === d.today ? " (today)" : ""));
 
   const p = pct(d.checked, d.total);
-  set("total", num(d.total));
-  set("total_note", d.total ? __("{0} departments", [d.departments.length]) : __("No attendance on this day yet"));
-  set("checked", num(d.checked));
-  set("pct", Math.round(p) + "%");
-  el.querySelector(".acd-ring .fg").setAttribute("stroke-dasharray", p + " 100");
-  set("checked_note", __("{0}% of the day", [p]));
-  set("unchecked", num(d.unchecked));
-  set("checkers", num(d.checkers.length));
-  set("checkers_note", d.checkers.length ? __("Last check {0}", [tm(d.checkers.map((c) => c.last_at).sort().pop())]) : __("Nobody has checked yet"));
-  el.querySelector('[data-k="bar"]').style.width = p + "%";
-  set("bar_note", __("{0} of {1} checked · {2} left", [num(d.checked), num(d.total), num(d.unchecked)]));
+  put("checked", num(d.checked));
+  put("total", num(d.total));
+  put("unchecked", num(d.unchecked));
+  put("people", num(d.checkers.length));
+  put("last", d.checkers.length ? clock(d.checkers.map((c) => c.last_at).sort().pop()) : "–");
+  put("pct", p + "%");
+  q('[data-k="bar"]').style.width = p + "%";
 
-  // checked by
-  set("checker_list", d.checkers.length ? d.checkers.map((c) => `
-    <div class="acd-row acd-chk" data-user="${esc(c.user)}" title="${esc(__("Show what {0} checked", [c.name]))}">
+  render_chips(d);
+  render_register(d);
+  render_who(d);
+  render_hours(d);
+  render_trend(d);
+  render_status(d);
+  render_recent(d);
+  paint_filter();
+}
+
+function render_chips(d) {
+  const chips = [{ s: "", label: __("Everyone"), n: d.total }]
+    .concat(d.status.map((s) => ({ s: s.status, label: __(s.status), n: s.total })))
+    .concat([{ s: "__left", label: __("Still to check"), n: d.unchecked }]);
+  if (!chips.some((c) => c.s === state.status)) state.status = "";
+  put("chips", chips.map((c) => `<button class="acd-chip" data-s="${esc(c.s)}" aria-pressed="${c.s === state.status}">${esc(c.label)}<b>${num(c.n)}</b></button>`).join(""));
+  qa(".acd-chip").forEach((b) => b.addEventListener("click", () => {
+    state.status = b.dataset.s;
+    qa(".acd-chip").forEach((x) => x.setAttribute("aria-pressed", x === b));
+    paint_filter();
+  }));
+}
+
+function render_register(d) {
+  if (!d.register.length) { put("register", `<p class="acd-empty">${__("No attendance has been recorded for this day yet. Pick another day or press Latest.")}</p>`); return; }
+  const groups = [];
+  const by = {};
+  d.register.forEach((r) => { if (!by[r.d]) { by[r.d] = []; groups.push(r.d); } by[r.d].push(r); });
+  // departments with the most left to check first
+  groups.sort((a, b) => (by[b].filter((r) => !r.k).length - by[a].filter((r) => !r.k).length) || by[b].length - by[a].length);
+  put("register", groups.map((g) => {
+    const rows = by[g], done = rows.filter((r) => r.k).length, left = rows.length - done;
+    const all = state.open[g] || state.find || state.status;
+    const show = all ? rows : rows.slice(0, SQUARE_LIMIT);
+    return `<div class="acd-dep" data-dept="${esc(g)}">
+      <div class="acd-dep-name" title="${esc(g || __("No department"))}">${esc(dept_name(g))}<small>${left ? num(left) + " " + __("to check") : __("All checked")}</small></div>
+      <div class="acd-dep-n ${left ? "" : "done"}"><b>${num(done)}</b>${__("of")} ${num(rows.length)}</div>
+      <div><div class="acd-sq">${show.map((r) => `<i class="${r.k ? "k" : ""}" data-a="${esc(r.a)}" data-s="${esc(r.s)}" data-t="${esc((r.e + " " + r.n).toLowerCase())}" title="${esc(r.n)} (${esc(r.e)})&#10;${esc(__(r.s))}&#10;${r.k ? esc(__("Checked by {0}", [r.b || "-"])) : esc(__("Not checked"))}"></i>`).join("")}</div>
+        ${rows.length > show.length ? `<button class="acd-b acd-more" data-more="${esc(g)}">${__("Show all {0}", [num(rows.length)])}</button>` : ""}</div>
+    </div>`;
+  }).join(""));
+  qa(".acd-sq i").forEach((s) => s.addEventListener("click", () => frappe.set_route("Form", "Attendance", s.dataset.a)));
+  qa(".acd-dep-name").forEach((n) => n.addEventListener("click", () => {
+    const g = n.closest(".acd-dep").dataset.dept;
+    records({ kind: "all", exact_department: g }, dept_name(g));
+  }));
+  qa("[data-more]").forEach((b) => b.addEventListener("click", () => { state.open[b.dataset.more] = 1; render_register(state.data); paint_filter(); }));
+}
+
+function paint_filter() {
+  const reg = q(".acd-reg");
+  const on = !!(state.find || state.status);
+  if (on && state.data && el.querySelectorAll(".acd-more").length) { render_register(state.data); }
+  reg.classList.toggle("filtering", on);
+  if (!on) return;
+  qa(".acd-dep").forEach((dep) => {
+    let any = false;
+    dep.querySelectorAll(".acd-sq i").forEach((s) => {
+      const st = state.status === "__left" ? !s.classList.contains("k") : (!state.status || s.dataset.s === state.status);
+      const hit = st && (!state.find || s.dataset.t.includes(state.find));
+      s.classList.toggle("hit", hit);
+      any = any || hit;
+    });
+    dep.classList.toggle("none", !any);
+  });
+}
+
+function render_who(d) {
+  if (!d.checkers.length) { put("who", `<p class="acd-empty">${__("Nobody has checked this day's attendance yet. Open the checking tool to start.")}</p>`); return; }
+  put("who", d.checkers.map((c) => {
+    const hrs = Math.max((moment(c.last_at) - moment(c.first_at)) / 3600000, 0);
+    const pace = hrs >= 0.25 ? __("{0} an hour", [num(Math.round(c.n / hrs))]) : "";
+    return `<div class="acd-row acd-who" data-user="${esc(c.user)}" title="${esc(__("Show what {0} checked", [c.name]))}">
       <div class="acd-av">${esc(initials(c.name))}</div>
-      <div class="acd-nm"><b>${esc(c.name)}</b><small>${esc(c.user)}</small>
-        <div class="acd-share"><i style="width:${pct(c.n, d.checked)}%"></i></div></div>
+      <div class="acd-nm"><b>${esc(c.name)}</b><small>${esc(c.user)}</small><div class="acd-share"><i style="width:${pct(c.n, d.checked)}%"></i></div></div>
       <div class="acd-num">${num(c.n)}<div class="acd-mut">${pct(c.n, d.checked)}%</div></div>
-      <div class="acd-mut" style="text-align:right">${tm(c.first_at)}${c.first_at !== c.last_at ? " – " + tm(c.last_at) : ""}</div>
-    </div>`).join("") : `<div class="acd-empty">${__("No attendance has been checked on this day")}</div>`);
-  el.querySelectorAll(".acd-chk").forEach((r) => r.addEventListener("click", () => {
+      <div class="acd-mut" style="text-align:right">${clock(c.first_at)}${c.first_at !== c.last_at ? " to " + clock(c.last_at) : ""}${pace ? "<br>" + pace : ""}</div>
+    </div>`;
+  }).join(""));
+  qa(".acd-who").forEach((r) => r.addEventListener("click", () => {
     const c = d.checkers.find((x) => x.user === r.dataset.user);
     records({ kind: "checked", checked_by: r.dataset.user }, __("Checked by {0}", [c ? c.name : r.dataset.user]));
   }));
+}
 
-  // departments
-  set("dept_list", d.departments.length ? d.departments.map((x) => {
-    const left = x.total - x.checked;
-    return `<div class="acd-row acd-dep" data-dept="${esc(x.department)}" title="${esc(x.department || __("No Department"))}">
-      <div class="acd-nm"><b>${esc(short_dept(x.department))}</b><small>${num(x.checked)} / ${num(x.total)} ${__("checked")}</small></div>
-      <div class="acd-mini"><i style="width:${pct(x.checked, x.total)}%"></i></div>
-      <div style="text-align:right">${left ? `<span class="acd-pill bad">${num(left)} ${__("left")}</span>` : `<span class="acd-pill ok">&#10003; ${__("Done")}</span>`}</div>
-    </div>`;
-  }).join("") : `<div class="acd-empty">${__("No attendance")}</div>`);
-  el.querySelectorAll(".acd-dep").forEach((r) => r.addEventListener("click", () => {
-    const x = d.departments.find((y) => y.department === r.dataset.dept);
-    const left = x ? x.total - x.checked : 0;
-    records({ kind: left ? "unchecked" : "checked", department_exact: r.dataset.dept },
-      (left ? __("Not Checked") : __("Checked")) + " · " + (r.dataset.dept || __("No Department")));
-  }));
-
-  // status
-  set("status", d.status.length ? d.status.map((s) => `
-    <div class="acd-st" data-status="${esc(s.status)}" title="${esc(__("Show {0} records", [s.status]))}">
-      <span>${esc(__(s.status))}</span>
-      <b>${num(s.checked)} <em>/ ${num(s.total)}</em></b>
-      <div class="acd-mini"><i style="width:${pct(s.checked, s.total)}%"></i></div>
-    </div>`).join("") : `<div class="acd-empty">${__("No attendance")}</div>`);
-  el.querySelectorAll(".acd-st").forEach((r) => r.addEventListener("click", () =>
-    records({ kind: "all", status: r.dataset.status }, __(r.dataset.status))));
-
-  // trend
-  render_trend(d);
-
-  // latest checks
-  set("recent", d.recent.length ? d.recent.map((r) => `
-    <div class="acd-row acd-rec" data-att="${esc(r.attendance)}" title="${esc(__("Open attendance"))}">
-      <div class="acd-nm"><b>${esc(r.employee_name)}</b><small>${esc(r.employee)} · ${esc(short_dept(r.department))}</small></div>
-      <div class="acd-nm"><b>${esc(r.name)}</b><small>${esc(__(r.status))}</small></div>
-      <div class="acd-mut">${moment(r.checked_at).format("DD MMM, hh:mm a")}</div>
-      <div style="text-align:right"><span class="acd-pill ok">&#10003; ${__("Checked")}</span></div>
-    </div>`).join("") : `<div class="acd-empty">${__("No checks yet")}</div>`);
-  el.querySelectorAll(".acd-rec").forEach((r) => r.addEventListener("click", () => frappe.set_route("Form", "Attendance", r.dataset.att)));
+function render_hours(d) {
+  if (!d.hours.length) { put("hours", `<p class="acd-empty">${__("Hours appear here once checks are saved.")}</p>`); return; }
+  const W = 560, H = 180, B = 30, T = 16, n = d.hours.length, gw = W / Math.max(n, 6);
+  const max = Math.max(...d.hours.map((h) => h.n));
+  const y = (v) => ((H - B - T) * v) / max;
+  let s = `<svg class="acd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${__("Checks per hour")}"><line x1="0" x2="${W}" y1="${H - B}" y2="${H - B}"/>`;
+  let prev_day = null;
+  d.hours.forEach((h, i) => {
+    const x = i * gw + gw * 0.18, w = gw * 0.64;
+    const label = moment().hour(h.h).minute(0).format("h a");
+    const day = h.day !== prev_day ? moment(h.day).format("D MMM") : "";
+    prev_day = h.day;
+    s += `<g class="col" data-day="${h.day}" data-h="${h.h}"><title>${num(h.n)} ${__("checked")} ${moment(h.day).format("D MMM")}, ${label}</title>
+      <rect x="${i * gw}" y="0" width="${gw}" height="${H}" fill="transparent"/>
+      <rect class="h" x="${x}" y="${H - B - y(h.n)}" width="${w}" height="${y(h.n)}" rx="2"/>
+      <text class="v" x="${x + w / 2}" y="${H - B - y(h.n) - 5}">${num(h.n)}</text>
+      <text x="${x + w / 2}" y="${H - B + 13}">${label}</text>
+      <text x="${x + w / 2}" y="${H - 3}">${day}</text></g>`;
+  });
+  put("hours", s + "</svg>");
+  qa('[data-k="hours"] .col').forEach((g) => g.addEventListener("click", () =>
+    records({ kind: "checked", check_day: g.dataset.day, check_hour: g.dataset.h },
+      __("Checked {0}, {1}", [moment(g.dataset.day).format("D MMM"), moment().hour(+g.dataset.h).format("h a")]))));
 }
 
 function render_trend(d) {
-  const W = 560, H = 190, top = 18, bottom = 28, n = d.trend.length, gw = W / n;
+  const W = 560, H = 180, B = 30, T = 18, gw = W / d.trend.length;
   const max = Math.max(1, ...d.trend.map((t) => t.total));
-  const h = (v) => ((H - top - bottom) * v) / max;
-  let svg = `<svg class="acd-trend" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">`;
+  const y = (v) => ((H - B - T) * v) / max;
+  let s = `<svg class="acd-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${__("Last seven days")}"><line x1="0" x2="${W}" y1="${H - B}" y2="${H - B}"/>`;
   d.trend.forEach((t, i) => {
-    const x = i * gw + gw * 0.2, bw = gw * 0.6, base = H - bottom;
-    svg += `<g class="grp" data-date="${t.date}"><title>${dshort(t.date)}: ${num(t.checked)} / ${num(t.total)} ${__("checked")}</title>
+    const x = i * gw + gw * 0.2, w = gw * 0.6, base = H - B;
+    s += `<g class="col" data-date="${t.date}"><title>${moment(t.date).format("ddd D MMM")}: ${num(t.checked)} ${__("of")} ${num(t.total)} ${__("checked")}</title>
       <rect x="${i * gw}" y="0" width="${gw}" height="${H}" fill="transparent"/>
-      <rect class="t" x="${x}" y="${base - h(t.total)}" width="${bw}" height="${h(t.total)}" rx="3"/>
-      <rect class="c" x="${x}" y="${base - h(t.checked)}" width="${bw}" height="${h(t.checked)}" rx="3"/>
-      ${t.date === d.date ? `<rect class="sel" x="${x - 2}" y="${base - h(t.total) - 2}" width="${bw + 4}" height="${h(t.total) + 2}" rx="4"/>` : ""}
-      <text class="v" x="${x + bw / 2}" y="${base - h(t.total) - 5}">${t.total ? pct(t.checked, t.total) + "%" : ""}</text>
-      <text x="${x + bw / 2}" y="${H - 10}">${dshort(t.date)}</text></g>`;
+      <rect class="t" x="${x}" y="${base - y(t.total)}" width="${w}" height="${y(t.total)}" rx="2"/>
+      <rect class="c" x="${x}" y="${base - y(t.checked)}" width="${w}" height="${y(t.checked)}" rx="2"/>
+      ${t.date === d.date ? `<rect class="on" x="${x - 3}" y="${base - y(t.total) - 3}" width="${w + 6}" height="${y(t.total) + 3}" rx="3"/>` : ""}
+      <text class="v" x="${x + w / 2}" y="${base - y(t.total) - 7}">${t.total ? Math.round(pct(t.checked, t.total)) + "%" : ""}</text>
+      <text x="${x + w / 2}" y="${H - 16}">${moment(t.date).format("ddd")}</text>
+      <text x="${x + w / 2}" y="${H - 3}">${moment(t.date).format("D MMM")}</text></g>`;
   });
-  svg += "</svg>";
-  set("trend", svg);
-  el.querySelectorAll(".acd-trend .grp").forEach((g) => g.addEventListener("click", () => { state.date = g.dataset.date; load(); }));
+  put("trend", s + "</svg>");
+  qa('[data-k="trend"] .col').forEach((g) => g.addEventListener("click", () => { state.date = g.dataset.date; load(); }));
+}
+
+function render_status(d) {
+  if (!d.status.length) { put("status", `<p class="acd-empty">${__("No attendance for this day.")}</p>`); return; }
+  put("status", d.status.map((s) => `
+    <div class="acd-st" data-status="${esc(s.status)}" title="${esc(__("Show {0} records", [s.status]))}">
+      <div class="acd-nm"><b>${esc(__(s.status))}</b><small>${num(s.total - s.checked)} ${__("to check")}</small></div>
+      <div class="acd-mini"><i style="width:${pct(s.checked, s.total)}%"></i></div>
+      <div class="acd-num" style="font-size:14px">${num(s.checked)}<span class="acd-mut"> / ${num(s.total)}</span></div>
+    </div>`).join(""));
+  qa(".acd-st").forEach((r) => r.addEventListener("click", () => records({ kind: "all", status: r.dataset.status }, __(r.dataset.status))));
+}
+
+function render_recent(d) {
+  if (!d.recent.length) { put("recent", `<p class="acd-empty">${__("No checks saved for this day yet.")}</p>`); return; }
+  put("recent", d.recent.map((r) => `
+    <div class="acd-row acd-rec" data-att="${esc(r.attendance)}" title="${esc(__("Open the attendance record"))}">
+      <div class="acd-nm"><b>${esc(r.employee_name)}</b><small>${esc(r.employee)}, ${esc(dept_name(r.department))}</small></div>
+      <div class="acd-nm"><b>${esc(r.name)}</b><small>${esc(__(r.status))}</small></div>
+      <div class="acd-mut" style="text-align:right">${moment(r.checked_at).format("D MMM, h:mm a")}</div>
+    </div>`).join(""));
+  qa(".acd-rec").forEach((r) => r.addEventListener("click", () => frappe.set_route("Form", "Attendance", r.dataset.att)));
 }
 
 // ---------- drill-down dialog
 function records(opts, title) {
-  const args = { date: state.date, kind: opts.kind, department: opts.department_exact === undefined ? (state.department || null) : null,
-    status: opts.status || null, checked_by: opts.checked_by || null };
+  const args = Object.assign({ date: state.date, department: state.department || null, kind: "all" }, opts);
+  if (opts.exact_department !== undefined) args.department = null;
   frappe.xcall(API + "get_records", args).then((rows) => {
-    if (opts.department_exact !== undefined) rows = rows.filter((r) => (r.department || "") === opts.department_exact);
     const dlg = new frappe.ui.Dialog({
-      title: `${title} · ${moment(state.date).format("DD MMM YYYY")} (${rows.length})`,
+      title: `${title}: ${moment(state.date).format("D MMM YYYY")} (${num(rows.length)})`,
       size: "extra-large",
-      fields: [{ fieldtype: "Data", fieldname: "q", placeholder: __("Search name, ID or department") }, { fieldtype: "HTML", fieldname: "list" }],
-      primary_action_label: __("Open Checking Tool"),
+      fields: [{ fieldtype: "Data", fieldname: "q", placeholder: __("Search by name, ID, department or checker") }, { fieldtype: "HTML", fieldname: "list" }],
+      primary_action_label: __("Open checking tool"),
       primary_action() { dlg.hide(); frappe.set_route("attendance-checking-tool"); },
     });
-    const paint = (q) => {
-      q = (q || "").toLowerCase();
-      const list = rows.filter((r) => !q || [r.employee, r.employee_name, r.department, r.checked_by].join(" ").toLowerCase().includes(q));
+    const paint = (term) => {
+      term = (term || "").toLowerCase();
+      const list = rows.filter((r) => !term || [r.employee, r.employee_name, r.department, r.checked_by].join(" ").toLowerCase().includes(term));
       dlg.fields_dict.list.$wrapper.html(list.length ? `
         <div style="max-height:60vh;overflow:auto">
         <table class="table table-sm table-hover" style="font-size:13px;margin:0">
           <thead style="position:sticky;top:0;background:var(--card-bg)"><tr>
-            <th>#</th><th>${__("ID")}</th><th>${__("Name")}</th><th>${__("Department")}</th><th>${__("Status")}</th>
-            <th>${__("In")}</th><th>${__("Out")}</th><th>${__("Checked By")}</th><th>${__("Checked At")}</th></tr></thead>
-          <tbody>${list.map((r, i) => `<tr data-att="${esc(r.attendance)}" style="cursor:pointer">
-            <td>${i + 1}</td><td>${esc(r.employee)}</td><td><b>${esc(r.employee_name)}</b></td><td>${esc(short_dept(r.department))}</td>
+            <th>${__("ID")}</th><th>${__("Name")}</th><th>${__("Department")}</th><th>${__("Status")}</th>
+            <th>${__("In")}</th><th>${__("Out")}</th><th>${__("Checked by")}</th><th>${__("Checked at")}</th></tr></thead>
+          <tbody>${list.map((r) => `<tr data-att="${esc(r.attendance)}" style="cursor:pointer">
+            <td>${esc(r.employee)}</td><td><b>${esc(r.employee_name)}</b></td><td>${esc(dept_name(r.department))}</td>
             <td>${esc(__(r.status))}</td><td>${esc(r.in_time)}</td><td>${esc(r.out_time)}</td>
-            <td>${r.checked_by ? esc(r.checked_by) : `<span style="color:#c0392b">${__("Not checked")}</span>`}</td>
-            <td>${r.checked_at ? moment(r.checked_at).format("DD MMM, hh:mm a") : ""}</td></tr>`).join("")}</tbody>
-        </table></div>` : `<div class="text-muted text-center" style="padding:30px">${__("Nothing to show")}</div>`);
+            <td>${r.checked_by ? esc(r.checked_by) : `<span style="color:#7b1e2b;font-weight:600">${__("Not checked")}</span>`}</td>
+            <td>${r.checked_at ? moment(r.checked_at).format("D MMM, h:mm a") : ""}</td></tr>`).join("")}</tbody>
+        </table></div>` : `<p class="text-muted" style="padding:24px 4px">${__("No records match this search.")}</p>`);
       dlg.fields_dict.list.$wrapper.find("tr[data-att]").on("click", function () { dlg.hide(); frappe.set_route("Form", "Attendance", this.dataset.att); });
     };
     dlg.fields_dict.q.$input.on("input", (e) => paint(e.target.value));
@@ -356,7 +455,7 @@ function records(opts, title) {
 
 // ---------- live: refresh when anyone saves checks in the Attendance Checking Tool
 if (window.__acd_rt) frappe.realtime.off("attendance_checked", window.__acd_rt);
-window.__acd_rt = () => { if (document.body.contains(el) || el.isConnected) load(); };
+window.__acd_rt = () => { if (el.isConnected) load(); };
 frappe.realtime.on("attendance_checked", window.__acd_rt);
 
 load();
