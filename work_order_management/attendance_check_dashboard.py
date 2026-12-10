@@ -137,17 +137,6 @@ def get_dashboard(date=None, department=None):
         r = by_day.get(getdate(d))
         trend.append({"date": str(d), "total": int(r.total) if r else 0, "checked": int(r.checked) if r else 0})
 
-    # every record of the day (the register grid): one square per person
-    register = frappe.db.sql(
-        f"""select a.name as a, a.employee as e, a.employee_name as n, coalesce(a.department, '') as d,
-            a.status as s, if(c.name is null, 0, 1) as k, c.checked_by_name as b
-        {base} order by a.department, a.employee_name""",
-        vals,
-        as_dict=True,
-    )
-    for r in register:
-        r["b"] = " ".join((r.b or "").split())
-
     # when the checking happened: checks per hour of the day they were saved
     hours = frappe.db.sql(
         f"""select hour(c.creation) as h, date(c.creation) as day, count(*) as n
@@ -159,7 +148,6 @@ def get_dashboard(date=None, department=None):
     return {
         "date": str(date),
         "today": today(),
-        "register": register,
         "hours": [{"h": int(r.h), "day": str(r.day), "n": int(r.n)} for r in hours],
         "department": department or "",
         "total": total,
