@@ -132,3 +132,8 @@ def ensure_workflow():
 
     ensure_permit_workflow()
     frappe.db.commit()
+
+    # Attendance Check dashboard on the Shift & Attendance workspace (skipped without HRMS)
+    from work_order_management.attendance_check_dashboard import ensure as ensure_attendance_dashboard
+
+    ensure_attendance_dashboard()
