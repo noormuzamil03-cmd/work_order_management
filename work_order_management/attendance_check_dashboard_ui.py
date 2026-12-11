@@ -44,6 +44,20 @@ BLOCK_HTML = """
     </button>
   </section>
 
+  <div class="acd-cols even">
+    <section class="acd-card">
+      <div class="acd-ch"><h3>Last seven days</h3><span class="acd-legend"><i class="t"></i>Attendance <i class="c"></i>Checked</span></div>
+      <div data-k="trend"></div>
+    </section>
+    <section class="acd-card">
+      <div class="acd-ch"><h3>By status</h3></div>
+      <table class="acd-tbl">
+        <thead><tr><th>Status</th><th class="n">Total</th><th class="n">Checked</th><th class="n">Left</th><th class="p">Progress</th></tr></thead>
+        <tbody data-k="status_body"></tbody>
+      </table>
+    </section>
+  </div>
+
   <div class="acd-cols">
     <section class="acd-card wide">
       <div class="acd-ch"><h3>Departments</h3><input class="acd-i find" type="search" data-f="find" placeholder="Search department" aria-label="Search department"></div>
@@ -60,20 +74,6 @@ BLOCK_HTML = """
       <div data-k="who"></div>
       <div class="acd-ch sub"><h3>Checks by hour</h3></div>
       <div data-k="hours"></div>
-    </section>
-  </div>
-
-  <div class="acd-cols even">
-    <section class="acd-card">
-      <div class="acd-ch"><h3>Last seven days</h3><span class="acd-legend"><i class="t"></i>Attendance <i class="c"></i>Checked</span></div>
-      <div data-k="trend"></div>
-    </section>
-    <section class="acd-card">
-      <div class="acd-ch"><h3>By status</h3></div>
-      <table class="acd-tbl">
-        <thead><tr><th>Status</th><th class="n">Total</th><th class="n">Checked</th><th class="n">Left</th><th class="p">Progress</th></tr></thead>
-        <tbody data-k="status_body"></tbody>
-      </table>
     </section>
   </div>
 
