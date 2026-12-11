@@ -9,8 +9,8 @@
 #                         * assignee gets a popup with the reason
 #
 # Who may confirm is fixed when the work is sent (confirm_users on the Completion):
-#   active users of the requesting department and its sub-departments who have the
-#   Work Order User role; if none, the person who raised the slip.
+#   the person who raised the slip, plus active users of the requesting department and
+#   its sub-departments, all with the Work Order User role.
 
 import json
 
@@ -36,11 +36,10 @@ def confirm_users_for(doc):
         SLIP, doc.work_order_slip, ["owner", "requested_by", "requesting_department"], as_dict=True
     ) or frappe._dict()
     dept = doc.requesting_department or slip.requesting_department
-    users = users_with_role(department_users(dept), USER_ROLE) if dept else []
-    if not users:
-        users = [u for u in (slip.requested_by, slip.owner) if u and u not in ("Administrator", "Guest")]
-        users = frappe.get_all("User", filters={"name": ["in", users or [""]], "enabled": 1}, pluck="name")
-    return sorted(set(users))
+    # The person who raised the slip always confirms; plus the department's Work Order Users
+    raised_by = [u for u in (slip.requested_by, slip.owner) if u and u not in ("Administrator", "Guest")]
+    users = users_with_role((department_users(dept) if dept else []) + raised_by, USER_ROLE) or raised_by
+    return sorted(set(frappe.get_all("User", filters={"name": ["in", users or [""]], "enabled": 1}, pluck="name")))
 
 
 def allowed_users(doc):
