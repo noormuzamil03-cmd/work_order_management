@@ -58,13 +58,31 @@ def _dept_sql(alias, user):
     return f"({alias}.`docstatus` = 1 and {alias}.`assigned_department` in ({values}))"
 
 
+def _confirm_sql(alias, user):
+    """Completions the user's department was asked to confirm (requesting department)."""
+    like = frappe.db.escape(f'%"{user}"%')
+    return f"{alias}.`confirm_users` like {like}"
+
+
 def _visible_slip_sql(alias, user):
-    """Own / assigned slips, plus submitted slips assigned to the user's department."""
+    """Own / assigned slips, plus submitted slips assigned to the user's department,
+    plus slips whose work the user's department was asked to confirm."""
     conditions = [_mine_sql(alias, user)]
     dept = _dept_sql(alias, user)
     if dept:
         conditions.append(dept)
+    conditions.append(
+        f"{alias}.`name` in (select c.work_order_slip from `tabWork Order Completion` c "
+        f"where {_confirm_sql('c', user)})"
+    )
     return "(" + " or ".join(conditions) + ")"
+
+
+def _is_confirmer(completion_name, user):
+    if not completion_name:
+        return False
+    users = frappe.db.get_value(COMPLETION, completion_name, "confirm_users") or ""
+    return f'"{user}"' in users
 
 
 def _is_department_slip(doc, user):
@@ -124,12 +142,16 @@ def slip_has_permission(doc, ptype=None, user=None):
         return None  # normal role permissions apply
     if _is_mine(doc, user) or _is_department_slip(doc, user):
         return None
+    if _is_confirmer(doc.get("work_order_completion"), user):
+        return None
     return False
 
 
 def completion_has_permission(doc, ptype=None, user=None):
     user = user or frappe.session.user
     if has_full_access(user) or doc.is_new() or _is_mine(doc, user):
+        return None
+    if f'"{user}"' in (doc.get("confirm_users") or ""):
         return None
     slip_name = doc.get("work_order_slip")
     if slip_name and frappe.db.exists(SLIP, slip_name):

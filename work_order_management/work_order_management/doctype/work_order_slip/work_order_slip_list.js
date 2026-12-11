@@ -4,16 +4,18 @@
 //      - Pending (kaam baqi)          : rangeen patti (Normal neela, Urgent narangi, Emergency laal)
 //      - Awaiting Approval (kaam ho chuka, approver ke paas) : grey, department ke khilaf nahi
 //  * Upar banner + "My Department Pending" button
+//  * Requesting department: "waiting for your confirmation" banner (kaam ho gaya, check kar ke confirm karein)
 
 var WOS_LIST_COLORS = {
 	"Not Started": "gray",
 	"In Progress": "blue",
+	"Pending Confirmation": "purple",
 	"Pending Approval": "orange",
 	"Rework Required": "red",
 	"Completed": "green",
 };
 var WOS_PENDING_API = "work_order_management.dept_alerts.get_my_pending";
-var wos_mine = { departments: [], labels: [], pending: {}, awaiting: {} };
+var wos_mine = { departments: [], labels: [], pending: {}, awaiting: {}, to_confirm: {} };
 
 frappe.listview_settings["Work Order Slip"] = {
 	add_fields: ["work_status", "priority", "assigned_department"],
@@ -21,7 +23,8 @@ frappe.listview_settings["Work Order Slip"] = {
 	get_indicator(doc) {
 		if (doc.docstatus === 0) return [__("Draft"), "red", "docstatus,=,0"];
 		if (doc.docstatus === 2) return [__("Cancelled"), "red", "docstatus,=,2"];
-		const label = doc.work_status === "Pending Approval" ? __("Awaiting Approval") : __(doc.work_status);
+		const label = doc.work_status === "Pending Approval" ? __("Awaiting Approval")
+			: doc.work_status === "Pending Confirmation" ? __("Awaiting Confirmation") : __(doc.work_status);
 		return [label, WOS_LIST_COLORS[doc.work_status] || "blue", "work_status,=," + doc.work_status];
 	},
 
@@ -41,8 +44,10 @@ frappe.listview_settings["Work Order Slip"] = {
 					labels: r.labels || [],
 					pending: map(r.pending),
 					awaiting: map(r.awaiting),
+					to_confirm: Object.fromEntries((r.to_confirm || []).map((c) => [c.work_order_slip, c])),
 				};
 				wos_render_banner(listview);
+				wos_render_confirm_banner(listview);
 				wos_highlight_rows(listview);
 			})
 			.catch(() => {});
@@ -58,7 +63,7 @@ function wos_show_only_mine(listview) {
 		listview.filter_area.add([
 			["Work Order Slip", "docstatus", "=", 1],
 			["Work Order Slip", "assigned_department", "in", wos_mine.departments],
-			["Work Order Slip", "work_status", "not in", ["Completed", "Pending Approval"]],
+			["Work Order Slip", "work_status", "not in", ["Completed", "Pending Approval", "Pending Confirmation"]],
 		])
 	);
 }
@@ -102,15 +107,56 @@ function wos_render_banner(listview) {
 	host.prepend($b);
 }
 
+function wos_render_confirm_banner(listview) {
+	const host = listview.$frappe_list || listview.page.main;
+	host.find(".wos-confirm-banner").remove();
+	const rows = Object.values(wos_mine.to_confirm);
+	if (!rows.length) return;
+	const esc = frappe.utils.escape_html;
+	const dur = (h) => (h == null ? "" : h >= 24 ? __("{0} d", [Math.floor(h / 24)]) : __("{0} h", [h]));
+	const short = (d) => (d || "").replace(/ - [^-]+$/, "");
+	const oldest = rows[0];
+	const $b = $(`
+		<div class="wos-banner wos-confirm-banner">
+			<div class="wos-count">${rows.length}</div>
+			<div class="wos-text">
+				<div class="wos-title">${__("{0} work order(s) waiting for your confirmation", [rows.length])}</div>
+				<div class="wos-sub">${__("The work is done. Open each one, check it, then use Actions → Confirm Work Done or Not Satisfied.")}
+					${oldest && oldest.waiting_hours != null ? " " + __("Oldest waiting {0}.", [dur(oldest.waiting_hours)]) : ""}</div>
+				<div class="wos-confirm-list">${rows.slice(0, 6).map((c) => `
+					<a href="#" data-c="${esc(c.name)}"><b>${esc(c.work_order_slip)}</b>
+						<span>${esc(c.machine_name || "")}</span>
+						<span class="text-muted">${esc(short(c.assigned_department))}${c.waiting_hours != null ? " · " + esc(dur(c.waiting_hours)) : ""}</span></a>`).join("")}
+					${rows.length > 6 ? `<span class="text-muted">${__("and {0} more", [rows.length - 6])}</span>` : ""}
+				</div>
+			</div>
+			<button class="btn btn-sm btn-primary wos-show-confirm">${__("Show only these")}</button>
+		</div>`);
+	$b.find("[data-c]").on("click", (e) => {
+		e.preventDefault();
+		frappe.set_route("Form", "Work Order Completion", $(e.currentTarget).attr("data-c"));
+	});
+	$b.find(".wos-show-confirm").on("click", () =>
+		listview.filter_area.clear(false).then(() =>
+			listview.filter_area.add([["Work Order Slip", "name", "in", rows.map((c) => c.work_order_slip)]])
+		)
+	);
+	host.prepend($b);
+}
+
 function wos_highlight_rows(listview) {
 	listview.$result.find(".list-row-container").each((_, el) => {
 		const $el = $(el);
 		const name = $el.find("[data-name]").first().attr("data-name");
 		const p = wos_mine.pending[name];
 		const a = wos_mine.awaiting[name];
-		$el.removeClass("wos-pending wos-awaiting wos-p-Normal wos-p-Urgent wos-p-Emergency");
+		const c = wos_mine.to_confirm[name];
+		$el.removeClass("wos-pending wos-awaiting wos-confirm wos-p-Normal wos-p-Urgent wos-p-Emergency");
 		$el.find(".wos-tag").remove();
-		if (p) {
+		if (c) {
+			$el.addClass("wos-confirm");
+			$el.find(".list-subject").first().append(`<span class="wos-tag wos-tag-confirm"><span class="wos-dot"></span>${__("Your confirmation needed")}</span>`);
+		} else if (p) {
 			$el.addClass("wos-pending wos-p-" + (p.priority || "Normal"));
 			const label = p.priority && p.priority !== "Normal"
 				? __("{0} · Pending", [__(p.priority)])
@@ -125,8 +171,8 @@ function wos_highlight_rows(listview) {
 }
 
 function wos_add_list_css() {
-	if (document.getElementById("wos-dept-css-v2")) return;
-	$(`<style id="wos-dept-css-v2">
+	if (document.getElementById("wos-dept-css-v3")) return;
+	$(`<style id="wos-dept-css-v3">
 		.wos-banner { display:flex; align-items:center; gap:14px; margin:0 0 12px; padding:12px 16px;
 			border:1px solid var(--border-color); border-left:4px solid var(--blue-500,#3b82f6);
 			border-radius:10px; background:var(--card-bg,#fff); }
@@ -141,6 +187,14 @@ function wos_add_list_css() {
 		.wos-banner .wos-title { font-weight:600; color:var(--text-color); }
 		.wos-banner .wos-sub { font-size:12.5px; color:var(--text-muted); margin-top:2px; }
 		.wos-banner .wos-chips { display:flex; gap:6px; flex-wrap:wrap; }
+		.wos-confirm-banner { border-left-color:var(--purple-500,#8b5cf6); align-items:flex-start; }
+		.wos-confirm-banner .wos-count { background:var(--purple-50,#f5f3ff); color:var(--purple-600,#7c3aed); }
+		.wos-confirm-list { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:12.5px; }
+		.wos-confirm-list a { display:inline-flex; gap:6px; align-items:baseline; color:var(--text-color); }
+		.wos-confirm-list a:hover b { text-decoration:underline; }
+		.wos-confirm > .list-row { background:color-mix(in srgb, var(--purple-500,#8b5cf6) 8%, transparent);
+			box-shadow: inset 4px 0 0 var(--purple-500,#8b5cf6); }
+		.wos-tag.wos-tag-confirm { background:var(--purple-100,#ede9fe); color:var(--purple-700,#6d28d9); }
 
 		.wos-pending > .list-row { background:color-mix(in srgb, var(--blue-500,#3b82f6) 7%, transparent);
 			box-shadow: inset 4px 0 0 var(--blue-500,#3b82f6); }

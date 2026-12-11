@@ -1,6 +1,7 @@
 const WOS_COLORS = {
 	"Not Started": "gray",
 	"In Progress": "blue",
+	"Pending Confirmation": "purple",
 	"Pending Approval": "orange",
 	"Rework Required": "red",
 	"Completed": "green",
@@ -149,7 +150,8 @@ frappe.ui.form.on("Work Order Slip", {
 		}
 
 		frm.dashboard.add_indicator(
-			__("Work Status: {0}", [__(frm.doc.work_status === "Pending Approval" ? "Awaiting Approval" : frm.doc.work_status)]),
+			__("Work Status: {0}", [__(frm.doc.work_status === "Pending Approval" ? "Awaiting Approval"
+				: frm.doc.work_status === "Pending Confirmation" ? "Awaiting Confirmation" : frm.doc.work_status)]),
 			WOS_COLORS[frm.doc.work_status] || "blue"
 		);
 
@@ -167,6 +169,30 @@ function wos_set_headline(frm) {
 
 	if (status === "Completed") {
 		frm.dashboard.set_headline_alert(`<span class="indicator green">${__("Completed and approved")}</span>`, "green");
+		return;
+	}
+
+	if (status === "Pending Confirmation") {
+		const req = esc((frm.doc.requesting_department || "").replace(/ - [^-]+$/, "")) || __("the requesting department");
+		const show = (since) => {
+			const age = since ? " · " + __("waiting since {0}", [frappe.datetime.prettyDate(since)]) : "";
+			const link = frm.doc.work_order_completion
+				? ` <a href="/app/work-order-completion/${encodeURIComponent(frm.doc.work_order_completion)}">${__("Open to confirm")}</a>`
+				: "";
+			frm.dashboard.set_headline_alert(
+				`<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+					<span class="indicator-pill purple">${__("Awaiting Confirmation")}</span>
+					<span>${__("Work done by {0}. Waiting for {1} to confirm.", [`<b>${dept}</b>`, `<b>${req}</b>`])}${link}</span>
+					<span class="text-muted">${age}</span>
+				</div>`,
+				"purple"
+			);
+		};
+		if (!frm.doc.work_order_completion) return show(null);
+		frappe.db
+			.get_value("Work Order Completion", frm.doc.work_order_completion, "confirmation_since")
+			.then((r) => show((r.message || {}).confirmation_since))
+			.catch(() => show(null));
 		return;
 	}
 

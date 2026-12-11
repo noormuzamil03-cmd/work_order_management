@@ -65,10 +65,11 @@
 		var p = mm < 10 ? "0" + mm : "" + mm;
 		return d ? d + "d " + hh + "h " + p + "m" : (hh ? hh + "h " + p + "m" : mm + "m");
 	};
-	var label_status = function (s) { return s === "Pending Approval" ? "Awaiting Approval" : s; };
+	var label_status = function (s) { return s === "Pending Approval" ? "Awaiting Approval" : (s === "Pending Confirmation" ? "Awaiting Confirmation" : s); };
+	var is_waiting = function (s) { return s === "Pending Approval" || s === "Pending Confirmation"; };
 	var pill_cls = function (s) {
 		if (s === "Completed") { return "p-done"; }
-		if (s === "Pending Approval") { return "p-wait"; }
+		if (is_waiting(s)) { return "p-wait"; }
 		if (s === "In Progress") { return "p-prog"; }
 		return "p-open";
 	};
@@ -81,20 +82,20 @@
 
 	rows.forEach(function (r) {
 		var s = r.status;
-		if (s === "Completed") { completed++; } else if (s === "Pending Approval") { awaiting++; } else { open++; }
+		if (s === "Completed") { completed++; } else if (is_waiting(s)) { awaiting++; } else { open++; }
 		rework += (r.rework_count || 0);
 		if (r.complaint_type === "Repeated") { repeated++; }
 		if (r.priority === "Urgent" || r.priority === "Emergency") { urgent++; }
-		if ((s === "Completed" || s === "Pending Approval") && r.repair_h !== null && r.repair_h !== undefined) { rep_sum += r.repair_h; rep_n++; }
+		if ((s === "Completed" || is_waiting(s)) && r.repair_h !== null && r.repair_h !== undefined) { rep_sum += r.repair_h; rep_n++; }
 		if (s === "Completed" && r.wait_h !== null && r.wait_h !== undefined) { wait_sum += r.wait_h; wait_n++; }
 
 		var k = short(r.receiving_department);
 		if (!depts[k]) { depts[k] = { name: k, total: 0, done: 0, wait: 0, open: 0, urg: 0, rs: 0, rn: 0, ws: 0, wn: 0, rw: 0 }; order.push(k); }
 		var d = depts[k];
 		d.total++;
-		if (s === "Completed") { d.done++; } else if (s === "Pending Approval") { d.wait++; } else { d.open++; }
+		if (s === "Completed") { d.done++; } else if (is_waiting(s)) { d.wait++; } else { d.open++; }
 		if (r.priority === "Urgent" || r.priority === "Emergency") { d.urg++; }
-		if ((s === "Completed" || s === "Pending Approval") && r.repair_h !== null && r.repair_h !== undefined) { d.rs += r.repair_h; d.rn++; }
+		if ((s === "Completed" || is_waiting(s)) && r.repair_h !== null && r.repair_h !== undefined) { d.rs += r.repair_h; d.rn++; }
 		if (s === "Completed" && r.wait_h !== null && r.wait_h !== undefined) { d.ws += r.wait_h; d.wn++; }
 		d.rw += (r.rework_count || 0);
 

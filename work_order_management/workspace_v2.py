@@ -245,7 +245,7 @@ const $ = (s) => el.querySelector(s);
 const $$ = (s, box) => (box || el).querySelectorAll(s);
 const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 const SLIP = "Work Order Slip";
-const NOT_PENDING = ["Completed", "Pending Approval"];
+const NOT_PENDING = ["Completed", "Pending Approval", "Pending Confirmation"];
 const API = "work_order_management.dept_alerts.";
 const short = (d) => (d || "").replace(/ - [^-]+$/, "");
 const dur = (h) => {

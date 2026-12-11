@@ -9,9 +9,11 @@ from frappe.utils import get_datetime, now_datetime, time_diff_in_hours
 DOCTYPE = "Work Order Slip"
 COMPLETION = "Work Order Completion"
 AWAITING = "Pending Approval"
+CONFIRMING = "Pending Confirmation"
 # Department ke liye "pending" sirf woh jin par kaam abhi baqi hai.
-# "Pending Approval" = kaam ho chuka, approver ke paas hai -> department ke khilaf nahi ginna.
-DONE_STATUSES = ("Completed", AWAITING)
+# "Pending Confirmation" = kaam ho chuka, requesting department ke paas confirm ke liye
+# "Pending Approval"     = kaam ho chuka, approver ke paas hai -> department ke khilaf nahi ginna.
+DONE_STATUSES = ("Completed", AWAITING, CONFIRMING)
 
 
 def department_tree(department):
@@ -95,8 +97,11 @@ def get_my_pending() -> dict:
         if d
     ]
     depts = sorted({x for d in own for x in department_tree(d)})
+    from work_order_management.requester_confirmation import get_my_confirmations
+
+    to_confirm = get_my_confirmations()["rows"]
     if not depts:
-        return {"departments": [], "labels": [], "pending": []}
+        return {"departments": [], "labels": [], "pending": [], "to_confirm": to_confirm}
 
     pending = frappe.get_list(
         DOCTYPE,
@@ -122,6 +127,7 @@ def get_my_pending() -> dict:
         "labels": [d.rsplit(" - ", 1)[0] for d in own],
         "pending": pending,
         "awaiting": awaiting,
+        "to_confirm": to_confirm,
     }
 
 
@@ -165,6 +171,8 @@ def get_department_overview() -> dict:
                                   "total": 0, "urgent": 0, "awaiting": 0})
         if r.work_status == AWAITING:
             d["awaiting"] += r.count
+            continue
+        if r.work_status == CONFIRMING:
             continue
         d["total"] += r.count
         if r.priority in ("Urgent", "Emergency"):
@@ -296,6 +304,8 @@ def get_department_snapshot(department: str | None = None) -> dict:
         status[st] = status.get(st, 0) + 1
         if st == AWAITING:
             awaiting_rows.append(r)
+            continue
+        if st == CONFIRMING:
             continue
         r["age_hours"] = round(max(time_diff_in_hours(now, r.creation), 0), 1)
         for key, lo, hi in AGE_BUCKETS:

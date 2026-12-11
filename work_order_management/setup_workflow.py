@@ -5,14 +5,22 @@ WF_NAME = "Work Order Completion Approval"
 USER_ROLE = "Work Order User"
 APPROVER_ROLE = "Work Order Approver"
 
+CONFIRMING = "Pending Confirmation"
+SEND = "Send to Requester"
+CONFIRM = "Confirm Work Done"
+RETURN = "Not Satisfied"
+# Only someone from the requesting department (listed in confirm_users) may confirm or return
+REQUESTER_ONLY = '(\'"\' + frappe.session.user + \'"\') in (doc.confirm_users or "") or frappe.session.user == "Administrator"'
+
 STATES = [
     ("Draft", ""),
+    (CONFIRMING, "Info"),
     ("Pending Approval", "Warning"),
     ("Rework Required", "Danger"),
     ("Approved", "Success"),
     ("Cancelled", "Inverse"),
 ]
-ACTIONS = ["Send for Approval", "Approve", "Send Back for Rework", "Cancel"]
+ACTIONS = ["Send for Approval", SEND, CONFIRM, RETURN, "Approve", "Send Back for Rework", "Cancel"]
 LOCK = "eval:doc.workflow_state != 'Pending Approval'"
 
 
@@ -74,7 +82,7 @@ def update_doctypes():
     slip = frappe.get_doc("DocType", "Work Order Slip")
     for f in slip.fields:
         if f.fieldname == "work_status":
-            f.options = "Not Started\nIn Progress\nPending Approval\nRework Required\nCompleted"
+            f.options = "Not Started\nIn Progress\nPending Confirmation\nPending Approval\nRework Required\nCompleted"
     _add_perm(slip, {"role": APPROVER_ROLE, "read": 1, "print": 1, "report": 1, "export": 1})
     slip.save()
     print("DocTypes updated")
@@ -93,16 +101,13 @@ def create_workflow():
         "workflow_state_field": "workflow_state",
         "states": [
             {"state": "Draft", "doc_status": "0", "allow_edit": USER_ROLE},
+            {"state": CONFIRMING, "doc_status": "0", "allow_edit": USER_ROLE},
             {"state": "Pending Approval", "doc_status": "0", "allow_edit": APPROVER_ROLE},
             {"state": "Rework Required", "doc_status": "0", "allow_edit": USER_ROLE},
             {"state": "Approved", "doc_status": "1", "allow_edit": APPROVER_ROLE},
             {"state": "Cancelled", "doc_status": "2", "allow_edit": "System Manager"},
         ],
-        "transitions": [
-            {"state": "Draft", "action": "Send for Approval", "next_state": "Pending Approval",
-             "allowed": USER_ROLE, "allow_self_approval": 1},
-            {"state": "Rework Required", "action": "Send for Approval", "next_state": "Pending Approval",
-             "allowed": USER_ROLE, "allow_self_approval": 1},
+        "transitions": REQUESTER_TRANSITIONS + [
             {"state": "Pending Approval", "action": "Approve", "next_state": "Approved",
              "allowed": APPROVER_ROLE, "allow_self_approval": 1,
              "condition": "doc.work_status == 'Completed'"},
@@ -113,6 +118,57 @@ def create_workflow():
         ],
     }).insert()
     print(f"Workflow '{WF_NAME}' created")
+
+
+# Assignee -> requesting department -> approver
+REQUESTER_TRANSITIONS = [
+    {"state": "Draft", "action": SEND, "next_state": CONFIRMING, "allowed": USER_ROLE, "allow_self_approval": 1},
+    {"state": "Rework Required", "action": SEND, "next_state": CONFIRMING, "allowed": USER_ROLE,
+     "allow_self_approval": 1},
+    {"state": CONFIRMING, "action": CONFIRM, "next_state": "Pending Approval", "allowed": USER_ROLE,
+     "allow_self_approval": 1, "condition": REQUESTER_ONLY},
+    {"state": CONFIRMING, "action": RETURN, "next_state": "Rework Required", "allowed": USER_ROLE,
+     "allow_self_approval": 1, "condition": REQUESTER_ONLY},
+]
+
+
+def add_requester_confirmation():
+    """Upgrade the live workflow in place (runs on every migrate, safe to repeat):
+    adds the "Pending Confirmation" stage and its actions, and routes the assignee's
+    "Send for Approval" through the requesting department. Everything else is kept as it is."""
+    if not frappe.db.exists("Workflow", WF_NAME):
+        return
+    wf = frappe.get_doc("Workflow", WF_NAME)
+    changed = False
+
+    if not any(s.state == CONFIRMING for s in wf.states):
+        row = wf.append("states", {"state": CONFIRMING, "doc_status": "0", "allow_edit": USER_ROLE})
+        states = [s for s in wf.states if s is not row]
+        after = next((i for i, s in enumerate(states) if s.state == "Draft"), -1)
+        states.insert(after + 1, row)
+        wf.states = states
+        changed = True
+
+    # The assignee no longer sends straight to the approver
+    keep = [t for t in wf.transitions
+            if not (t.action == "Send for Approval" and t.state in ("Draft", "Rework Required")
+                    and t.next_state == "Pending Approval")]
+    if len(keep) != len(wf.transitions):
+        wf.transitions = keep
+        changed = True
+
+    for t in REQUESTER_TRANSITIONS:
+        if not any(x.state == t["state"] and x.action == t["action"] for x in wf.transitions):
+            wf.append("transitions", t)
+            changed = True
+
+    if changed:
+        for i, s in enumerate(wf.states, 1):
+            s.idx = i
+        for i, t in enumerate(wf.transitions, 1):
+            t.idx = i
+        wf.save(ignore_permissions=True)
+        print("Workflow: requester confirmation added")
 
 
 def create():
@@ -128,6 +184,7 @@ def ensure_workflow():
     create_masters()
     if not frappe.db.exists("Workflow", WF_NAME):
         create_workflow()
+    add_requester_confirmation()
     from work_order_management.permit_workflow import ensure as ensure_permit_workflow
 
     ensure_permit_workflow()

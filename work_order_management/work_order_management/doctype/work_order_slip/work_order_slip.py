@@ -32,7 +32,7 @@ class WorkOrderSlip(Document):
         shift: DF.Link | None
         time: DF.Time | None
         work_order_completion: DF.Link | None
-        work_status: DF.Literal["Not Started", "In Progress", "Pending Approval", "Rework Required", "Completed"]
+        work_status: DF.Literal["Not Started", "In Progress", "Pending Confirmation", "Pending Approval", "Rework Required", "Completed"]
     # end: auto-generated types
 
     def before_insert(self):

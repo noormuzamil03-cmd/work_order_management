@@ -1,7 +1,8 @@
 # Daily Work Orders Report
 #
 # Har work order ka waqt teen hisson mein:
-#   Repair Time   : fault -> kaam approval ke liye bheja (department ka waqt; pehle ke approval waits minus)
+#   Repair Time   : fault -> kaam ho gaya / requester ko bheja (department ka waqt; pehle ke confirmation
+#                   aur approval waits minus)
 #   Approval Wait : approval ke liye bheja -> approve hua (approver ka waqt, sab rounds)
 #   Total         : fault -> approve
 # Jo kaam abhi chal raha hai us ka waqt "abhi tak" ginta hai (open / waiting).
@@ -15,7 +16,8 @@ from frappe.utils import flt, get_datetime, now_datetime, time_diff_in_hours
 
 from work_order_management.permissions import slip_condition_for
 
-WORK_DONE = ("Pending Approval", "Completed")
+CONFIRMING = "Pending Confirmation"
+WORK_DONE = (CONFIRMING, "Pending Approval", "Completed")
 OPEN_STATUSES = ("Not Started", "In Progress", "Rework Required")
 
 
@@ -72,7 +74,7 @@ def get_data(filters):
         params["to_date"] = filters.to_date
 
     if filters.status == "Open":
-        conditions.append("IFNULL(s.work_status, '') NOT IN ('Completed', 'Pending Approval')")
+        conditions.append("IFNULL(s.work_status, '') NOT IN ('Completed', 'Pending Approval', 'Pending Confirmation')")
     elif filters.status == "Not Completed":
         conditions.append("IFNULL(s.work_status, '') != 'Completed'")
     elif filters.status:
@@ -99,7 +101,7 @@ def get_data(filters):
             c.completion_date AS ok_date, c.completion_time AS ok_time,
             c.remarks, c.complaint_type, c.approved_by,
             c.downtime_hours, c.approval_wait_hours, c.total_hours, c.rework_count,
-            c.pending_since, c.approved_on,
+            c.pending_since, c.approved_on, c.confirmation_wait_hours,
             (SELECT GROUP_CONCAT(ce.employee_name ORDER BY ce.idx SEPARATOR ', ')
              FROM `tabWork Order Completion Employee` ce WHERE ce.parent = c.name) AS completed_by_names
         FROM `tabWork Order Slip` s
@@ -125,7 +127,7 @@ def get_data(filters):
             r.approved_by_name = names[r.approved_by]
         set_times(r)
         for k in ("ok_date", "ok_time", "downtime_hours", "approval_wait_hours", "total_hours",
-                  "pending_since", "approved_on", "approved_by"):
+                  "pending_since", "approved_on", "approved_by", "confirmation_wait_hours"):
             r.pop(k, None)
     return rows
 
@@ -156,8 +158,19 @@ def set_times(r):
     now = now_datetime()
     fault, ok = r.fault_at, r.ok_at
     wait_closed = flt(r.approval_wait_hours)
+    confirm_closed = flt(r.confirmation_wait_hours)
 
-    if r.status in WORK_DONE and ok:
+    if r.status == CONFIRMING and ok:
+        # kaam ho chuka, requesting department ke confirm ka intezar
+        repair = flt(r.downtime_hours) or max(time_diff_in_hours(ok, fault) - wait_closed - confirm_closed, 0)
+        total = time_diff_in_hours(now, fault)
+        r.repair_h, r.total_h, r.stage = round(repair, 2), round(total, 2), "confirming"
+        r.downtime = human(repair)
+        if wait_closed:
+            r.wait_h = round(wait_closed, 2)
+            r.approval_wait = human(wait_closed)
+        r.total_time = human(total, " · running")
+    elif r.status in WORK_DONE and ok:
         repair = flt(r.downtime_hours) or max(time_diff_in_hours(ok, fault) - wait_closed, 0)
         r.repair_h = round(repair, 2)
         r.downtime = human(repair)
@@ -176,7 +189,7 @@ def set_times(r):
             r.approval_wait = human(wait)
             r.total_time = human(total) if total else ""
     else:
-        repair = max(time_diff_in_hours(now, fault) - wait_closed, 0)
+        repair = max(time_diff_in_hours(now, fault) - wait_closed - confirm_closed, 0)
         total = time_diff_in_hours(now, fault)
         r.repair_h, r.total_h, r.stage = round(repair, 2), round(total, 2), "repair_open"
         r.downtime = human(repair, " · open")
@@ -196,6 +209,7 @@ def get_summary(data):
     total = len(data)
     completed = [r for r in data if r.status == "Completed"]
     awaiting = [r for r in data if r.status == "Pending Approval"]
+    confirming = [r for r in data if r.status == CONFIRMING]
     open_ = [r for r in data if r.status in OPEN_STATUSES]
     done = [r for r in data if r.status in WORK_DONE and r.repair_h is not None]
     rework = sum(r.rework_count or 0 for r in data)
@@ -207,6 +221,7 @@ def get_summary(data):
     return [
         {"value": total, "label": _("Total Work Orders"), "datatype": "Int", "indicator": "Blue"},
         {"value": len(completed), "label": _("Completed"), "datatype": "Int", "indicator": "Green"},
+        {"value": len(confirming), "label": _("Awaiting Confirmation"), "datatype": "Int", "indicator": "Purple"},
         {"value": len(awaiting), "label": _("Awaiting Approval"), "datatype": "Int", "indicator": "Orange"},
         {"value": len(open_), "label": _("Open (Repair Pending)"), "datatype": "Int", "indicator": "Red"},
         {"value": human(avg_repair) if avg_repair is not None else "–", "label": _("Avg Repair Time"), "datatype": "Data", "indicator": "Blue"},

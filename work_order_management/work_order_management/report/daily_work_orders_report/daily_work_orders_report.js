@@ -6,7 +6,7 @@ frappe.query_reports["Daily Work Orders Report"] = {
 			fieldname: "status",
 			label: __("Status"),
 			fieldtype: "Select",
-			options: ["", "Open", "Not Completed", "Not Started", "In Progress", "Rework Required", "Pending Approval", "Completed"].join("\n"),
+			options: ["", "Open", "Not Completed", "Not Started", "In Progress", "Rework Required", "Pending Confirmation", "Pending Approval", "Completed"].join("\n"),
 			description: __("Open = repair abhi baqi · Not Completed = open + awaiting approval"),
 		},
 		{ fieldname: "receiving_department", label: __("Receiving Department"), fieldtype: "Link", options: "Department" },
@@ -34,8 +34,9 @@ frappe.query_reports["Daily Work Orders Report"] = {
 		if (!data) return value;
 		const f = column.fieldname;
 		if (f === "status") {
-			const colors = { "Not Started": "gray", "In Progress": "blue", "Pending Approval": "orange", "Rework Required": "red", Completed: "green" };
-			const label = data.status === "Pending Approval" ? __("Awaiting Approval") : value;
+			const colors = { "Not Started": "gray", "In Progress": "blue", "Pending Confirmation": "purple", "Pending Approval": "orange", "Rework Required": "red", Completed: "green" };
+			const label = data.status === "Pending Approval" ? __("Awaiting Approval")
+				: data.status === "Pending Confirmation" ? __("Awaiting Confirmation") : value;
 			return `<span class="indicator-pill ${colors[data.status] || "gray"}">${label}</span>`;
 		}
 		if (f === "priority" && data.priority !== "Normal") {

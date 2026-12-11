@@ -189,5 +189,9 @@ def generic_payload(a):
             [_("HSE employee"), d.employee_name or ""],
             [_("Date"), f"{frappe.utils.formatdate(d.date)} {str(d.time or '')[:5]}" if d.date else ""],
         ]
+    elif a.reference_doctype == "Work Order Completion":
+        from work_order_management.requester_confirmation import payload_extra
+
+        base.update(payload_extra(a))
     base["rows"] = [r for r in base["rows"] if r[1]]
     return base

@@ -47,6 +47,15 @@
   "time_summary_html",
   "sb_remarks",
   "remarks",
+  "sb_confirm",
+  "requester_remarks",
+  "cb_confirm",
+  "confirmed_by",
+  "confirmed_on",
+  "returned_count",
+  "confirmation_wait_hours",
+  "confirmation_since",
+  "confirm_users",
   "sb_approval",
   "approver_remarks",
   "cb_approval",
@@ -398,13 +407,83 @@
    "fieldname": "time_summary_html",
    "fieldtype": "HTML",
    "label": "Time Summary"
+  },
+  {
+   "fieldname": "sb_confirm",
+   "fieldtype": "Section Break",
+   "label": "Requesting Department Confirmation",
+   "depends_on": "eval:doc.workflow_state=='Pending Confirmation' || doc.confirmed_by || doc.requester_remarks"
+  },
+  {
+   "fieldname": "requester_remarks",
+   "fieldtype": "Small Text",
+   "label": "Requester Remarks",
+   "read_only_depends_on": "eval:doc.workflow_state != 'Pending Confirmation'",
+   "description": "Required when the requesting department returns the work as Not Satisfied",
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_confirm",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "confirmed_by",
+   "fieldtype": "Link",
+   "label": "Confirmed By",
+   "options": "User",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "confirmed_on",
+   "fieldtype": "Datetime",
+   "label": "Confirmed On",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "returned_count",
+   "fieldtype": "Int",
+   "label": "Returned by Requester",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "confirmation_wait_hours",
+   "fieldtype": "Float",
+   "label": "Confirmation Wait (Hours)",
+   "read_only": 1,
+   "hidden": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "confirmation_since",
+   "fieldtype": "Datetime",
+   "label": "Pending Confirmation Since",
+   "read_only": 1,
+   "hidden": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "confirm_users",
+   "fieldtype": "Small Text",
+   "label": "Users Who Can Confirm",
+   "read_only": 1,
+   "hidden": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-28 15:00:00.000000",
+ "modified": "2026-12-11 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Order Completion",

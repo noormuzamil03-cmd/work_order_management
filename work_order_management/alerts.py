@@ -18,7 +18,8 @@ SLIP = "Work Order Slip"
 
 # priority -> popup kitne minute baad dobara aaye (None = sirf aik dafa)
 REPEAT_MINUTES = {"Emergency": 2, "Urgent": 5, "Normal": None}
-DONE_STATUSES = ("Pending Approval", "Completed")
+# kaam ho chuka (requester ya approver ke paas): assignee ka popup band
+DONE_STATUSES = ("Pending Confirmation", "Pending Approval", "Completed")
 
 
 def short(dept):
