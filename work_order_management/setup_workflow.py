@@ -188,6 +188,11 @@ def ensure_workflow():
     from work_order_management.permit_workflow import ensure as ensure_permit_workflow
 
     ensure_permit_workflow()
+
+    # Work Order Management command center: keep its block in step with the code (layout untouched)
+    from work_order_management.workspace_v2 import update_block
+
+    update_block()
     frappe.db.commit()
 
     # Attendance Check dashboard on the Shift & Attendance workspace (skipped without HRMS)

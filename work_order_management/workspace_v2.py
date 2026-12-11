@@ -65,12 +65,24 @@ BLOCK_HTML = """
     </div>
   </header>
 
+  <section class="wom-card wom-flow">
+    <div class="wom-head">
+      <div>
+        <div class="wom-title">Work order flow</div>
+        <div class="wom-sub">Every work order moves through these steps. Click a step to see its work orders.</div>
+      </div>
+    </div>
+    <ol class="wom-steps"><li class="wom-empty">Loading…</li></ol>
+    <div class="wom-flow-back"><i class="dot r"></i>Not satisfied (requesting department) or Send Back (approver) returns the work to Repair.</div>
+  </section>
+
   <section class="wom-strip">
     <button class="wom-m" data-go="pending"><span class="l"><i class="dot b"></i>Pending work</span><span class="v" data-k="pending">–</span><span class="n">With departments</span></button>
     <button class="wom-m" data-go="urgent"><span class="l"><i class="dot r"></i>Urgent / Emergency</span><span class="v" data-k="urgent">–</span><span class="n">Pending, high priority</span></button>
     <button class="wom-m" data-go="awaiting"><span class="l"><i class="dot o"></i>Awaiting approval</span><span class="v" data-k="awaiting">–</span><span class="n" data-k="awaiting_note">Work done, with approver</span></button>
     <div class="wom-m"><span class="l"><i class="dot c"></i>Avg repair time</span><span class="v" data-k="avg_repair">–</span><span class="n" data-k="avg_note">Last 30 days</span></div>
-    <div class="wom-m"><span class="l"><i class="dot p"></i>Avg approval wait</span><span class="v" data-k="avg_wait">–</span><span class="n">Last 30 days</span></div>
+    <div class="wom-m"><span class="l"><i class="dot v"></i>Avg confirmation wait</span><span class="v" data-k="avg_confirm">–</span><span class="n">Requesting department</span></div>
+    <div class="wom-m"><span class="l"><i class="dot o"></i>Avg approval wait</span><span class="v" data-k="avg_wait">–</span><span class="n">Last 30 days</span></div>
   </section>
 
   <section class="wom-card wom-board">
@@ -79,6 +91,17 @@ BLOCK_HTML = """
       <div class="wom-dlist"><div class="wom-empty">Loading…</div></div>
     </aside>
     <div class="wom-detail"><div class="wom-empty">Loading…</div></div>
+  </section>
+
+  <section class="wom-card wom-waitcard wom-confirmcard">
+    <div class="wom-head">
+      <div>
+        <div class="wom-title">Waiting for confirmation</div>
+        <div class="wom-sub wom-confirm-sub">Work is done. The requesting department checks it before it goes to the approver.</div>
+      </div>
+      <div class="wom-head-r"><button class="wom-link" data-confirming>Open in list →</button></div>
+    </div>
+    <div class="wom-confirm"><div class="wom-empty">Loading…</div></div>
   </section>
 
   <section class="wom-card wom-waitcard">
@@ -112,6 +135,7 @@ BLOCK_CSS = """
 .wom { --line: var(--border-color); --soft: color-mix(in srgb, var(--text-color) 5%, transparent);
   --b: var(--blue-500, #3b82f6); --r: var(--red-500, #ef4444); --o: var(--orange-500, #f97316);
   --g: var(--gray-400, #9ca3af); --c: var(--cyan-500, #06b6d4); --p: var(--purple-500, #a855f7);
+  --v: var(--purple-600, #7c3aed); --gr: var(--green-500, #22c55e);
   color: var(--text-color); font-size: 13px; line-height: 1.45; }
 .wom * { box-sizing: border-box; }
 .wom button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
@@ -129,7 +153,7 @@ BLOCK_CSS = """
 .wom .wom-btn.primary:hover { filter:brightness(1.07); }
 
 /* KPI strip: one card, divided cells */
-.wom-strip { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); border:1px solid var(--line); border-radius:12px; background:var(--card-bg, #fff); overflow:hidden; }
+.wom-strip { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); border:1px solid var(--line); border-radius:12px; background:var(--card-bg, #fff); overflow:hidden; }
 .wom .wom-m { display:flex; flex-direction:column; gap:4px; padding:14px 18px; border-left:1px solid var(--line); }
 .wom .wom-m:first-child { border-left:0; }
 .wom button.wom-m:hover { background: var(--soft); }
@@ -139,6 +163,38 @@ BLOCK_CSS = """
 .dot { display:inline-block; width:8px; height:8px; border-radius:50%; flex:none; }
 .dot.b { background:var(--b); } .dot.r { background:var(--r); } .dot.o { background:var(--o); }
 .dot.c { background:var(--c); } .dot.p { background:var(--p); } .dot.g { background:var(--g); }
+.dot.v { background:var(--v); } .dot.gr { background:var(--gr); }
+
+/* Flow: the steps every work order passes */
+.wom-flow { padding:18px 22px 14px; margin:0 0 16px; }
+.wom-steps { list-style:none; margin:14px 0 0; padding:0; display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:0; }
+.wom-steps > li { position:relative; min-width:0; }
+.wom-steps > li + li::before { content:""; position:absolute; left:-9px; top:22px; width:10px; height:10px;
+  border-top:2px solid var(--line); border-right:2px solid var(--line); transform:rotate(45deg); }
+.wom .wom-step { display:flex; flex-direction:column; gap:3px; width:calc(100% - 16px); margin:0 8px; padding:12px 14px;
+  border:1px solid var(--line); border-top:3px solid var(--sc, var(--g)); border-radius:10px; min-height:100%; }
+.wom .wom-step:hover { background:var(--soft); }
+.wom-step .sn { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-muted); }
+.wom-step .sn i { font-style:normal; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px;
+  border-radius:50%; background:color-mix(in srgb, var(--sc, var(--g)) 15%, transparent); color:var(--sc, var(--g)); font-weight:600; font-size:11px; }
+.wom-step .st { font-weight:600; font-size:13.5px; }
+.wom-step .sv { font-size:24px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.15; }
+.wom-step.zero .sv { color:var(--text-muted); font-weight:400; }
+.wom-step .sw { font-size:12px; color:var(--text-muted); }
+.wom-step .sw b { color:var(--text-color); font-weight:600; }
+.wom-step.new .st::after { content:"New step"; margin-left:8px; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:600;
+  background:color-mix(in srgb, var(--v) 14%, transparent); color:var(--v); vertical-align:1px; }
+.wom-flow-back { display:flex; align-items:center; gap:8px; margin:12px 8px 0; font-size:12px; color:var(--text-muted); }
+@media (max-width: 1000px) { .wom-steps { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 0; }
+  .wom-steps > li + li::before { display:none; } }
+
+/* Waiting for confirmation */
+.wom-confirm { margin-top:12px; }
+.wom-tbl .you { display:inline-block; margin-left:8px; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:600;
+  background:color-mix(in srgb, var(--v) 14%, transparent); color:var(--v); }
+.wom-tbl tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--v); }
+@media (max-width: 1200px) { .wom-strip { grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .wom .wom-m:nth-child(3n+1) { border-left:0; } .wom .wom-m:nth-child(n+4) { border-top:1px solid var(--line); } }
 @media (max-width: 1000px) { .wom-strip { grid-template-columns:repeat(2, minmax(0,1fr)); }
   .wom .wom-m { border-left:0; border-top:1px solid var(--line); } }
 
@@ -179,7 +235,7 @@ BLOCK_CSS = """
 .wom-chip b { font-size:18px; font-weight:600; font-variant-numeric:tabular-nums; }
 .wom-chip span { color:var(--text-muted); }
 .wom .wom-chip:hover span { color:var(--text-color); }
-.wom-chip.r b { color:var(--r); } .wom-chip.o b { color:var(--o); }
+.wom-chip.r b { color:var(--r); } .wom-chip.o b { color:var(--o); } .wom-chip.v b { color:var(--v); }
 .wom-chip.zero b { color:var(--text-muted); }
 
 .wom-block { margin-top:20px; }
@@ -192,6 +248,7 @@ BLOCK_CSS = """
 .wom-key b { color:var(--text-color); font-weight:600; font-variant-numeric:tabular-nums; }
 .wom-key.zero b { color:var(--text-muted); font-weight:400; }
 .bg-ns { background:var(--g); } .bg-ip { background:var(--b); } .bg-rw { background:var(--r); } .bg-pa { background:var(--o); }
+.bg-pc { background:var(--v); }
 
 .wom-ages { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
 .wom .wom-age { padding:10px 14px; border-left:1px solid var(--line); }
@@ -246,6 +303,8 @@ const $$ = (s, box) => (box || el).querySelectorAll(s);
 const esc = (v) => frappe.utils.escape_html(v == null ? "" : String(v));
 const SLIP = "Work Order Slip";
 const NOT_PENDING = ["Completed", "Pending Approval", "Pending Confirmation"];
+const CONFIRMING = "Pending Confirmation";
+const COMPLETION = "Work Order Completion";
 const API = "work_order_management.dept_alerts.";
 const short = (d) => (d || "").replace(/ - [^-]+$/, "");
 const dur = (h) => {
@@ -273,6 +332,7 @@ frappe.xcall(API + "get_kpis").then((k) => {
   setk("pending", k.pending); setk("urgent", k.urgent); setk("awaiting", k.awaiting);
   setk("avg_repair", k.approved ? dur(k.avg_repair) : "–");
   setk("avg_wait", k.approved ? dur(k.avg_wait) : "–");
+  setk("avg_confirm", k.avg_confirm != null ? dur(k.avg_confirm) : "–");
   setk("avg_note", k.approved ? __("Last 30 days · {0} approved", [k.approved]) : __("No approved work yet"));
   if (k.oldest_wait != null) setk("awaiting_note", __("Oldest waiting {0}", [dur(k.oldest_wait)]));
   $(".wom-activity").innerHTML =
@@ -285,6 +345,7 @@ const STATUS = [
   { key: "Not Started", cls: "bg-ns" },
   { key: "In Progress", cls: "bg-ip" },
   { key: "Rework Required", cls: "bg-rw" },
+  { key: "Pending Confirmation", cls: "bg-pc", label: "Awaiting Confirmation" },
   { key: "Pending Approval", cls: "bg-pa", label: "Awaiting Approval" },
 ];
 const AGES = [
@@ -332,6 +393,7 @@ function render_detail() {
         <div class="wom-chips">
           ${chip("pending", s.pending, __("pending"), "")}
           ${chip("urgent", s.urgent, __("urgent"), "r")}
+          ${chip("confirming", s.confirming || 0, __("awaiting confirmation"), "v")}
           ${chip("awaiting", s.awaiting, s.oldest_wait != null ? __("awaiting approval · oldest {0}", [dur(s.oldest_wait)]) : __("awaiting approval"), "o")}
         </div>
       </div>
@@ -374,6 +436,7 @@ function render_detail() {
 
   $$("[data-f]", box).forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.f === "awaiting") return go_list(Object.assign({ work_status: "Pending Approval" }, scope_filter()));
+    if (b.dataset.f === "confirming") return go_list(Object.assign({ work_status: CONFIRMING }, scope_filter()));
     const f = Object.assign({ work_status: ["not in", NOT_PENDING] }, scope_filter());
     if (b.dataset.f === "urgent") f.priority = ["in", ["Urgent", "Emergency"]];
     go_list(f);
@@ -490,8 +553,79 @@ function plist(state) {
 $("[data-plist]").addEventListener("click", () => frappe.set_route("List", "Work Permit"));
 $("[data-pws]").addEventListener("click", () => frappe.set_route("work-permits"));
 
-frappe.xcall(API + "get_awaiting_approval").then((r) => { wait_rows = r.rows || []; render_wait(); })
-  .catch(() => { $(".wom-wait").innerHTML = empty(__("Could not load.")); });
+// ---------- Flow: count per step
+let confirm_rows = [];
+function render_flow(f) {
+  const st = f.status || {};
+  const n = (k) => st[k] || 0;
+  const oldest = (rows) => rows.reduce((m, x) => Math.max(m, x.waiting_hours || 0), 0);
+  const steps = [
+    { t: __("Assigned"), who: __("Assigned department"), v: n("Not Started"), c: "var(--g)",
+      w: __("Not started yet"), go: () => go_list({ work_status: "Not Started" }) },
+    { t: __("Repair"), who: __("Assigned department"), v: n("In Progress") + n("Rework Required"), c: "var(--b)",
+      w: n("Rework Required") ? __("{0} back for rework", [`<b>${n("Rework Required")}</b>`]) : __("Work in progress"),
+      go: () => go_list({ work_status: ["in", ["In Progress", "Rework Required"]] }) },
+    { t: __("Requester confirms"), who: __("Requesting department"), v: n(CONFIRMING), c: "var(--v)", cls: "new",
+      w: confirm_rows.length ? __("Oldest waiting {0}", [`<b>${esc(dur(oldest(confirm_rows)))}</b>`]) : __("Confirm Work Done or Not Satisfied"),
+      go: () => go_list({ work_status: CONFIRMING }) },
+    { t: __("Approval"), who: __("Approver"), v: n("Pending Approval"), c: "var(--o)",
+      w: wait_rows.length ? __("Oldest waiting {0}", [`<b>${esc(dur(oldest(wait_rows)))}</b>`]) : __("Approve or Send Back"),
+      go: () => go_list({ work_status: "Pending Approval" }) },
+    { t: __("Completed"), who: __("This month"), v: f.completed_month || 0, c: "var(--gr)",
+      w: __("Approved and closed"), go: () => go_list({ work_status: "Completed" }) },
+  ];
+  const box = $(".wom-steps");
+  box.innerHTML = steps.map((x, i) => `
+    <li><button class="wom-step ${x.cls || ""}${x.v ? "" : " zero"}" data-i="${i}" style="--sc:${x.c}">
+      <span class="sn"><i>${i + 1}</i>${esc(x.who)}</span>
+      <span class="st">${esc(x.t)}</span>
+      <span class="sv">${x.v}</span>
+      <span class="sw">${x.w}</span>
+    </button></li>`).join("");
+  $$(".wom-step", box).forEach((b) => b.addEventListener("click", () => steps[+b.dataset.i].go()));
+}
+
+// ---------- Waiting for confirmation (requesting department)
+$("[data-confirming]").addEventListener("click", () => go_list({ work_status: CONFIRMING }));
+function render_confirm(r) {
+  const box = $(".wom-confirm");
+  confirm_rows = r.rows || [];
+  if (r.mine) $(".wom-confirm-sub").innerHTML = esc(__("Work is done. {0} of these need your confirmation: open, check, then Confirm Work Done or Not Satisfied.", [r.mine]));
+  if (!confirm_rows.length) { box.innerHTML = empty(__("Nothing is waiting for confirmation."), true); return; }
+  const limit = 8;
+  box.innerHTML = `
+    <table class="wom-tbl"><thead><tr>
+      <th>${__("Slip")}</th><th>${__("Machine")}</th><th>${__("Done by")}</th><th>${__("Confirm by")}</th><th>${__("Priority")}</th><th class="num">${__("Waiting for")}</th></tr></thead>
+    <tbody>${confirm_rows.slice(0, limit).map((p) => `
+      <tr data-c="${esc(p.work_order_completion || "")}" data-name="${esc(p.name)}" class="${p.mine ? "mine" : ""}">
+        <td class="id">${esc(p.name)}${p.mine ? `<span class="you">${__("Your confirmation")}</span>` : ""}</td>
+        <td class="mc">${esc(p.machine_name || "")}</td>
+        <td class="mu">${esc(short(p.assigned_department))}</td>
+        <td class="mu">${esc(short(p.requesting_department))}</td>
+        <td>${prio(p.priority)}</td>
+        <td class="num ${(p.waiting_hours || 0) >= 24 ? "t-bad" : (p.waiting_hours || 0) >= 4 ? "t-warn" : ""}">${esc(dur(p.waiting_hours))}</td>
+      </tr>`).join("")}</tbody></table>` +
+    (confirm_rows.length > limit ? `<div class="wom-more">+${confirm_rows.length - limit} ${__("more")} · <button class="wom-link" data-cmore>${__("Open in list →")}</button></div>` : "");
+  $$("tbody tr", box).forEach((tr) => tr.addEventListener("click", () =>
+    tr.dataset.c ? frappe.set_route("Form", COMPLETION, tr.dataset.c) : open_slip(tr.dataset.name)));
+  const more = box.querySelector("[data-cmore]");
+  if (more) more.addEventListener("click", () => $("[data-confirming]").click());
+}
+
+Promise.all([
+  frappe.xcall(API + "get_flow_summary"),
+  frappe.xcall(API + "get_awaiting_confirmation").catch(() => ({ rows: [] })),
+  frappe.xcall(API + "get_awaiting_approval").catch(() => ({ rows: [] })),
+]).then(([f, c, a]) => {
+  render_confirm(c);
+  wait_rows = a.rows || [];
+  render_wait();
+  render_flow(f);
+}).catch(() => {
+  $(".wom-steps").innerHTML = `<li>${empty(__("Could not load."))}</li>`;
+  $(".wom-confirm").innerHTML = empty(__("Could not load."));
+  $(".wom-wait").innerHTML = empty(__("Could not load."));
+});
 """
 
 
@@ -538,6 +672,17 @@ def _ensure_link(ws, card, link):
         out.append(dict(link)); placed = True
     if placed:
         ws.set("links", out)
+
+
+def update_block():
+    """Runs on migrate: refresh only the Command Center block's design and code.
+    The workspace layout, shortcuts and links are not touched."""
+    if frappe.db.exists("Custom HTML Block", BLOCK):
+        doc = frappe.get_doc("Custom HTML Block", BLOCK)
+        if (doc.html, doc.style, doc.script) != (BLOCK_HTML, BLOCK_CSS, BLOCK_JS):
+            doc.update({"html": BLOCK_HTML, "style": BLOCK_CSS, "script": BLOCK_JS})
+            doc.save(ignore_permissions=True)
+            print(f"'{BLOCK}' updated")
 
 
 def build():

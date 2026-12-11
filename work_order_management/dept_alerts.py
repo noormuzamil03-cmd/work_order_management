@@ -216,10 +216,11 @@ def get_kpis() -> dict:
     done = frappe.get_list(
         COMPLETION,
         filters={"docstatus": 1, "approved_on": [">=", since]},
-        fields=["downtime_hours", "approval_wait_hours", "total_hours"],
+        fields=["downtime_hours", "approval_wait_hours", "total_hours", "confirmation_wait_hours", "confirmed_by"],
         limit_page_length=0,
     )
     n = len(done)
+    confirmed = [r for r in done if r.confirmed_by]
 
     # Aaj / is mahine ki activity (header mein dikhti hai)
     from frappe.utils import get_first_day, getdate, nowdate
@@ -241,7 +242,54 @@ def get_kpis() -> dict:
         "approved": n,
         "avg_repair": round(sum(flt(r.downtime_hours) for r in done) / n, 2) if n else None,
         "avg_wait": round(sum(flt(r.approval_wait_hours) for r in done) / n, 2) if n else None,
+        "avg_confirm": round(sum(flt(r.confirmation_wait_hours) for r in confirmed) / len(confirmed), 2)
+        if confirmed else None,
     }
+
+
+@frappe.whitelist()
+def get_flow_summary() -> dict:
+    """Workspace flow: kitne work orders kis step par hain (user ki permission ke hisaab se)."""
+    from frappe.utils import get_first_day, nowdate
+
+    rows = frappe.get_list(
+        DOCTYPE,
+        filters={"docstatus": 1, "work_status": ["!=", "Completed"]},
+        fields=["work_status", "count(name) as count"],
+        group_by="work_status",
+        limit_page_length=0,
+    )
+    status = {(r.work_status or "Not Started"): r.count for r in rows}
+    month_start = get_first_day(nowdate())
+    completed = len(frappe.get_list(COMPLETION, filters={"docstatus": 1, "approved_on": [">=", month_start]},
+                                    pluck="name", limit_page_length=0))
+    return {"status": status, "completed_month": completed}
+
+
+@frappe.whitelist()
+def get_awaiting_confirmation() -> dict:
+    """Kaam ho chuka, requesting department ke confirm ka intezar. User ke apne pehle, phir sab se purane."""
+    slips = frappe.get_list(
+        DOCTYPE,
+        filters={"docstatus": 1, "work_status": CONFIRMING},
+        fields=["name", "priority", "machine_name", "assigned_department", "requesting_department",
+                "work_order_completion"],
+        limit_page_length=500,
+    )
+    names = [s.work_order_completion for s in slips if s.work_order_completion]
+    info = {}
+    if names:
+        for c in frappe.get_all(COMPLETION, filters={"name": ["in", names]},
+                                fields=["name", "confirmation_since", "confirm_users"]):
+            info[c.name] = c
+    user, now = frappe.session.user, now_datetime()
+    for s in slips:
+        c = info.get(s.work_order_completion) or frappe._dict()
+        s["mine"] = f'"{user}"' in (c.confirm_users or "")
+        s["waiting_hours"] = (round(max(time_diff_in_hours(now, c.confirmation_since), 0), 1)
+                              if c.confirmation_since else None)
+    slips.sort(key=lambda s: (not s["mine"], -(s["waiting_hours"] or 0)))
+    return {"rows": slips, "total": len(slips), "mine": sum(1 for s in slips if s["mine"])}
 
 
 @frappe.whitelist()
@@ -327,6 +375,7 @@ def get_department_snapshot(department: str | None = None) -> dict:
         "urgent": urgent,
         "awaiting": len(awaiting_rows),
         "oldest_wait": max((r["waiting_hours"] or 0 for r in awaiting_rows), default=None),
+        "confirming": status.get(CONFIRMING, 0),
         "status": status,
         "ages": ages,
         "attention": pending_rows[:6],
