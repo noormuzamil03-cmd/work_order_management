@@ -321,14 +321,14 @@ def get_department_snapshot(department: str | None = None) -> dict:
         ) if d
     ]
     if department == "__all__":
-        depts, label, scope = None, _("All departments"), "all"
+        depts, label, scope = None, _("Whole factory"), "all"
     elif department:
         depts, label, scope = department_tree(department), department.rsplit(" - ", 1)[0], "dept"
     elif own:
         depts = sorted({x for d in own for x in department_tree(d)})
         label, scope = ", ".join(d.rsplit(" - ", 1)[0] for d in own), "mine"
     else:
-        depts, label, scope = None, _("All departments"), "all"
+        depts, label, scope = None, _("Whole factory"), "all"
 
     filters = {"docstatus": 1, "work_status": ["!=", "Completed"]}
     if depts:

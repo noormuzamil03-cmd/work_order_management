@@ -56,7 +56,6 @@ BLOCK_HTML = """
     <div>
       <div class="wom-hello">Welcome</div>
       <div class="wom-date"></div>
-      <div class="wom-activity"></div>
     </div>
     <div class="wom-actions">
       <button class="wom-btn" data-new="Work Permit">Work Permit</button>
@@ -71,19 +70,12 @@ BLOCK_HTML = """
         <div class="wom-title">Work order flow</div>
         <div class="wom-sub">Every work order moves through these steps. Click a step to see its work orders.</div>
       </div>
+      <div class="wom-head-r wom-flow-r"></div>
     </div>
     <ol class="wom-steps"><li class="wom-empty">Loading…</li></ol>
     <div class="wom-flow-back"><i class="dot r"></i>Not satisfied (requesting department) or Send Back (approver) returns the work to Repair.</div>
   </section>
 
-  <section class="wom-strip">
-    <button class="wom-m" data-go="pending"><span class="l"><i class="dot b"></i>Pending work</span><span class="v" data-k="pending">–</span><span class="n">With departments</span></button>
-    <button class="wom-m" data-go="urgent"><span class="l"><i class="dot r"></i>Urgent / Emergency</span><span class="v" data-k="urgent">–</span><span class="n">Pending, high priority</span></button>
-    <button class="wom-m" data-go="awaiting"><span class="l"><i class="dot o"></i>Awaiting approval</span><span class="v" data-k="awaiting">–</span><span class="n" data-k="awaiting_note">Work done, with approver</span></button>
-    <div class="wom-m"><span class="l"><i class="dot c"></i>Avg repair time</span><span class="v" data-k="avg_repair">–</span><span class="n" data-k="avg_note">Last 30 days</span></div>
-    <div class="wom-m"><span class="l"><i class="dot v"></i>Avg confirmation wait</span><span class="v" data-k="avg_confirm">–</span><span class="n">Requesting department</span></div>
-    <div class="wom-m"><span class="l"><i class="dot o"></i>Avg approval wait</span><span class="v" data-k="avg_wait">–</span><span class="n">Last 30 days</span></div>
-  </section>
 
   <section class="wom-card wom-board">
     <aside class="wom-depts">
@@ -145,21 +137,11 @@ BLOCK_CSS = """
 .wom-hello { font-size:20px; font-weight:600; letter-spacing:-.01em; }
 .wom-date { color:var(--text-muted); margin-top:2px; }
 .wom-actions { display:flex; gap:8px; flex-wrap:wrap; }
-.wom-activity { display:flex; flex-wrap:wrap; gap:4px 20px; margin-top:8px; color:var(--text-muted); font-size:12.5px; }
-.wom-activity b { color:var(--text-color); font-weight:600; font-variant-numeric:tabular-nums; }
 .wom .wom-btn { padding:7px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card-bg, #fff); font-weight:500; }
 .wom .wom-btn:hover { background: var(--soft); }
 .wom .wom-btn.primary { background:var(--b); border-color:var(--b); color:#fff; }
 .wom .wom-btn.primary:hover { filter:brightness(1.07); }
 
-/* KPI strip: one card, divided cells */
-.wom-strip { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); border:1px solid var(--line); border-radius:12px; background:var(--card-bg, #fff); overflow:hidden; }
-.wom .wom-m { display:flex; flex-direction:column; gap:4px; padding:14px 18px; border-left:1px solid var(--line); }
-.wom .wom-m:first-child { border-left:0; }
-.wom button.wom-m:hover { background: var(--soft); }
-.wom-m .l { font-size:12px; color:var(--text-muted); display:flex; align-items:center; gap:6px; }
-.wom-m .v { font-size:26px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.1; }
-.wom-m .n { font-size:12px; color:var(--text-muted); }
 .dot { display:inline-block; width:8px; height:8px; border-radius:50%; flex:none; }
 .dot.b { background:var(--b); } .dot.r { background:var(--r); } .dot.o { background:var(--o); }
 .dot.c { background:var(--c); } .dot.p { background:var(--p); } .dot.g { background:var(--g); }
@@ -171,19 +153,28 @@ BLOCK_CSS = """
 .wom-steps > li { position:relative; min-width:0; }
 .wom-steps > li + li::before { content:""; position:absolute; left:-9px; top:22px; width:10px; height:10px;
   border-top:2px solid var(--line); border-right:2px solid var(--line); transform:rotate(45deg); }
-.wom .wom-step { display:flex; flex-direction:column; gap:3px; width:calc(100% - 16px); margin:0 8px; padding:12px 14px;
-  border:1px solid var(--line); border-top:3px solid var(--sc, var(--g)); border-radius:10px; min-height:100%; }
+.wom .wom-step { display:flex; flex-direction:column; gap:3px; width:calc(100% - 16px); height:100%; margin:0 8px; padding:12px 14px 10px;
+  border:1px solid var(--line); border-top:3px solid var(--sc, var(--g)); border-radius:10px; }
 .wom .wom-step:hover { background:var(--soft); }
 .wom-step .sn { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-muted); }
 .wom-step .sn i { font-style:normal; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px;
   border-radius:50%; background:color-mix(in srgb, var(--sc, var(--g)) 15%, transparent); color:var(--sc, var(--g)); font-weight:600; font-size:11px; }
 .wom-step .st { font-weight:600; font-size:13.5px; }
-.wom-step .sv { font-size:24px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.15; }
+.wom-step .sv { font-size:28px; font-weight:600; letter-spacing:-.02em; font-variant-numeric:tabular-nums; line-height:1.15; margin-top:2px; }
+.wom-step .sv small { font-size:12px; font-weight:400; color:var(--text-muted); letter-spacing:0; margin-left:4px; }
+.wom-step .sm { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-top:auto; padding-top:9px;
+  border-top:1px dashed var(--line); font-size:12px; color:var(--text-muted); }
+.wom-step .sm b { color:var(--text-color); font-weight:600; font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.wom-step .sw { margin-bottom:8px; }
 .wom-step.zero .sv { color:var(--text-muted); font-weight:400; }
 .wom-step .sw { font-size:12px; color:var(--text-muted); }
 .wom-step .sw b { color:var(--text-color); font-weight:600; }
 .wom-step.new .st::after { content:"New step"; margin-left:8px; padding:1px 7px; border-radius:999px; font-size:10.5px; font-weight:600;
   background:color-mix(in srgb, var(--v) 14%, transparent); color:var(--v); vertical-align:1px; }
+.wom .wom-alert { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; font-weight:600;
+  background:color-mix(in srgb, var(--r) 10%, transparent); color:var(--r); }
+.wom .wom-alert:hover { background:color-mix(in srgb, var(--r) 16%, transparent); }
+.wom-alert.ok { background:color-mix(in srgb, var(--gr) 12%, transparent); color:var(--green-700, #15803d); cursor:default; }
 .wom-flow-back { display:flex; align-items:center; gap:8px; margin:12px 8px 0; font-size:12px; color:var(--text-muted); }
 @media (max-width: 1000px) { .wom-steps { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 0; }
   .wom-steps > li + li::before { display:none; } }
@@ -193,10 +184,6 @@ BLOCK_CSS = """
 .wom-tbl .you { display:inline-block; margin-left:8px; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:600;
   background:color-mix(in srgb, var(--v) 14%, transparent); color:var(--v); }
 .wom-tbl tr.mine td:first-child { box-shadow: inset 3px 0 0 var(--v); }
-@media (max-width: 1200px) { .wom-strip { grid-template-columns:repeat(3, minmax(0,1fr)); }
-  .wom .wom-m:nth-child(3n+1) { border-left:0; } .wom .wom-m:nth-child(n+4) { border-top:1px solid var(--line); } }
-@media (max-width: 1000px) { .wom-strip { grid-template-columns:repeat(2, minmax(0,1fr)); }
-  .wom .wom-m { border-left:0; border-top:1px solid var(--line); } }
 
 /* Cards */
 .wom-card { margin-top:16px; border:1px solid var(--line); border-radius:12px; background:var(--card-bg, #fff); }
@@ -323,23 +310,6 @@ $(".wom-hello").textContent = (hr < 12 ? __("Good morning") : hr < 17 ? __("Good
 $(".wom-date").textContent = moment().format("dddd, DD MMMM YYYY");
 $$("[data-new]").forEach((b) => b.addEventListener("click", () => frappe.new_doc(b.dataset.new)));
 
-// ---------- KPI strip (whole factory)
-const setk = (k, v) => { const n = el.querySelector('[data-k="' + k + '"]'); if (n) n.textContent = v; };
-$('[data-go="pending"]').addEventListener("click", () => go_list({ work_status: ["not in", NOT_PENDING] }));
-$('[data-go="urgent"]').addEventListener("click", () => go_list({ work_status: ["not in", NOT_PENDING], priority: ["in", ["Urgent", "Emergency"]] }));
-$('[data-go="awaiting"]').addEventListener("click", () => go_list({ work_status: "Pending Approval" }));
-frappe.xcall(API + "get_kpis").then((k) => {
-  setk("pending", k.pending); setk("urgent", k.urgent); setk("awaiting", k.awaiting);
-  setk("avg_repair", k.approved ? dur(k.avg_repair) : "–");
-  setk("avg_wait", k.approved ? dur(k.avg_wait) : "–");
-  setk("avg_confirm", k.avg_confirm != null ? dur(k.avg_confirm) : "–");
-  setk("avg_note", k.approved ? __("Last 30 days · {0} approved", [k.approved]) : __("No approved work yet"));
-  if (k.oldest_wait != null) setk("awaiting_note", __("Oldest waiting {0}", [dur(k.oldest_wait)]));
-  $(".wom-activity").innerHTML =
-    `<span>${__("Today")}: <b>${k.raised_today}</b> ${__("raised")} · <b>${k.approved_today}</b> ${__("approved")}</span>` +
-    `<span>${__("This month")}: <b>${k.raised_month}</b> ${__("raised")} · <b>${k.approved_month}</b> ${__("approved")}</span>`;
-}).catch(() => {});
-
 // ---------- Department board: list on the left, details of the selected one on the right
 const STATUS = [
   { key: "Not Started", cls: "bg-ns" },
@@ -372,7 +342,7 @@ function render_depts() {
     </button>`;
   let html = "";
   if (snap_mine && snap_mine.own.length) html += item("", __("My department"), snap_mine.pending, snap_mine.urgent, snap_mine.awaiting, false);
-  html += item("__all__", __("All departments"), overview.total || 0, 0, overview.awaiting || 0, false);
+  html += item("__all__", __("Whole factory"), overview.total || 0, 0, overview.awaiting || 0, false);
   html += '<div class="wom-dsep"></div>';
   html += list.length ? list.map((d) => item(d.department, d.label, d.total, d.urgent, d.awaiting, true)).join("")
                       : empty(__("No open work orders."), true);
@@ -555,25 +525,43 @@ $("[data-pws]").addEventListener("click", () => frappe.set_route("work-permits")
 
 // ---------- Flow: count per step
 let confirm_rows = [];
-function render_flow(f) {
+function render_flow(f, k) {
+  k = k || {};
   const st = f.status || {};
+  const avg = (v) => (v == null ? "–" : dur(v));
   const n = (k) => st[k] || 0;
   const oldest = (rows) => rows.reduce((m, x) => Math.max(m, x.waiting_hours || 0), 0);
   const steps = [
     { t: __("Assigned"), who: __("Assigned department"), v: n("Not Started"), c: "var(--g)",
-      w: __("Not started yet"), go: () => go_list({ work_status: "Not Started" }) },
+      w: __("Not started yet"),
+      m: [__("Raised today"), `${k.raised_today || 0} <small>/ ${k.raised_month || 0} ${__("this month")}</small>`],
+      go: () => go_list({ work_status: "Not Started" }) },
     { t: __("Repair"), who: __("Assigned department"), v: n("In Progress") + n("Rework Required"), c: "var(--b)",
       w: n("Rework Required") ? __("{0} back for rework", [`<b>${n("Rework Required")}</b>`]) : __("Work in progress"),
+      m: [__("Avg repair time"), esc(avg(k.avg_repair))],
       go: () => go_list({ work_status: ["in", ["In Progress", "Rework Required"]] }) },
     { t: __("Requester confirms"), who: __("Requesting department"), v: n(CONFIRMING), c: "var(--v)", cls: "new",
-      w: confirm_rows.length ? __("Oldest waiting {0}", [`<b>${esc(dur(oldest(confirm_rows)))}</b>`]) : __("Confirm Work Done or Not Satisfied"),
+      w: confirm_rows.length ? __("Oldest waiting {0}", [`<b>${esc(dur(oldest(confirm_rows)))}</b>`]) : __("Nothing waiting"),
+      m: [__("Avg confirmation wait"), esc(avg(k.avg_confirm))],
       go: () => go_list({ work_status: CONFIRMING }) },
     { t: __("Approval"), who: __("Approver"), v: n("Pending Approval"), c: "var(--o)",
-      w: wait_rows.length ? __("Oldest waiting {0}", [`<b>${esc(dur(oldest(wait_rows)))}</b>`]) : __("Approve or Send Back"),
+      w: wait_rows.length ? __("Oldest waiting {0}", [`<b>${esc(dur(oldest(wait_rows)))}</b>`]) : __("Nothing waiting"),
+      m: [__("Avg approval wait"), esc(k.approved ? avg(k.avg_wait) : "–")],
       go: () => go_list({ work_status: "Pending Approval" }) },
     { t: __("Completed"), who: __("This month"), v: f.completed_month || 0, c: "var(--gr)",
-      w: __("Approved and closed"), go: () => go_list({ work_status: "Completed" }) },
+      w: __("Approved and closed"),
+      m: [__("Approved today"), String(k.approved_today || 0)],
+      go: () => go_list({ work_status: "Completed" }) },
   ];
+
+  // Urgent / emergency work still with departments
+  const urgent = k.urgent || 0;
+  const r = $(".wom-flow-r");
+  r.innerHTML = urgent
+    ? `<button class="wom-alert"><i class="dot r"></i>${esc(__("{0} urgent / emergency open", [urgent]))}</button>`
+    : `<span class="wom-alert ok">${esc(__("No urgent work open"))}</span>`;
+  const ab = r.querySelector("button");
+  if (ab) ab.addEventListener("click", () => go_list({ work_status: ["not in", NOT_PENDING], priority: ["in", ["Urgent", "Emergency"]] }));
   const box = $(".wom-steps");
   box.innerHTML = steps.map((x, i) => `
     <li><button class="wom-step ${x.cls || ""}${x.v ? "" : " zero"}" data-i="${i}" style="--sc:${x.c}">
@@ -581,6 +569,7 @@ function render_flow(f) {
       <span class="st">${esc(x.t)}</span>
       <span class="sv">${x.v}</span>
       <span class="sw">${x.w}</span>
+      <span class="sm"><span>${esc(x.m[0])}</span><b>${x.m[1]}</b></span>
     </button></li>`).join("");
   $$(".wom-step", box).forEach((b) => b.addEventListener("click", () => steps[+b.dataset.i].go()));
 }
@@ -614,13 +603,14 @@ function render_confirm(r) {
 
 Promise.all([
   frappe.xcall(API + "get_flow_summary"),
+  frappe.xcall(API + "get_kpis").catch(() => ({})),
   frappe.xcall(API + "get_awaiting_confirmation").catch(() => ({ rows: [] })),
   frappe.xcall(API + "get_awaiting_approval").catch(() => ({ rows: [] })),
-]).then(([f, c, a]) => {
+]).then(([f, k, c, a]) => {
   render_confirm(c);
   wait_rows = a.rows || [];
   render_wait();
-  render_flow(f);
+  render_flow(f, k);
 }).catch(() => {
   $(".wom-steps").innerHTML = `<li>${empty(__("Could not load."))}</li>`;
   $(".wom-confirm").innerHTML = empty(__("Could not load."));
