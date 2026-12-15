@@ -75,7 +75,9 @@
    "in_standard_filter": 1,
    "label": "Work Order Slip",
    "options": "Work Order Slip",
-   "reqd": 1
+   "reqd": 1,
+   "set_only_once": 1,
+   "description": "Can't be changed after saving. For another slip, create a new report."
   },
   {
    "fetch_from": "work_order_slip.assigned_department",
@@ -483,7 +485,7 @@
  "index_web_pages_for_search": 1,
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-11 10:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Work Order Management",
  "name": "Work Order Completion",
