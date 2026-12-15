@@ -109,14 +109,16 @@ function vrr_history(frm) {
 function vrr_fill_last(frm, r) {
 	const lines = (fn) => ((r && r.problems) || []).filter((p) => (p[fn] || "").trim())
 		.map((p) => (p.problem_type ? p.problem_type + ": " : "") + p[fn].trim()).join("\n");
-	frm.set_value("last_request", r ? r.name : "");
-	frm.set_value("last_request_date", r ? r.date : "");
-	frm.set_value("last_problems", r ? lines("problem") : "");
+	// set only what changed, so opening a saved form doesn't mark it "Not Saved"
+	const put = (f, v) => { if ((frm.doc[f] || "") !== (v || "")) frm.set_value(f, v || ""); };
+	put("last_request", r ? r.name : "");
+	put("last_request_date", r ? r.date : "");
+	put("last_problems", r ? lines("problem") : "");
 	let rep = r ? lines("action_taken") : "";
 	if (r && (r.workshop || r.repair_date)) {
 		rep += (rep ? "\n" : "") + "(" + [r.workshop, r.repair_date ? frappe.datetime.str_to_user(r.repair_date) : ""].filter(Boolean).join(" · ") + ")";
 	}
-	frm.set_value("last_repair", rep);
+	put("last_repair", rep);
 }
 
 frappe.ui.form.on("Vehicle Repair Request", {
