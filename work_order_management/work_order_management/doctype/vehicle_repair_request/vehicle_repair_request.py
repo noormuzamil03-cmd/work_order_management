@@ -83,6 +83,56 @@ def get_last_reading(vehicle_no: str, exclude: str | None = None) -> float:
     return flt(rows[0].current_meter_reading) if rows else 0
 
 
+def _problem_text(rows):
+    return "\n".join(
+        f"{r.problem_type}: {(r.problem or '').strip()}" if r.problem_type else (r.problem or "").strip()
+        for r in rows if (r.problem or "").strip()
+    )
+
+
+def _repair_text(rows, workshop=None, repair_date=None):
+    lines = [
+        f"{r.problem_type + ': ' if r.problem_type else ''}{(r.action_taken or '').strip()}"
+        for r in rows if (r.action_taken or "").strip()
+    ]
+    tail = " · ".join(x for x in (workshop, frappe.utils.formatdate(repair_date) if repair_date else None) if x)
+    if tail:
+        lines.append(f"({tail})")
+    return "\n".join(lines)
+
+
+def _previous_requests(vehicle_no, exclude=None, limit=10, before=None):
+    if not vehicle_no:
+        return []
+    filters = {"vehicle_no": vehicle_no, "docstatus": 1}
+    if exclude and not str(exclude).startswith("new-"):
+        filters["name"] = ["!=", exclude]
+    if before:
+        filters["creation"] = ["<", before]
+    return frappe.get_all(
+        "Vehicle Repair Request", filters=filters,
+        fields=["name", "date", "employee_name", "current_meter_reading", "description_of_problem",
+                "workshop", "repair_date", "total_cost"],
+        order_by="date desc, creation desc", limit=limit,
+    )
+
+
+@frappe.whitelist()
+def get_vehicle_history(vehicle_no: str, exclude: str | None = None) -> list:
+    """Earlier submitted requests of this vehicle with their problems and repairs, newest first."""
+    if not frappe.has_permission("Vehicle Repair Request", "read"):
+        frappe.throw(_("Not permitted"), frappe.PermissionError)
+    out = []
+    for r in _previous_requests((vehicle_no or "").strip().upper(), exclude):
+        rows = frappe.get_all("Vehicle Repair Problem", filters={"parent": r.name, "parenttype": "Vehicle Repair Request"},
+                              fields=["problem_type", "problem", "action_taken", "cost"], order_by="idx asc")
+        if not rows and r.description_of_problem:
+            rows = [frappe._dict(problem_type="", problem=r.description_of_problem, action_taken="", cost=0)]
+        r["problems"] = rows
+        out.append(r)
+    return out
+
+
 class VehicleRepairRequest(Document):
     def validate(self):
         self.vehicle_no = (self.vehicle_no or "").strip().upper()
@@ -112,6 +162,17 @@ class VehicleRepairRequest(Document):
         if (self.car or 0) + (self.motor_cycle or 0) != 1:
             frappe.throw(_("Tick one: Car or Motor Cycle."))
 
+        self.problems = [r for r in self.problems if (r.problem or "").strip() or (r.action_taken or "").strip()]
+        for i, r in enumerate(self.problems, 1):
+            r.idx = i
+        if not self.problems and not (self.description_of_problem or "").strip():
+            frappe.throw(_("Add at least one problem in the Problems table."))
+        for r in self.problems:
+            if not (r.problem or "").strip():
+                frappe.throw(_("Row {0}: describe the problem.").format(r.idx))
+        self.set_total_cost()
+        self.set_last_repair()
+
         if flt(self.current_meter_reading) <= 0:
             frappe.throw(_("Enter the Current Meter Reading."))
         if flt(self.last_meter_reading) and flt(self.current_meter_reading) < flt(self.last_meter_reading):
@@ -120,3 +181,23 @@ class VehicleRepairRequest(Document):
                     int(flt(self.current_meter_reading)), int(flt(self.last_meter_reading))
                 )
             )
+
+    def before_update_after_submit(self):
+        self.set_total_cost()
+
+    def set_total_cost(self):
+        self.total_cost = sum(flt(r.cost) for r in self.problems)
+
+    def set_last_repair(self):
+        """Snapshot of this vehicle's previous request, so the form and print show what was done last."""
+        prev = _previous_requests(self.vehicle_no, self.name, limit=1, before=None if self.is_new() else self.creation)
+        if not prev:
+            self.last_request = self.last_request_date = self.last_problems = self.last_repair = None
+            return
+        p = prev[0]
+        rows = frappe.get_all("Vehicle Repair Problem", filters={"parent": p.name, "parenttype": "Vehicle Repair Request"},
+                              fields=["problem_type", "problem", "action_taken"], order_by="idx asc")
+        self.last_request = p.name
+        self.last_request_date = p.date
+        self.last_problems = _problem_text(rows) or (p.description_of_problem or "").strip()
+        self.last_repair = _repair_text(rows, p.workshop, p.repair_date) or None

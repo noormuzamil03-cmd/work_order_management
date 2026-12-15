@@ -133,13 +133,15 @@
   {
    "fieldname": "sb_problem",
    "fieldtype": "Section Break",
-   "label": "Problem"
+   "label": "Problems"
   },
   {
    "fieldname": "description_of_problem",
    "fieldtype": "Text",
-   "label": "Description of Problem",
-   "reqd": 1
+   "label": "Description of Problem (old)",
+   "reqd": 0,
+   "read_only": 1,
+   "depends_on": "eval:doc.description_of_problem"
   },
   {
    "fieldname": "sb_meter",
@@ -191,6 +193,95 @@
    "read_only": 1,
    "no_copy": 1,
    "print_hide": 1
+  },
+  {
+   "fieldname": "sb_history",
+   "fieldtype": "Section Break",
+   "label": "Last Repair of this Vehicle",
+   "depends_on": "eval:doc.vehicle_no",
+   "collapsible": 0
+  },
+  {
+   "fieldname": "last_request",
+   "fieldtype": "Link",
+   "label": "Last Request",
+   "options": "Vehicle Repair Request",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "last_request_date",
+   "fieldtype": "Date",
+   "label": "Last Request Date",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cb_history",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_problems",
+   "fieldtype": "Small Text",
+   "label": "Last Problem",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "last_repair",
+   "fieldtype": "Small Text",
+   "label": "Last Repair Done",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb_history_2",
+   "fieldtype": "Section Break",
+   "label": "Repair History",
+   "collapsible": 1,
+   "depends_on": "eval:doc.vehicle_no"
+  },
+  {
+   "fieldname": "history_html",
+   "fieldtype": "HTML",
+   "label": "Repair History"
+  },
+  {
+   "fieldname": "problems",
+   "fieldtype": "Table",
+   "label": "Problems",
+   "options": "Vehicle Repair Problem",
+   "allow_on_submit": 1,
+   "description": "Add one row for each problem. Repair Done and Cost are filled by Transport after the repair."
+  },
+  {
+   "fieldname": "sb_repair",
+   "fieldtype": "Section Break",
+   "label": "Repair Completed (Transport)"
+  },
+  {
+   "fieldname": "workshop",
+   "fieldtype": "Data",
+   "label": "Workshop / Mechanic",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "repair_date",
+   "fieldtype": "Date",
+   "label": "Repair Date",
+   "allow_on_submit": 1
+  },
+  {
+   "fieldname": "cb_repair",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "total_cost",
+   "fieldtype": "Currency",
+   "label": "Total Repair Cost",
+   "read_only": 1,
+   "allow_on_submit": 1,
+   "no_copy": 1
   }
  ],
  "permissions": [
@@ -286,7 +377,16 @@
   "cb_vehicle_2",
   "car",
   "motor_cycle",
+  "sb_history",
+  "last_request",
+  "last_request_date",
+  "cb_history",
+  "last_problems",
+  "last_repair",
+  "sb_history_2",
+  "history_html",
   "sb_problem",
+  "problems",
   "description_of_problem",
   "sb_meter",
   "current_meter_reading",
@@ -296,13 +396,18 @@
   "remarks",
   "cb_remarks",
   "custodian_remarks",
+  "sb_repair",
+  "workshop",
+  "repair_date",
+  "cb_repair",
+  "total_cost",
   "amended_from"
  ],
  "doctype": "DocType",
  "module": "Work Order Management",
  "custom": 0,
  "creation": "2026-12-15 12:00:00.000000",
- "modified": "2026-12-15 13:30:00.000000",
+ "modified": "2026-12-15 16:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "engine": "InnoDB",

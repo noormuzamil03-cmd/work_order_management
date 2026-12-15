@@ -57,9 +57,80 @@ function vrr_fill_from_choice(frm) {
 	frm.set_value("motor_cycle", v && v.vehicle_type === "Motor Cycle" ? 1 : 0);
 }
 
+// ---------- Repair history of the chosen vehicle
+function vrr_history(frm) {
+	const wrap = frm.fields_dict.history_html && frm.fields_dict.history_html.$wrapper;
+	if (!wrap) return;
+	const no = (frm.doc.vehicle_no || "").trim().toUpperCase();
+	if (!no) { wrap.empty(); return; }
+	frappe.xcall(VRR_API + "get_vehicle_history", { vehicle_no: no, exclude: frm.doc.name }).then((rows) => {
+		rows = rows || [];
+		const esc = frappe.utils.escape_html;
+		const money = (v) => (v ? format_currency(v) : "");
+		if (frm.doc.docstatus === 0) vrr_fill_last(frm, rows[0]);
+		if (!rows.length) {
+			wrap.html(`<div class="text-muted" style="padding:6px 0">${__("No earlier repair request for {0}.", [esc(no)])}</div>`);
+			return;
+		}
+		wrap.html(`
+			<style>
+				.vrr-h { width:100%; border-collapse:collapse; font-size:12.5px; }
+				.vrr-h th { text-align:left; font-weight:600; color:var(--text-muted); font-size:11.5px; padding:6px 8px; border-bottom:1px solid var(--border-color); }
+				.vrr-h td { padding:6px 8px; border-bottom:1px solid var(--border-color); vertical-align:top; }
+				.vrr-h tr.req td { background:var(--subtle-fg); font-weight:600; }
+				.vrr-h .area { display:inline-block; padding:0 7px; border-radius:999px; background:var(--bg-gray, #f3f3f3); font-size:11px; margin-right:6px; }
+				.vrr-h .num { text-align:right; white-space:nowrap; }
+				.vrr-h .done { color:var(--green-600, #16a34a); }
+				.vrr-h .pend { color:var(--text-muted); font-style:italic; }
+			</style>
+			<table class="vrr-h">
+				<thead><tr><th style="width:44%">${__("Problem")}</th><th>${__("Repair Done")}</th><th class="num">${__("Cost")}</th></tr></thead>
+				<tbody>${rows.map((r) => `
+					<tr class="req"><td colspan="3">
+						<a href="/app/vehicle-repair-request/${encodeURIComponent(r.name)}">${esc(r.name)}</a>
+						· ${frappe.datetime.str_to_user(r.date)}
+						${r.current_meter_reading ? " · " + __("Mtr {0}", [format_number(r.current_meter_reading, null, 0)]) : ""}
+						${r.employee_name ? " · " + esc(r.employee_name) : ""}
+						${r.workshop ? " · " + esc(r.workshop) : ""}
+						${r.total_cost ? `<span style="float:right">${money(r.total_cost)}</span>` : ""}
+					</td></tr>
+					${(r.problems || []).map((p) => `
+					<tr>
+						<td>${p.problem_type ? `<span class="area">${esc(__(p.problem_type))}</span>` : ""}${esc(p.problem || "")}</td>
+						<td>${p.action_taken ? `<span class="done">${esc(p.action_taken)}</span>` : `<span class="pend">${__("Not recorded")}</span>`}</td>
+						<td class="num">${money(p.cost)}</td>
+					</tr>`).join("")}`).join("")}
+				</tbody>
+			</table>`);
+	});
+}
+
+// Show the last repair straight away (the server saves the same values on Save)
+function vrr_fill_last(frm, r) {
+	const lines = (fn) => ((r && r.problems) || []).filter((p) => (p[fn] || "").trim())
+		.map((p) => (p.problem_type ? p.problem_type + ": " : "") + p[fn].trim()).join("\n");
+	frm.set_value("last_request", r ? r.name : "");
+	frm.set_value("last_request_date", r ? r.date : "");
+	frm.set_value("last_problems", r ? lines("problem") : "");
+	let rep = r ? lines("action_taken") : "";
+	if (r && (r.workshop || r.repair_date)) {
+		rep += (rep ? "\n" : "") + "(" + [r.workshop, r.repair_date ? frappe.datetime.str_to_user(r.repair_date) : ""].filter(Boolean).join(" · ") + ")";
+	}
+	frm.set_value("last_repair", rep);
+}
+
 frappe.ui.form.on("Vehicle Repair Request", {
 	onload_post_render(frm) {
 		vrr_load_vehicles(frm, true);
+	},
+
+	refresh(frm) {
+		vrr_history(frm);
+		if (frm.doc.docstatus === 1 && !frm.doc.repair_date) {
+			frm.set_intro(__("After the repair, fill Repair Done and Cost for each problem, the Workshop and the Repair Date, then press Update."), "blue");
+		}
+		if (frm.is_new() && !(frm.doc.problems || []).length) frm.add_child("problems");
+		frm.refresh_field("problems");
 	},
 
 	employee(frm) {
@@ -98,6 +169,7 @@ frappe.ui.form.on("Vehicle Repair Request", {
 
 	vehicle_no(frm) {
 		vrr_fill_from_choice(frm);
+		vrr_history(frm);
 		if (!frm.doc.vehicle_no) return;
 		frappe.xcall(VRR_API + "get_last_reading", { vehicle_no: frm.doc.vehicle_no.trim().toUpperCase(), exclude: frm.doc.name })
 			.then((r) => frm.set_value("last_meter_reading", r || 0));
@@ -105,4 +177,13 @@ frappe.ui.form.on("Vehicle Repair Request", {
 
 	car(frm) { if (frm.doc.car) frm.set_value("motor_cycle", 0); },
 	motor_cycle(frm) { if (frm.doc.motor_cycle) frm.set_value("car", 0); },
+});
+
+frappe.ui.form.on("Vehicle Repair Problem", {
+	cost(frm) {
+		frm.set_value("total_cost", (frm.doc.problems || []).reduce((a, r) => a + (flt(r.cost) || 0), 0));
+	},
+	problems_remove(frm) {
+		frm.set_value("total_cost", (frm.doc.problems || []).reduce((a, r) => a + (flt(r.cost) || 0), 0));
+	},
 });
