@@ -51,6 +51,22 @@ class WorkOrderSlip(Document):
                 _("Shift must be one of: {0}").format(", ".join(ALLOWED_SHIFTS)),
                 title=_("Invalid Shift"),
             )
+        self.validate_assigned_department()
+
+    def validate_assigned_department(self):
+        """Work goes to a working department (e.g. Mechanical-1), never to a group such as
+        Mechanical or to a disabled department. Checked only when the department is set or changed,
+        so older slips can still be saved as they are."""
+        if not self.assigned_department or not (self.is_new() or self.has_value_changed("assigned_department")):
+            return
+        d = frappe.db.get_value("Department", self.assigned_department, ["is_group", "disabled"], as_dict=True)
+        if d and (d.is_group or d.disabled):
+            frappe.throw(
+                _("{0} is a group or disabled department. Assign the work to one of the departments under it.").format(
+                    frappe.bold(self.assigned_department)
+                ),
+                title=_("Choose a Department"),
+            )
 
     def set_requester(self):
         """Requested By = the logged-in user and his Employee record."""
