@@ -62,12 +62,17 @@ function vrr_history(frm) {
 	const wrap = frm.fields_dict.history_html && frm.fields_dict.history_html.$wrapper;
 	if (!wrap) return;
 	const no = (frm.doc.vehicle_no || "").trim().toUpperCase();
-	if (!no) { wrap.empty(); return; }
+	if (!no) {
+		wrap.empty();
+		vrr_last_card(frm, null, __("Choose the vehicle to see its last problem and repair."));
+		return;
+	}
 	frappe.xcall(VRR_API + "get_vehicle_history", { vehicle_no: no, exclude: frm.doc.name }).then((rows) => {
 		rows = rows || [];
 		const esc = frappe.utils.escape_html;
 		const money = (v) => (v ? format_currency(v) : "");
 		if (frm.doc.docstatus === 0) vrr_fill_last(frm, rows[0]);
+		vrr_last_card(frm, rows[0], __("No earlier repair request for {0}. This is its first.", [esc(no)]));
 		if (!rows.length) {
 			wrap.html(`<div class="text-muted" style="padding:6px 0">${__("No earlier repair request for {0}.", [esc(no)])}</div>`);
 			return;
@@ -103,6 +108,49 @@ function vrr_history(frm) {
 				</tbody>
 			</table>`);
 	});
+}
+
+// Card at the top: what was wrong last time and what was repaired
+function vrr_last_card(frm, r, empty_text) {
+	const f = frm.fields_dict.last_repair_html;
+	if (!f) return;
+	const esc = frappe.utils.escape_html;
+	if (!r) {
+		f.$wrapper.html(`<div class="text-muted" style="padding:10px 14px;border:1px dashed var(--border-color);border-radius:8px">${empty_text}</div>`);
+		return;
+	}
+	const probs = (r.problems || []).filter((p) => (p.problem || "").trim());
+	const done = (r.problems || []).filter((p) => (p.action_taken || "").trim());
+	const li = (p, k) => `<li>${p.problem_type ? `<b>${esc(__(p.problem_type))}:</b> ` : ""}${esc(p[k])}</li>`;
+	const meta = [
+		frappe.datetime.str_to_user(r.date),
+		r.current_meter_reading ? __("Mtr {0}", [format_number(r.current_meter_reading, null, 0)]) : "",
+		r.employee_name ? esc(r.employee_name) : "",
+	].filter(Boolean).join(" · ");
+	const repair_meta = [r.workshop ? esc(r.workshop) : "", r.repair_date ? frappe.datetime.str_to_user(r.repair_date) : "",
+		r.total_cost ? format_currency(r.total_cost) : ""].filter(Boolean).join(" · ");
+	f.$wrapper.html(`
+		<style>
+			.vrr-last { border:1px solid var(--border-color); border-left:4px solid var(--orange-500, #f97316); border-radius:8px; padding:12px 16px; }
+			.vrr-last .top { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:8px; }
+			.vrr-last .top a { font-weight:600; }
+			.vrr-last .cols { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+			.vrr-last h6 { margin:0 0 4px; font-size:11.5px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:.04em; }
+			.vrr-last ul { margin:0; padding-left:18px; }
+			.vrr-last .muted { color:var(--text-muted); font-size:12px; margin-top:4px; }
+			@media (max-width: 768px) { .vrr-last .cols { grid-template-columns:1fr; } }
+		</style>
+		<div class="vrr-last">
+			<div class="top">
+				<span>${__("Last request")}: <a href="/app/vehicle-repair-request/${encodeURIComponent(r.name)}">${esc(r.name)}</a></span>
+				<span class="text-muted">${meta}</span>
+			</div>
+			<div class="cols">
+				<div><h6>${__("Last Problem")}</h6>${probs.length ? `<ul>${probs.map((p) => li(p, "problem")).join("")}</ul>` : `<span class="text-muted">—</span>`}</div>
+				<div><h6>${__("Last Repair Done")}</h6>${done.length ? `<ul>${done.map((p) => li(p, "action_taken")).join("")}</ul>` : `<span class="text-muted">${__("Not recorded yet")}</span>`}
+					${repair_meta ? `<div class="muted">${repair_meta}</div>` : ""}</div>
+			</div>
+		</div>`);
 }
 
 // Show the last repair straight away (the server saves the same values on Save)
