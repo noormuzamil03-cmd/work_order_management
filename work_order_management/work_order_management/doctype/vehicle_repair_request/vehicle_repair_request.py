@@ -170,6 +170,11 @@ class VehicleRepairRequest(Document):
         for r in self.problems:
             if not (r.problem or "").strip():
                 frappe.throw(_("Row {0}: describe the problem.").format(r.idx))
+        if self.docstatus == 0:
+            # Repair details belong to Transport after submit
+            self.workshop = self.repair_date = None
+            for r in self.problems:
+                r.action_taken, r.cost = None, 0
         self.set_total_cost()
         self.set_last_repair()
 

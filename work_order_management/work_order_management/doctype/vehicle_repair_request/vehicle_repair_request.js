@@ -129,6 +129,9 @@ frappe.ui.form.on("Vehicle Repair Request", {
 		if (frm.doc.docstatus === 1 && !frm.doc.repair_date) {
 			frm.set_intro(__("After the repair, fill Repair Done and Cost for each problem, the Workshop and the Repair Date, then press Update."), "blue");
 		}
+		// Repair Done / Cost are for Transport after submit; while drafting only the problem is written
+		const grid = frm.fields_dict.problems.grid;
+		["action_taken", "cost"].forEach((f) => grid.update_docfield_property(f, "read_only", frm.doc.docstatus === 0 ? 1 : 0));
 		if (frm.is_new() && !(frm.doc.problems || []).length) frm.add_child("problems");
 		frm.refresh_field("problems");
 	},
