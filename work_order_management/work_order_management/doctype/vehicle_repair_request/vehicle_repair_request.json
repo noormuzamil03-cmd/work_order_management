@@ -72,34 +72,32 @@
   },
   {
    "fieldname": "vehicle_no",
-   "fieldtype": "Link",
+   "fieldtype": "Autocomplete",
    "label": "Vehicle No",
-   "options": "Transport Vehicle",
+   "options": "",
    "reqd": 1,
    "in_list_view": 1,
-   "in_standard_filter": 1,
-   "description": "Not in the list? Type the number and use Create a new Transport Vehicle."
+   "description": "ATS Vehicle: choose from the vehicles given to this employee (Company Benefits). Personal Vehicle: type the number.",
+   "in_standard_filter": 1
   },
   {
    "fieldname": "make",
    "fieldtype": "Data",
    "label": "Make",
-   "fetch_from": "vehicle_no.make",
-   "read_only": 1
+   "read_only_depends_on": "eval:doc.ats_vehicle",
+   "mandatory_depends_on": "eval:doc.personal_vehicle"
   },
   {
    "fieldname": "model",
    "fieldtype": "Data",
    "label": "Model",
-   "fetch_from": "vehicle_no.model",
-   "read_only": 1
+   "read_only_depends_on": "eval:doc.ats_vehicle"
   },
   {
    "fieldname": "cc",
    "fieldtype": "Int",
    "label": "CC",
-   "fetch_from": "vehicle_no.cc",
-   "read_only": 1
+   "read_only_depends_on": "eval:doc.ats_vehicle"
   },
   {
    "fieldname": "cb_vehicle",
@@ -108,12 +106,14 @@
   {
    "fieldname": "ats_vehicle",
    "fieldtype": "Check",
-   "label": "ATS Vehicle"
+   "label": "ATS Vehicle",
+   "description": "Car / bike given by the company (Employee → Company Benefits)"
   },
   {
    "fieldname": "personal_vehicle",
    "fieldtype": "Check",
-   "label": "Personal Vehicle"
+   "label": "Personal Vehicle",
+   "description": "Employee's own vehicle: type number, make, model and CC"
   },
   {
    "fieldname": "cb_vehicle_2",
@@ -122,12 +122,14 @@
   {
    "fieldname": "car",
    "fieldtype": "Check",
-   "label": "Car"
+   "label": "Car",
+   "read_only_depends_on": "eval:doc.ats_vehicle"
   },
   {
    "fieldname": "motor_cycle",
    "fieldtype": "Check",
-   "label": "Motor Cycle"
+   "label": "Motor Cycle",
+   "read_only_depends_on": "eval:doc.ats_vehicle"
   },
   {
    "fieldname": "sb_problem",
@@ -161,7 +163,7 @@
    "fieldtype": "Float",
    "label": "Last Mtr Reading",
    "precision": "0",
-   "description": "Filled from the vehicle's last submitted request; change it if needed."
+   "description": "Filled from this vehicle's last submitted request; change it if needed."
   },
   {
    "fieldname": "sb_remarks",
@@ -301,7 +303,7 @@
  "module": "Work Order Management",
  "custom": 0,
  "creation": "2026-12-15 12:00:00.000000",
- "modified": "2026-12-15 12:00:00.000000",
+ "modified": "2026-12-15 13:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "engine": "InnoDB",

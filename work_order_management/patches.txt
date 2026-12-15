@@ -6,6 +6,7 @@
 # Patches added in this section will be executed after doctypes are migrated
 work_order_management.patches.permit_workflow_existing
 work_order_management.patches.permit_validity_dates
+work_order_management.patches.remove_transport_vehicle
 
 [post_fixture_sync]
 # Patches added in this section will be executed after fixtures and customizations
