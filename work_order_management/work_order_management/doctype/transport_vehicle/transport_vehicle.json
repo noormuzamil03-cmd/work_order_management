@@ -1,0 +1,190 @@
+{
+ "name": "Transport Vehicle",
+ "autoname": "field:vehicle_no",
+ "naming_rule": "By fieldname",
+ "title_field": "vehicle_no",
+ "search_fields": "make,model,ownership,vehicle_type",
+ "quick_entry": 1,
+ "allow_rename": 1,
+ "fields": [
+  {
+   "fieldname": "vehicle_no",
+   "fieldtype": "Data",
+   "label": "Vehicle No",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1,
+   "description": "Registration number, e.g. LEA-1234"
+  },
+  {
+   "fieldname": "ownership",
+   "fieldtype": "Select",
+   "label": "Ownership",
+   "options": "ATS Vehicle\nPersonal Vehicle",
+   "default": "ATS Vehicle",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "vehicle_type",
+   "fieldtype": "Select",
+   "label": "Vehicle Type",
+   "options": "Car\nMotor Cycle",
+   "default": "Car",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_1",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "make",
+   "fieldtype": "Data",
+   "label": "Make",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "model",
+   "fieldtype": "Data",
+   "label": "Model",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cc",
+   "fieldtype": "Int",
+   "label": "CC"
+  },
+  {
+   "fieldname": "sb_custodian",
+   "fieldtype": "Section Break",
+   "label": "Custodian"
+  },
+  {
+   "fieldname": "custodian",
+   "fieldtype": "Link",
+   "label": "Custodian (Employee)",
+   "options": "Employee"
+  },
+  {
+   "fieldname": "custodian_name",
+   "fieldtype": "Data",
+   "label": "Custodian Name",
+   "fetch_from": "custodian.employee_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_2",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_meter_reading",
+   "fieldtype": "Float",
+   "label": "Last Meter Reading",
+   "precision": "0",
+   "read_only": 1,
+   "description": "Updated from the latest submitted Vehicle Repair Request"
+  },
+  {
+   "fieldname": "disabled",
+   "fieldtype": "Check",
+   "label": "Disabled"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "HR User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Fleet Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "Work Order User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "links": [
+  {
+   "link_doctype": "Vehicle Repair Request",
+   "link_fieldname": "vehicle_no"
+  }
+ ],
+ "field_order": [
+  "vehicle_no",
+  "ownership",
+  "vehicle_type",
+  "cb_1",
+  "make",
+  "model",
+  "cc",
+  "sb_custodian",
+  "custodian",
+  "custodian_name",
+  "cb_2",
+  "last_meter_reading",
+  "disabled"
+ ],
+ "doctype": "DocType",
+ "module": "Work Order Management",
+ "custom": 0,
+ "creation": "2026-12-15 12:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "engine": "InnoDB",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "states": []
+}
