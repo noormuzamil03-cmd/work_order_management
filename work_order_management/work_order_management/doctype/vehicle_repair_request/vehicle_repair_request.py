@@ -86,6 +86,10 @@ def get_last_reading(vehicle_no: str, exclude: str | None = None) -> float:
 class VehicleRepairRequest(Document):
     def validate(self):
         self.vehicle_no = (self.vehicle_no or "").strip().upper()
+        if not self.company:
+            self.company = (frappe.db.get_value("Employee", self.employee, "company")
+                            or frappe.defaults.get_user_default("Company")
+                            or frappe.db.get_single_value("Global Defaults", "default_company"))
 
         if (self.ats_vehicle or 0) + (self.personal_vehicle or 0) != 1:
             frappe.throw(_("Tick one: ATS Vehicle or Personal Vehicle."))
