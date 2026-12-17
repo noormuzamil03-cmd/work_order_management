@@ -57,6 +57,27 @@
    "read_only": 1
   },
   {
+   "fieldname": "gate_employee",
+   "fieldtype": "Link",
+   "label": "Received at Gate By",
+   "options": "Employee",
+   "description": "Gate employee: choose from the list (search by name or ID)"
+  },
+  {
+   "fieldname": "gate_employee_name",
+   "fieldtype": "Data",
+   "label": "Gate Employee Name",
+   "fetch_from": "gate_employee.employee_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "gate_employee_card",
+   "fieldtype": "Data",
+   "label": "Gate Employee Card No",
+   "fetch_from": "gate_employee.attendance_device_id",
+   "read_only": 1
+  },
+  {
    "fieldname": "sb_from",
    "fieldtype": "Section Break",
    "label": "From (Sender)"
@@ -250,6 +271,9 @@
   "cb_r",
   "status",
   "received_by",
+  "gate_employee",
+  "gate_employee_name",
+  "gate_employee_card",
   "sb_from",
   "sender_name",
   "sender_company",
@@ -280,7 +304,7 @@
  "module": "Work Order Management",
  "custom": 0,
  "creation": "2026-12-17 12:00:00.000000",
- "modified": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-17 14:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "engine": "InnoDB",
