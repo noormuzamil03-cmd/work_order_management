@@ -295,12 +295,13 @@
  "module": "Work Order Management",
  "custom": 0,
  "creation": "2026-12-17 12:00:00.000000",
- "modified": "2026-12-17 14:00:00.000000",
+ "modified": "2026-12-17 15:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "engine": "InnoDB",
  "sort_field": "creation",
  "sort_order": "DESC",
  "track_changes": 1,
- "states": []
+ "states": [],
+ "default_print_format": "Courier Outward"
 }
