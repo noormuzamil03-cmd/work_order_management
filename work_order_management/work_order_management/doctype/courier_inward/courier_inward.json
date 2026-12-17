@@ -1,0 +1,291 @@
+{
+ "name": "Courier Inward",
+ "autoname": "CIN-.YYYY.-.#####",
+ "naming_rule": "Expression (old style)",
+ "title_field": "sender_name",
+ "search_fields": "tracking_no,employee_name,sender_name,department",
+ "fields": [
+  {
+   "fieldname": "sb_receipt",
+   "fieldtype": "Section Break",
+   "label": "Courier Received"
+  },
+  {
+   "fieldname": "received_on",
+   "fieldtype": "Datetime",
+   "label": "Received On",
+   "default": "Now",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "courier_service",
+   "fieldtype": "Link",
+   "label": "Courier Service",
+   "options": "Courier Service",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "tracking_no",
+   "fieldtype": "Data",
+   "label": "Tracking / CN No.",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "cb_r",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Received\nHanded Over\nReturned to Sender",
+   "default": "Received",
+   "reqd": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "received_by",
+   "fieldtype": "Link",
+   "label": "Received By (Reception)",
+   "options": "User",
+   "default": "__user",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_from",
+   "fieldtype": "Section Break",
+   "label": "From (Sender)"
+  },
+  {
+   "fieldname": "sender_name",
+   "fieldtype": "Data",
+   "label": "Sender Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sender_company",
+   "fieldtype": "Data",
+   "label": "Sender Company / Organisation"
+  },
+  {
+   "fieldname": "cb_f",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "sender_city",
+   "fieldtype": "Data",
+   "label": "From City"
+  },
+  {
+   "fieldname": "sender_phone",
+   "fieldtype": "Data",
+   "label": "Sender Phone",
+   "options": "Phone"
+  },
+  {
+   "fieldname": "sb_to",
+   "fieldtype": "Section Break",
+   "label": "For (Recipient)"
+  },
+  {
+   "fieldname": "employee",
+   "fieldtype": "Link",
+   "label": "For Employee",
+   "options": "Employee",
+   "in_standard_filter": 1,
+   "description": "Leave empty if the courier is for a department, not a person"
+  },
+  {
+   "fieldname": "employee_name",
+   "fieldtype": "Data",
+   "label": "Employee Name",
+   "fetch_from": "employee.employee_name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb_t",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "department",
+   "fieldtype": "Link",
+   "label": "For Department",
+   "options": "Department",
+   "fetch_from": "employee.department",
+   "fetch_if_empty": 1,
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "sb_item",
+   "fieldtype": "Section Break",
+   "label": "Item"
+  },
+  {
+   "fieldname": "item_type",
+   "fieldtype": "Select",
+   "label": "Item Type",
+   "options": "Document\nParcel\nCheque / Draft\nInvoice / Bill\nSample\nSpare Part\nOther",
+   "default": "Document",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "pieces",
+   "fieldtype": "Int",
+   "label": "No. of Pieces",
+   "default": "1"
+  },
+  {
+   "fieldname": "cb_i",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Small Text",
+   "label": "Description"
+  },
+  {
+   "fieldname": "slip_image",
+   "fieldtype": "Attach Image",
+   "label": "Courier Slip / Photo"
+  },
+  {
+   "fieldname": "sb_hand",
+   "fieldtype": "Section Break",
+   "label": "Handed Over",
+   "depends_on": "eval:doc.status!='Received'"
+  },
+  {
+   "fieldname": "handed_over_to",
+   "fieldtype": "Link",
+   "label": "Handed Over To",
+   "options": "Employee",
+   "read_only": 1
+  },
+  {
+   "fieldname": "handed_over_to_name",
+   "fieldtype": "Data",
+   "label": "Name",
+   "fetch_from": "handed_over_to.employee_name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_h",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "handed_over_on",
+   "fieldtype": "Datetime",
+   "label": "Handed Over On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "handed_over_by",
+   "fieldtype": "Link",
+   "label": "Handed Over By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_rem",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "remarks",
+   "fieldtype": "Small Text",
+   "label": "Remarks"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "HR Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  },
+  {
+   "role": "HR User",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1
+  }
+ ],
+ "field_order": [
+  "sb_receipt",
+  "received_on",
+  "courier_service",
+  "tracking_no",
+  "cb_r",
+  "status",
+  "received_by",
+  "sb_from",
+  "sender_name",
+  "sender_company",
+  "cb_f",
+  "sender_city",
+  "sender_phone",
+  "sb_to",
+  "employee",
+  "employee_name",
+  "cb_t",
+  "department",
+  "sb_item",
+  "item_type",
+  "pieces",
+  "cb_i",
+  "description",
+  "slip_image",
+  "sb_hand",
+  "handed_over_to",
+  "handed_over_to_name",
+  "cb_h",
+  "handed_over_on",
+  "handed_over_by",
+  "sb_rem",
+  "remarks"
+ ],
+ "doctype": "DocType",
+ "module": "Work Order Management",
+ "custom": 0,
+ "creation": "2026-12-17 12:00:00.000000",
+ "modified": "2026-12-17 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "engine": "InnoDB",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "states": []
+}
