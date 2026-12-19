@@ -210,6 +210,13 @@ use_json_request_body = True
 # 	],
 # }
 
+scheduler_events = {
+	"hourly": [
+		# requesting department: people added after a work order was sent can confirm it too
+		"work_order_management.requester_confirmation.refresh_confirm_users",
+	],
+}
+
 # Testing
 # -------
 

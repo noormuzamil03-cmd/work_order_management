@@ -42,6 +42,22 @@ def confirm_users_for(doc):
     return sorted(set(frappe.get_all("User", filters={"name": ["in", users or [""]], "enabled": 1}, pluck="name")))
 
 
+def refresh_confirm_users():
+    """Hourly: add people who joined the requesting department or got the Work Order User role
+    after the work was sent for confirmation. Nobody already on the list is removed."""
+    rows = frappe.get_all(COMPLETION, filters={"docstatus": 0, "workflow_state": CONFIRMING},
+                          fields=["name", "work_order_slip", "requesting_department", "confirm_users"],
+                          limit_page_length=0)
+    for c in rows:
+        have = allowed_users(c)
+        want = confirm_users_for(c)
+        add = [u for u in want if u not in have]
+        if add:
+            frappe.db.set_value(COMPLETION, c.name, "confirm_users", json.dumps(sorted(set(have + add))),
+                                update_modified=False)
+    frappe.db.commit()
+
+
 def allowed_users(doc):
     try:
         return json.loads(doc.get("confirm_users") or "[]")
