@@ -6,7 +6,12 @@ frappe.ui.form.on("HSE Register", {
         const active = () => ({ filters: { status: "Active" } });
         frm.set_query("employee", active);
         frm.set_query("receiver", active);
-        frm.set_query("department", () => ({ filters: { is_group: 0 } }));
+        // show every department in the list, not only the first 10
+        frm.set_query("department", () => ({ filters: { is_group: 0 }, page_length: 500 }));
+    },
+
+    onload_post_render(frm) {
+        hse_full_lists(frm);
     },
 
     area(frm) {
@@ -24,6 +29,7 @@ frappe.ui.form.on("HSE Register", {
     },
 
     refresh(frm) {
+        hse_full_lists(frm);
         if (frm.is_new()) {
             frm.set_intro(__("Select the Area and its production department is filled in automatically. On save, that department is notified to raise a Work Permit."), "blue");
             return;
@@ -56,3 +62,18 @@ frappe.ui.form.on("HSE Register", {
         }
     },
 });
+
+// Area: all departments (plus the older area names). Both dropdowns show the full list.
+function hse_full_lists(frm) {
+    const dep = frm.fields_dict.department;
+    if (dep && dep.awesomplete) dep.awesomplete.maxItems = 500;
+    const area = frm.fields_dict.area;
+    if (!area) return;
+    const apply = (list) => {
+        area.set_data(list);
+        if (area.awesomplete) area.awesomplete.maxItems = 500;
+    };
+    if (frm._hse_areas) return apply(frm._hse_areas);
+    frappe.xcall("work_order_management.work_order_management.doctype.hse_register.hse_register.area_options")
+        .then((list) => { frm._hse_areas = list || []; apply(frm._hse_areas); });
+}

@@ -26,6 +26,30 @@ def department_for_area(area: str) -> str | None:
     return guess_department(area)
 
 
+@frappe.whitelist()
+def area_options() -> list:
+    """Area list: every active department (not groups), plus the older area names."""
+    if not frappe.has_permission("HSE Register", "read"):
+        frappe.throw("Not permitted", frappe.PermissionError)
+    out, seen = [], set()
+    for d in frappe.get_all("Department", filters={"is_group": 0, "disabled": 0},
+                            fields=["name", "department_name", "parent_department"], limit_page_length=0):
+        label = d.department_name or d.name.rsplit(" - ", 1)[0]
+        if _key(label) in seen:
+            continue
+        seen.add(_key(label))
+        group = (d.parent_department or "").rsplit(" - ", 1)[0]
+        out.append({"value": label, "label": label, "description": group})
+    old = frappe.get_meta("HSE Register").get_field("area").options or ""
+    for a in old.split("\n"):
+        a = a.strip()
+        if a and _key(a) not in seen:
+            seen.add(_key(a))
+            out.append({"value": a, "label": a, "description": "Area"})
+    out.sort(key=lambda x: x["label"].lower())
+    return out
+
+
 class HSERegister(Document):
     def validate(self):
         # Card No = Employee ID
