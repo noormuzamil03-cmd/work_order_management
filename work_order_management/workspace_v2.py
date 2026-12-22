@@ -770,7 +770,12 @@ def build():
 
     build_permits()
 
-    # Sidebar: Work Order Management > Work Orders / Work Permits
+    # Separate Vehicle Repairs workspace
+    from work_order_management.vehicle_workspace import build as build_vehicles
+
+    build_vehicles()
+
+    # Sidebar: Work Order Management > Work Orders / Work Permits / Vehicle Repairs
     from work_order_management.sidebar import build as build_sidebar
 
     build_sidebar()

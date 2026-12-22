@@ -1,9 +1,10 @@
-# Sidebar layout: "Work Order Management" as a parent with two child workspaces,
+# Sidebar layout: "Work Order Management" as a parent with child workspaces,
 # the same way ERPNext shows Accounting > Payables / Receivables.
 #
 #   Work Order Management
 #     ├─ Work Orders    (a synced copy of the Work Order Management page)
-#     └─ Work Permits   (Work Permit + HSE Register)
+#     ├─ Work Permits   (Work Permit + HSE Register)
+#     └─ Vehicle Repairs (Vehicle Repair Request, see vehicle_workspace.py)
 #
 # Only the sidebar placement changes; no doctype, report or page content is modified.
 #   bench --site <site> execute work_order_management.sidebar.build
@@ -16,6 +17,7 @@ import frappe
 PARENT = "Work Order Management"
 WORK_ORDERS = "Work Orders"
 WORK_PERMITS = "Work Permits"
+VEHICLES = "Vehicle Repairs"
 TABLES = ("links", "shortcuts", "charts", "number_cards", "quick_lists", "custom_blocks", "roles")
 PERMIT_LINKS = {"Work Permit", "HSE Register", "Work Permit Report"}
 SKIP = {"name", "parent", "parentfield", "parenttype", "idx", "owner", "creation", "modified",
@@ -77,6 +79,11 @@ def build():
             "parent_page": PARENT, "public": 1, "sequence_id": (parent.sequence_id or 0) + 0.2,
         })
 
+    if frappe.db.exists("Workspace", VEHICLES):
+        frappe.db.set_value("Workspace", VEHICLES, {
+            "parent_page": PARENT, "public": 1, "sequence_id": (parent.sequence_id or 0) + 0.3,
+        })
+
     frappe.db.commit()
     frappe.clear_cache()
-    print(f"Sidebar ready: {PARENT} > {WORK_ORDERS}, {WORK_PERMITS}")
+    print(f"Sidebar ready: {PARENT} > {WORK_ORDERS}, {WORK_PERMITS}, {VEHICLES}")

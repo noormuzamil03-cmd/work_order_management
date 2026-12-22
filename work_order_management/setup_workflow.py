@@ -189,6 +189,11 @@ def ensure_workflow():
 
     ensure_permit_workflow()
 
+    # Vehicle Repairs page under Work Order Management (created once, board code kept current)
+    from work_order_management.vehicle_workspace import ensure as ensure_vehicle_workspace
+
+    ensure_vehicle_workspace()
+
     # Work Order Management command center: keep its block in step with the code (layout untouched)
     from work_order_management.workspace_v2 import update_block
 
