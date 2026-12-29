@@ -113,7 +113,7 @@ def get_rows(filters):
         emp = employees[emp_id]
         enc = per_emp[emp_id]
         rate = enc.amount / enc.days if enc.days else 0
-        advance = min(flt(advances.get(emp_id)), enc.amount)
+        advance = flt(advances.get(emp_id))   # the full advance, exactly as on the Employee form
         income_tax = round(flt(emp.get("custom_income_tax_amount")))
         rows.append(frappe._dict(
             sr_no=i,
