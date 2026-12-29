@@ -8,6 +8,8 @@ CNIC_FIELDS = ("cnic", "cnic_no", "cnic_number", "custom_cnic", "custom_cnic_no"
 DAYS_FIELDS = ("encashment_days", "encashable_days", "actual_encashable_days")
 # Set to False if outstanding Employee Advances should not be deducted
 DEDUCT_ADVANCE = True
+# Employee field with the encashment advance already paid (added to Employee Advance documents)
+EMPLOYEE_ADVANCE_FIELD = "custom_advance_amount"
 SUMMARY_FIELD = {"Department": "department", "Designation": "designation", "Pay Mode": "pay_mode"}
 STATUS_DOCSTATUS = {"Draft": 0, "Submitted": 1, "Cancelled": 2}
 DOCSTATUS_LABEL = {0: "Draft", 1: "Submitted", 2: "Cancelled"}
@@ -173,23 +175,36 @@ def get_gross_salaries(employees, filters):
 
 
 def get_advances(employees, filters):
-    """Outstanding Employee Advance per employee up to To Date."""
-    if not employees or not frappe.db.exists("DocType", "Employee Advance"):
+    """Advance to deduct per employee: outstanding Employee Advance documents up to To Date
+    + the encashment advance entered on the Employee form (EMPLOYEE_ADVANCE_FIELD)."""
+    if not employees:
         return {}
-    meta = frappe.get_meta("Employee Advance")
-    returned = "IFNULL(return_amount, 0)" if meta.has_field("return_amount") else "0"
-    rows = frappe.db.sql(
-        f"""
-        SELECT employee,
-               SUM(IFNULL(paid_amount, 0) - IFNULL(claimed_amount, 0) - {returned}) AS pending
-        FROM `tabEmployee Advance`
-        WHERE docstatus = 1 AND employee IN %(emps)s AND posting_date <= %(to_date)s
-        GROUP BY employee
-        """,
-        {"emps": tuple(employees), "to_date": filters.to_date or today()},
-        as_dict=True,
-    )
-    return {r.employee: max(flt(r.pending), 0) for r in rows}
+    rows = []
+    if frappe.db.exists("DocType", "Employee Advance"):
+        meta = frappe.get_meta("Employee Advance")
+        returned = "IFNULL(return_amount, 0)" if meta.has_field("return_amount") else "0"
+        rows = frappe.db.sql(
+            f"""
+            SELECT employee,
+                   SUM(IFNULL(paid_amount, 0) - IFNULL(claimed_amount, 0) - {returned}) AS pending
+            FROM `tabEmployee Advance`
+            WHERE docstatus = 1 AND employee IN %(emps)s AND posting_date <= %(to_date)s
+            GROUP BY employee
+            """,
+            {"emps": tuple(employees), "to_date": filters.to_date or today()},
+            as_dict=True,
+        )
+    out = {r.employee: max(flt(r.pending), 0) for r in rows}
+
+    # Encashment advance entered on the Employee form (Company Benefits > "Encashment Advance Taken")
+    emp_meta = frappe.get_meta("Employee")
+    if emp_meta.has_field(EMPLOYEE_ADVANCE_FIELD):
+        for e in frappe.get_all("Employee", filters={"name": ["in", list(employees)]},
+                                fields=["name", EMPLOYEE_ADVANCE_FIELD], limit_page_length=0):
+            amount = flt(e.get(EMPLOYEE_ADVANCE_FIELD))
+            if amount > 0:
+                out[e.name] = flt(out.get(e.name)) + amount
+    return out
 
 
 # ---------------- Totals and summary ----------------
