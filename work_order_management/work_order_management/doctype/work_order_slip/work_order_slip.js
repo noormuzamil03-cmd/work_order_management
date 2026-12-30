@@ -355,3 +355,42 @@ function wos_assign_dialog(frm) {
 
     d.show();
 }
+
+
+/* ---------- Aik button: "Submit Slip" (save + submit aik click mein) ----------
+   Log slip save kar ke chhor dete the (Draft) aur woh assigned department tak pohanchti hi nahi thi.
+   Ab Draft slip par sirf aik button hai: pehle save, phir submit. Submit wala assign popup waisa hi chalta hai. */
+frappe.ui.form.on("Work Order Slip", {
+	refresh(frm) {
+		wos_patch_primary(frm);
+		wos_one_click_submit(frm);
+	},
+});
+
+function wos_patch_primary(frm) {
+	// Frappe har tabdeeli par button dobara "Save" bana deta hai; us ke baad hamara button wapas lagao
+	const tb = frm.toolbar;
+	if (!tb || tb.wos_patched || typeof tb.set_primary_action !== "function") return;
+	const original = tb.set_primary_action.bind(tb);
+	tb.set_primary_action = function (...args) {
+		const out = original(...args);
+		wos_one_click_submit(frm);
+		return out;
+	};
+	tb.wos_patched = true;
+}
+
+function wos_one_click_submit(frm) {
+	if (frm.doctype !== "Work Order Slip" || frm.doc.docstatus !== 0) return;
+	if (frm.hidden || frm.page.current_view_name === "print") return; // print view keeps its own button
+	if (!(frm.perm && frm.perm[0] && frm.perm[0].submit)) return; // submit ki ijazat na ho to normal Save
+	frm.page.set_primary_action(__("Submit Slip"), () => {
+		if (frm.is_new() || frm.is_dirty()) {
+			frm.save().then(() => {
+				if (frm.doc.docstatus === 0 && !frm.is_dirty()) frm.savesubmit();
+			});
+		} else {
+			frm.savesubmit();
+		}
+	});
+}
