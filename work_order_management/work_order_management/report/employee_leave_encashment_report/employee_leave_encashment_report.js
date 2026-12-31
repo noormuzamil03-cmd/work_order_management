@@ -4,21 +4,15 @@ frappe.query_reports["Employee Leave Encashment Report"] = {
 			fieldname: "from_date",
 			label: __("Date From"),
 			fieldtype: "Date",
-			default: (() => {
-				const t = frappe.datetime.str_to_obj(frappe.datetime.get_today());
-				const y = t.getMonth() >= 6 ? t.getFullYear() : t.getFullYear() - 1;
-				return `${y}-07-01`;
-			})(),
+			// the current calendar year: 1 January
+			default: `${frappe.datetime.get_today().slice(0, 4)}-01-01`,
 		},
 		{
 			fieldname: "to_date",
 			label: __("To"),
 			fieldtype: "Date",
-			default: (() => {
-				const t = frappe.datetime.str_to_obj(frappe.datetime.get_today());
-				const y = t.getMonth() >= 6 ? t.getFullYear() : t.getFullYear() - 1;
-				return `${y + 1}-06-30`;
-			})(),
+			// the current calendar year: 31 December
+			default: `${frappe.datetime.get_today().slice(0, 4)}-12-31`,
 		},
 		{
 			fieldname: "status",
