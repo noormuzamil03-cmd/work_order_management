@@ -10,6 +10,9 @@ DAYS_FIELDS = ("encashment_days", "encashable_days", "actual_encashable_days")
 DEDUCT_ADVANCE = True
 # Employee field with the encashment advance already paid (added to Employee Advance documents)
 EMPLOYEE_ADVANCE_FIELD = "custom_advance_amount"
+# Employee field with the leave encashment amount (Company Benefits > "Leave Encashment Amount"): the report shows
+# this amount, as on the Employee form; the Leave Encashment document amount is used only when it is empty / 0
+EMPLOYEE_AMOUNT_FIELD = "custom_encashment_amount"
 SUMMARY_FIELD = {"Department": "department", "Designation": "designation", "Pay Mode": "pay_mode"}
 STATUS_DOCSTATUS = {"Draft": 0, "Submitted": 1, "Cancelled": 2}
 DOCSTATUS_LABEL = {0: "Draft", 1: "Submitted", 2: "Cancelled"}
@@ -112,7 +115,9 @@ def get_rows(filters):
     for i, emp_id in enumerate(ordered, 1):
         emp = employees[emp_id]
         enc = per_emp[emp_id]
-        rate = enc.amount / enc.days if enc.days else 0
+        form_amount = flt(emp.get(EMPLOYEE_AMOUNT_FIELD))
+        amount = form_amount if form_amount > 0 else enc.amount
+        rate = amount / enc.days if enc.days else 0
         advance = flt(advances.get(emp_id))   # the full advance, exactly as on the Employee form
         income_tax = round(flt(emp.get("custom_income_tax_amount")))
         rows.append(frappe._dict(
@@ -126,10 +131,10 @@ def get_rows(filters):
             gross_salary=round(flt(gross.get(emp_id))),
             leave_days=round(enc.days, 2),
             rate=round(rate, 2),
-            amount=round(enc.amount),
+            amount=round(amount),
             advance=round(advance),
             income_tax=income_tax,
-            paid_leave=round(enc.amount - advance - income_tax),
+            paid_leave=round(amount - advance - income_tax),
             status=" + ".join(sorted(s for s in enc.statuses if s)),
             pay_mode=emp.get("salary_mode"),
             bank_name=emp.get("bank_name"),
@@ -144,13 +149,14 @@ def get_rows(filters):
 def get_employees(ids, filters):
     meta = frappe.get_meta("Employee")
     wanted = ["employee_name", "employee_number", "designation", "date_of_joining", "department",
-              "salary_mode", "bank_name", "bank_ac_no", "grade", "custom_income_tax_amount"]
+              "salary_mode", "bank_name", "bank_ac_no", "grade", "custom_income_tax_amount", EMPLOYEE_AMOUNT_FIELD]
     fields = ["name"] + [f for f in wanted if meta.has_field(f)]
     cnic_field = next((f for f in CNIC_FIELDS if meta.has_field(f)), None)
     if cnic_field:
         fields.append(f"{cnic_field} as cnic")
 
-    emp_filters = {"name": ["in", list(ids)]}
+    # Only Active employees: Inactive / Left are left out of the report
+    emp_filters = {"name": ["in", list(ids)], "status": "Active"}
     if filters.pay_mode and filters.pay_mode != "All":
         emp_filters["salary_mode"] = filters.pay_mode
     if filters.cadre:
