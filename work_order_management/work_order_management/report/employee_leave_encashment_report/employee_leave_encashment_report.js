@@ -84,22 +84,25 @@ frappe.query_reports["Employee Leave Encashment Report"] = {
 						const esc = frappe.utils.escape_html;
 						const rows = plans
 							.map((p) => {
-								const moves = p.items.length
-									? p.items.map((i) => `${esc(i.loan)}: ${money(i.move)} &rarr; ${frappe.datetime.str_to_user(i.row_date)} installment ${money(i.current_installment)} &rarr; <b>${money(i.new_installment)}</b>`).join("<br>")
-									: `<span class="text-muted">${__("No Gratuity loan installment to move")}</span>`;
+								const lines = p.items.map((i) => `${esc(i.loan)}: ${money(i.add)} &rarr; ${frappe.datetime.str_to_user(i.row_date)} installment ${money(i.current_installment)} &rarr; <b>${money(i.new_installment)}</b>` +
+									(i.extra > 0 ? ` <span class="text-muted">(${money(i.move)} ${__("from encashment")} + ${money(i.extra)} ${__("extra")})</span>` : ""));
+								if (p.new_loan > 0) {
+									lines.push(`${__("New loan (no Gratuity loan installment to add to)")}: <b>${money(p.new_loan)}</b> &rarr; ${__("one installment on")} ${frappe.datetime.str_to_user(p.new_loan_date)}`);
+								}
+								const moves = lines.length ? lines.join("<br>") : `<span class="text-muted">${__("Nothing can be done")}</span>`;
 								const left = p.still_negative > 0 ? `<span class="text-danger">${money(-p.still_negative)}</span>` : "0";
 								return `<tr><td>${esc(p.employee)}<br>${esc(p.employee_name || "")}</td>
 									<td class="text-right">${money(p.paid_leave)}</td><td>${moves}</td><td class="text-right">${left}</td></tr>`;
 							})
 							.join("");
-						const movable = plans.filter((p) => p.items.length).map((p) => p.employee);
+						const movable = plans.filter((p) => p.items.length || p.new_loan > 0).map((p) => p.employee);
 						const d = new frappe.ui.Dialog({
 							title: __("Fix Negative Paid Leave"),
 							size: "extra-large",
 							fields: [{
 								fieldname: "html",
 								fieldtype: "HTML",
-								options: `<p>${__("The amount that is short is taken out of the Leave Encashment installment of the Gratuity loan (payout becomes 0) and added to the loan's next installment. That installment is then locked; only Administrator can change it.")}</p>
+								options: `<p>${__("The amount that is short is taken out of the Advance Taken (payout becomes 0) and recovered with the next salary: added to the Gratuity loan's next installment, or, if there is none, as a new one-installment loan. These installments are locked; only Administrator can change them.")}</p>
 									<table class="table table-bordered table-sm"><thead><tr>
 									<th>${__("Employee")}</th><th class="text-right">${__("Paid Leave Now")}</th><th>${__("What will happen")}</th><th class="text-right">${__("Still Negative After")}</th>
 									</tr></thead><tbody>${rows}</tbody></table>`,
@@ -114,7 +117,12 @@ frappe.query_reports["Employee Leave Encashment Report"] = {
 									freeze_message: __("Adjusting..."),
 									callback: (res) => {
 										d.hide();
-										frappe.show_alert({ message: __("{0} installment(s) adjusted", [(res.message || []).length]), indicator: "green" });
+										const out = res.message || [];
+										const failed = out.filter((x) => x.error).length;
+										frappe.show_alert({
+											message: __("{0} employee(s) fixed", [out.length - failed]) + (failed ? ", " + __("{0} failed (see Error Log)", [failed]) : ""),
+											indicator: failed ? "orange" : "green",
+										});
 										report.refresh();
 									},
 								});
