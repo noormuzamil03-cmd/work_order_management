@@ -64,6 +64,67 @@ frappe.query_reports["Employee Leave Encashment Report"] = {
 		};
 		report.page.add_inner_button(__("Print"), () => open_print(false));
 		report.page.add_inner_button(__("PDF"), () => open_print(true));
+
+		// Paid Leave below zero: give the Leave Encashment part of the Gratuity loan installment back
+		// and move it to the loan's next installment (loan_management app)
+		if (frappe.user.has_role("HR Manager") || frappe.user.has_role("System Manager")) {
+			report.page.add_inner_button(__("Fix Negative Paid Leave"), () => {
+				const filters = report.get_filter_values();
+				frappe.call({
+					method: "loan_management.encashment_payout_fix.preview",
+					args: { filters },
+					freeze: true,
+					callback: (r) => {
+						const plans = r.message || [];
+						if (!plans.length) {
+							frappe.msgprint(__("No employee has a negative Paid Leave."));
+							return;
+						}
+						const money = (v) => format_currency(v || 0);
+						const esc = frappe.utils.escape_html;
+						const rows = plans
+							.map((p) => {
+								const moves = p.items.length
+									? p.items.map((i) => `${esc(i.loan)}: ${money(i.move)} &rarr; ${frappe.datetime.str_to_user(i.row_date)} installment ${money(i.current_installment)} &rarr; <b>${money(i.new_installment)}</b>`).join("<br>")
+									: `<span class="text-muted">${__("No Gratuity loan installment to move")}</span>`;
+								const left = p.still_negative > 0 ? `<span class="text-danger">${money(-p.still_negative)}</span>` : "0";
+								return `<tr><td>${esc(p.employee)}<br>${esc(p.employee_name || "")}</td>
+									<td class="text-right">${money(p.paid_leave)}</td><td>${moves}</td><td class="text-right">${left}</td></tr>`;
+							})
+							.join("");
+						const movable = plans.filter((p) => p.items.length).map((p) => p.employee);
+						const d = new frappe.ui.Dialog({
+							title: __("Fix Negative Paid Leave"),
+							size: "extra-large",
+							fields: [{
+								fieldname: "html",
+								fieldtype: "HTML",
+								options: `<p>${__("The amount that is short is taken out of the Leave Encashment installment of the Gratuity loan (payout becomes 0) and added to the loan's next installment. That installment is then locked; only Administrator can change it.")}</p>
+									<table class="table table-bordered table-sm"><thead><tr>
+									<th>${__("Employee")}</th><th class="text-right">${__("Paid Leave Now")}</th><th>${__("What will happen")}</th><th class="text-right">${__("Still Negative After")}</th>
+									</tr></thead><tbody>${rows}</tbody></table>`,
+							}],
+							primary_action_label: __("Apply to {0} employee(s)", [movable.length]),
+							primary_action() {
+								if (!movable.length) { d.hide(); return; }
+								frappe.call({
+									method: "loan_management.encashment_payout_fix.apply",
+									args: { filters, employees: movable },
+									freeze: true,
+									freeze_message: __("Adjusting..."),
+									callback: (res) => {
+										d.hide();
+										frappe.show_alert({ message: __("{0} installment(s) adjusted", [(res.message || []).length]), indicator: "green" });
+										report.refresh();
+									},
+								});
+							},
+						});
+						d.show();
+					},
+				});
+			});
+		}
 	},
 
 	formatter: function (value, row, column, data, default_formatter) {
