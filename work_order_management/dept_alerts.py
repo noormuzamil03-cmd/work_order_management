@@ -432,12 +432,16 @@ def get_permit_summary() -> dict:
 
 DEPT_COUNT_FIELDS = {DOCTYPE: ("assigned_department", "requesting_department"),
                      COMPLETION: ("assigned_department", "requesting_department")}
+# the status each department's count is split by (the small bar in the strip)
+DEPT_BREAKDOWN = {DOCTYPE: "work_status", COMPLETION: "workflow_state"}
 
 
 @frappe.whitelist()
 def department_counts(doctype: str, field: str, filters: str | None = None) -> list:
     """List view strip: how many records of the current list (its filters, the user's permissions) each
-    department has. The filter on `field` itself is left out, so every department stays visible."""
+    department has, split by status, with its urgent / emergency count and the department's parents (a list
+    filter 'descendants of' a department also counts its sub-departments).
+    The filter on `field` itself is left out, so every department stays visible."""
     if field not in DEPT_COUNT_FIELDS.get(doctype, ()):
         frappe.throw(_("Not allowed"))
     flt = frappe.parse_json(filters) if filters else []
@@ -446,7 +450,31 @@ def department_counts(doctype: str, field: str, filters: str | None = None) -> l
                for k, v in flt.items()]
     flt = [f for f in (flt or []) if not (isinstance(f, (list, tuple)) and len(f) >= 3
                                           and (f[1] if len(f) >= 4 else f[0]) == field)]
-    rows = frappe.get_list(doctype, filters=flt, fields=[f"{field} as name", "count(name) as count"],
-                           group_by=field, limit_page_length=0)
-    out = [{"name": r.name or "", "count": r.count} for r in rows]
-    return sorted(out, key=lambda r: (-r["count"], r["name"]))
+    meta = frappe.get_meta(doctype)
+    split = DEPT_BREAKDOWN.get(doctype)
+    split = split if split and meta.has_field(split) else None
+    fields = [f"{field} as name", "count(name) as count"] + ([f"{split} as part"] if split else [])
+    group = f"{field}, {split}" if split else field
+    out = {}
+    for r in frappe.get_list(doctype, filters=flt, fields=fields, group_by=group, limit_page_length=0):
+        d = out.setdefault(r.name or "", {"name": r.name or "", "count": 0, "parts": {}, "urgent": 0})
+        d["count"] += r.count
+        if split:
+            key = r.part or "Not set"
+            d["parts"][key] = d["parts"].get(key, 0) + r.count
+    if meta.has_field("priority"):
+        for r in frappe.get_list(doctype, filters=flt + [[doctype, "priority", "in", ["Urgent", "Emergency"]]],
+                                 fields=[f"{field} as name", "count(name) as count"], group_by=field,
+                                 limit_page_length=0):
+            if (r.name or "") in out:
+                out[r.name or ""]["urgent"] = r.count
+    # parents of each department (for 'descendants of (inclusive)' filters)
+    names = [n for n in out if n]
+    if names:
+        tree = {d.name: d for d in frappe.get_all("Department", filters={"name": ["in", names]},
+                                                  fields=["name", "lft", "rgt"])}
+        for n in names:
+            t = tree.get(n)
+            out[n]["ancestors"] = frappe.get_all(
+                "Department", filters={"lft": ["<", t.lft], "rgt": [">", t.rgt]}, pluck="name") if t else []
+    return sorted(out.values(), key=lambda r: (-r["count"], r["name"]))
