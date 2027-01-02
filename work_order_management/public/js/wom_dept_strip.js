@@ -44,9 +44,17 @@ window.wom_dept_strip = function (listview, opts) {
 		if ($s.data("token") !== token) return;
 		rows = (rows || []).filter((r) => r.count);
 		const total = rows.reduce((t, r) => t + r.count, 0);
+		// a department with sub-departments in this list shows its own + theirs: the same number the list
+		// shows when it is clicked (the filter includes sub-departments)
+		rows.forEach((r) => {
+			r.subs = rows.filter((x) => (x.ancestors || []).includes(r.name));
+			r.all = r.count + r.subs.reduce((t, x) => t + x.count, 0);
+			r.all_urgent = (r.urgent || 0) + r.subs.reduce((t, x) => t + (x.urgent || 0), 0);
+		});
 		const is_on = (r) => active && (r.name === active || (r.name || "").toLowerCase() === active.toLowerCase());
 		const is_sub = (r) => tree && active && (r.ancestors || []).includes(active);
-		const picked_n = rows.filter((r) => is_on(r) || is_sub(r)).reduce((t, r) => t + r.count, 0);
+		const on_row = rows.find(is_on);
+		const picked_n = on_row ? (tree ? on_row.all : on_row.count) : 0;
 		const subs = rows.filter(is_sub);
 		const statuses = [...new Set(rows.flatMap((r) => Object.keys(r.parts || {})))].sort((a, b) => order(a) - order(b));
 
@@ -55,16 +63,22 @@ window.wom_dept_strip = function (listview, opts) {
 			return parts.length ? `<span class="wom-dbar">${parts.map(([s, n]) =>
 				`<span style="flex:${n};background:${colour(s)}"></span>`).join("")}</span>` : "";
 		};
-		const tip = (r) => [r.name || __("Not set"), `${r.count} ${__("records")}`]
+		const tip = (r) => [r.name || __("Not set"),
+			r.subs.length ? `${r.all} ${__("records")} = ${r.count} ${__("own")} + ${r.subs.map((x) => `${x.count} ${short(x.name)}`).join(" + ")} (${__("sub-department")})`
+				: `${r.count} ${__("records")}`]
+			.concat(rows.filter((x) => (r.ancestors || []).includes(x.name)).map((x) =>
+				__("Sub-department of {0} (also counted there)", [short(x.name)])))
 			.concat(Object.entries(r.parts || {}).sort((a, b) => order(a[0]) - order(b[0]))
 				.map(([s, n]) => `${__(LABEL[s] || s)}: ${n}`))
-			.concat(r.urgent ? [`${__("Urgent / Emergency")}: ${r.urgent}`] : []).join("\n");
+			.concat(r.all_urgent ? [`${__("Urgent / Emergency")}: ${r.all_urgent}`] : []).join("\n");
 		const toggle = fields.length > 1 ? `<span class="wom-dtoggle">${fields.map(([f, l]) =>
 			`<button data-f="${f}" class="${f === field ? "on" : ""}">${esc(l)}</button>`).join("")}</span>` : "";
-		const legend = statuses.length > 1 ? `<span class="wom-dlegend">${statuses.map((s) =>
-			`<span><i style="background:${colour(s)}"></i>${esc(__(LABEL[s] || s))}</span>`).join("")}</span>` : "";
+		const has_urgent = rows.some((r) => r.urgent);
+		const legend = statuses.length > 1 || has_urgent ? `<span class="wom-dlegend">${statuses.length > 1 ? statuses.map((s) =>
+			`<span><i style="background:${colour(s)}"></i>${esc(__(LABEL[s] || s))}</span>`).join("") : ""}${has_urgent
+			? `<span><em class="wom-dl-u">n ${esc(__("urgent"))}</em>${esc(__("Urgent + Emergency"))}</span>` : ""}</span>` : "";
 		const info = active
-			? `<span class="wom-dpicked">${esc(short(active))}${tree && subs.length ? " " + esc(__("+ {0} sub-department(s)", [subs.length])) : ""}: <b>${picked_n}</b></span>`
+			? `<span class="wom-dpicked">${esc(short(active))}${tree && subs.length ? " " + esc(__("(with {0})", [subs.map((x) => short(x.name)).join(", ")])) : ""}: <b>${picked_n}</b></span>`
 			: `<span class="wom-dtotal">${esc(__("{0} departments · {1} records", [rows.length, total]))}</span>`;
 
 		$s.html(`
@@ -76,7 +90,7 @@ window.wom_dept_strip = function (listview, opts) {
 			<div class="wom-dlist">${rows.map((r, i) => `
 				<button class="wom-dchip${is_on(r) ? " on" : is_sub(r) ? " sub" : ""}" data-d="${esc(r.name)}"
 					data-s="${esc((r.name || "").toLowerCase())}" title="${esc(tip(r))}">
-					<span class="wom-dtop"><i style="background:${DOTS[i % DOTS.length]}"></i>${esc(short(r.name) || __("Not set"))}<b>${r.count}</b>${r.urgent ? `<em>${r.urgent}</em>` : ""}</span>
+					<span class="wom-dtop"><i style="background:${DOTS[i % DOTS.length]}"></i>${esc(short(r.name) || __("Not set"))}<b>${r.all}</b>${r.all_urgent ? `<em title="${esc(__("Urgent / Emergency"))}">${r.all_urgent} ${esc(__("urgent"))}</em>` : ""}</span>
 					${bar(r)}
 				</button>`).join("") || `<span class="text-muted">${esc(__("No records"))}</span>`}</div>`);
 
@@ -102,9 +116,9 @@ window.wom_dept_strip = function (listview, opts) {
 };
 
 function wom_dept_strip_css() {
-	if (document.getElementById("wom-dstrip-css-v2")) return;
-	$("#wom-dstrip-css").remove();
-	$(`<style id="wom-dstrip-css-v2">
+	if (document.getElementById("wom-dstrip-css-v3")) return;
+	$("#wom-dstrip-css, #wom-dstrip-css-v2").remove();
+	$(`<style id="wom-dstrip-css-v3">
 		.wom-dstrip { margin:0 0 10px; padding:10px 12px; border:1px solid var(--border-color); border-radius:10px;
 			background:var(--card-bg,#fff); }
 		.wom-dstrip:empty { display:none; }
@@ -128,6 +142,8 @@ function wom_dept_strip_css() {
 		.wom-dchip b { font-weight:500; color:var(--text-muted); }
 		.wom-dchip em { font-style:normal; font-size:11px; font-weight:600; color:#fff; background:var(--red-500,#ef4444);
 			border-radius:8px; padding:0 5px; line-height:15px; }
+		.wom-dl-u { font-style:normal; font-size:10.5px; font-weight:600; color:#fff; background:var(--red-500,#ef4444);
+			border-radius:8px; padding:0 5px; line-height:14px; margin-right:2px; }
 		.wom-dbar { display:flex; height:3px; border-radius:2px; overflow:hidden; gap:1px; }
 		.wom-dchip:hover { background:var(--control-bg,#f3f3f3); }
 		.wom-dchip.on { background:var(--blue-50,#eff6ff); border-color:var(--blue-400,#60a5fa); }
