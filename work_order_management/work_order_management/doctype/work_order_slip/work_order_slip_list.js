@@ -39,24 +39,49 @@ frappe.listview_settings["Work Order Slip"] = {
 		// loaded once (frappe.require fetches again on every call)
 		if (window.wom_dept_strip) window.wom_dept_strip(listview);
 		else frappe.require("/assets/work_order_management/js/wom_dept_strip.js", () => window.wom_dept_strip(listview));
-		frappe
-			.xcall(WOS_PENDING_API)
-			.then((r) => {
-				const map = (list) => Object.fromEntries((list || []).map((p) => [p.name, p]));
-				wos_mine = {
-					departments: r.departments || [],
-					labels: r.labels || [],
-					pending: map(r.pending),
-					awaiting: map(r.awaiting),
-					to_confirm: Object.fromEntries((r.to_confirm || []).map((c) => [c.work_order_slip, c])),
-				};
-				wos_render_banner(listview);
-				wos_render_confirm_banner(listview);
-				wos_highlight_rows(listview);
-			})
-			.catch(() => {});
+		// banners come at once from the last answer (no wait, nothing disappears while a filter is applied),
+		// then the data is refreshed in the background (at most every 30 s, or when asked)
+		if (wos_mine.loaded) wos_draw(listview);
+		wos_load(listview);
 	},
 };
+
+var wos_last_load = 0;
+var wos_loading = null;
+
+function wos_draw(listview) {
+	wos_render_banner(listview);
+	wos_render_confirm_banner(listview);
+	// fixed order: confirmation banner first, then the department banner
+	const host = listview.$frappe_list || listview.page.main;
+	host.prepend(host.find(".wos-banner:not(.wos-confirm-banner)"));
+	host.prepend(host.find(".wos-confirm-banner"));
+	wos_highlight_rows(listview);
+}
+
+function wos_load(listview, force) {
+	if (!force && wos_mine.loaded && Date.now() - wos_last_load < 30000) return Promise.resolve();
+	if (wos_loading) return wos_loading.then(() => wos_draw(listview));
+	wos_loading = frappe
+		.xcall(WOS_PENDING_API)
+		.then((r) => {
+			const map = (list) => Object.fromEntries((list || []).map((p) => [p.name, p]));
+			wos_mine = {
+				loaded: true,
+				departments: r.departments || [],
+				labels: r.labels || [],
+				pending: map(r.pending),
+				awaiting: map(r.awaiting),
+				to_confirm: Object.fromEntries((r.to_confirm || []).map((c) => [c.work_order_slip, c])),
+				to_confirm_total: r.to_confirm_total || (r.to_confirm || []).length,
+			};
+			wos_last_load = Date.now();
+			wos_draw(listview);
+		})
+		.catch(() => {})
+		.finally(() => { wos_loading = null; });
+	return wos_loading;
+}
 
 function wos_show_only_mine(listview) {
 	if (!wos_mine.departments.length) {
@@ -113,25 +138,29 @@ function wos_render_banner(listview) {
 
 function wos_render_confirm_banner(listview) {
 	const host = listview.$frappe_list || listview.page.main;
-	host.find(".wos-confirm-banner").remove();
 	const rows = Object.values(wos_mine.to_confirm);
+	const total = Math.max(wos_mine.to_confirm_total || 0, rows.length);
+	const key = total + "|" + rows.slice(0, 6).map((c) => c.name + (c.waiting_hours || "")).join(",");
+	const $have = host.find(".wos-confirm-banner");
+	if ($have.length && $have.attr("data-key") === key) return;   // same as shown: leave it
+	$have.remove();
 	if (!rows.length) return;
 	const esc = frappe.utils.escape_html;
 	const dur = (h) => (h == null ? "" : h >= 24 ? __("{0} d", [Math.floor(h / 24)]) : __("{0} h", [h]));
 	const short = (d) => (d || "").replace(/ - [^-]+$/, "");
 	const oldest = rows[0];
 	const $b = $(`
-		<div class="wos-banner wos-confirm-banner">
-			<div class="wos-count">${rows.length}</div>
+		<div class="wos-banner wos-confirm-banner" data-key="${esc(key)}">
+			<div class="wos-count">${total}</div>
 			<div class="wos-text">
-				<div class="wos-title">${__("{0} work order(s) waiting for your confirmation", [rows.length])}</div>
+				<div class="wos-title">${__("{0} work order(s) waiting for your confirmation", [total])}</div>
 				<div class="wos-sub">${__("The work is done. Open each one, check it, then use Actions → Confirm Work Done or Not Satisfied.")}
 					${oldest && oldest.waiting_hours != null ? " " + __("Oldest waiting {0}.", [dur(oldest.waiting_hours)]) : ""}</div>
 				<div class="wos-confirm-list">${rows.slice(0, 6).map((c) => `
 					<a href="#" data-c="${esc(c.name)}"><b>${esc(c.work_order_slip)}</b>
 						<span>${esc(c.machine_name || "")}</span>
 						<span class="text-muted">${esc(short(c.assigned_department))}${c.waiting_hours != null ? " · " + esc(dur(c.waiting_hours)) : ""}</span></a>`).join("")}
-					${rows.length > 6 ? `<span class="text-muted">${__("and {0} more", [rows.length - 6])}</span>` : ""}
+					${total > 6 ? `<span class="text-muted">${__("and {0} more", [total - 6])}</span>` : ""}
 				</div>
 			</div>
 			<button class="btn btn-sm btn-primary wos-show-confirm">${__("Show only these")}</button>
@@ -142,7 +171,10 @@ function wos_render_confirm_banner(listview) {
 	});
 	$b.find(".wos-show-confirm").on("click", () =>
 		listview.filter_area.clear(false).then(() =>
-			listview.filter_area.add([["Work Order Slip", "name", "in", rows.map((c) => c.work_order_slip)]])
+			listview.filter_area.add(total > rows.length
+				// more than the banner holds: every slip waiting for confirmation
+				? [["Work Order Slip", "docstatus", "=", 1], ["Work Order Slip", "work_status", "=", "Pending Confirmation"]]
+				: [["Work Order Slip", "name", "in", rows.map((c) => c.work_order_slip)]])
 		)
 	);
 	host.prepend($b);

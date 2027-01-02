@@ -99,9 +99,11 @@ def get_my_pending() -> dict:
     depts = sorted({x for d in own for x in department_tree(d)})
     from work_order_management.requester_confirmation import get_my_confirmations
 
-    to_confirm = get_my_confirmations()["rows"]
+    conf = get_my_confirmations()
+    to_confirm, to_confirm_total = conf["rows"], conf["total"]
     if not depts:
-        return {"departments": [], "labels": [], "pending": [], "to_confirm": to_confirm}
+        return {"departments": [], "labels": [], "pending": [], "to_confirm": to_confirm,
+                "to_confirm_total": to_confirm_total}
 
     pending = frappe.get_list(
         DOCTYPE,
@@ -128,6 +130,7 @@ def get_my_pending() -> dict:
         "pending": pending,
         "awaiting": awaiting,
         "to_confirm": to_confirm,
+        "to_confirm_total": to_confirm_total,
     }
 
 

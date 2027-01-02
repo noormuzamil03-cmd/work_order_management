@@ -160,6 +160,8 @@ def get_my_confirmations() -> dict:
                 "confirmation_since", "details_of_defects"],
         order_by="confirmation_since asc", limit_page_length=200,
     )
+    # the banner shows the first rows; the number must be the real total (not capped at 200)
+    total = len(rows) if len(rows) < 200 else frappe.db.count(COMPLETION, filters)
     prio = dict(frappe.get_all(
         SLIP, filters={"name": ["in", [r.work_order_slip for r in rows] or [""]]},
         fields=["name", "priority"], as_list=True,
@@ -169,7 +171,7 @@ def get_my_confirmations() -> dict:
         r["priority"] = prio.get(r.work_order_slip) or "Normal"
         r["waiting_hours"] = (round(max(time_diff_in_hours(now, get_datetime(r.confirmation_since)), 0), 1)
                               if r.confirmation_since else None)
-    return {"rows": rows, "total": len(rows)}
+    return {"rows": rows, "total": total}
 
 
 @frappe.whitelist()
