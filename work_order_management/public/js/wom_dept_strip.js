@@ -19,11 +19,17 @@ window.wom_dept_strip = function (listview, opts) {
 	if (!$old.length) listview.$result.before($s);
 
 	const filters = listview.get_filters_for_args ? listview.get_filters_for_args() : [];
-	const active = (filters.find((f) => f[1] === field && f[2] === "=") || [])[3];
+	// the department picked (a click here, or typed in the standard filter box: "=" or "like")
+	const picked = filters.find((f) => f[1] === field && ["=", "like"].includes(f[2]));
+	const active = picked ? String(picked[3] || "").replace(/^%|%$/g, "") : null;
+	// only the newest answer is drawn (the list can refresh twice quickly)
+	const token = ($s.data("token") || 0) + 1;
+	$s.data("token", token);
 
 	frappe.xcall("work_order_management.dept_alerts.department_counts", {
 		doctype, field, filters: JSON.stringify(filters),
 	}).then((rows) => {
+		if ($s.data("token") !== token) return;
 		rows = (rows || []).filter((r) => r.count);
 		const total = rows.reduce((t, r) => t + r.count, 0);
 		const toggle = fields.length > 1 ? `<span class="wom-dtoggle">${fields.map(([f, l]) =>
@@ -33,7 +39,7 @@ window.wom_dept_strip = function (listview, opts) {
 				<span class="wom-dtotal">${esc(__("{0} departments · {1} records", [rows.length, total]))}</span>
 				${active ? `<button class="wom-dclear">${esc(__("Show all departments"))}</button>` : ""}</div>
 			<div class="wom-dlist">${rows.map((r, i) => `
-				<button class="wom-dchip${r.name === active ? " on" : ""}" data-d="${esc(r.name)}" title="${esc(r.name || __("Not set"))}">
+				<button class="wom-dchip${active && (r.name === active || r.name.toLowerCase() === active.toLowerCase()) ? " on" : ""}" data-d="${esc(r.name)}" title="${esc(r.name || __("Not set"))}">
 					<i style="background:${COLORS[i % COLORS.length]}"></i>${esc(short(r.name) || __("Not set"))}<b>${r.count}</b>
 				</button>`).join("") || `<span class="text-muted">${esc(__("No records"))}</span>`}</div>`);
 		$s.find("[data-f]").on("click", (e) => {
