@@ -263,7 +263,10 @@ def get_flow_summary() -> dict:
     month_start = get_first_day(nowdate())
     completed = len(frappe.get_list(COMPLETION, filters={"docstatus": 1, "approved_on": [">=", month_start]},
                                     pluck="name", limit_page_length=0))
-    return {"status": status, "completed_month": completed}
+    # saved but never submitted: not in any step above (shown apart so the numbers add up)
+    drafts = len(frappe.get_list(DOCTYPE, filters={"docstatus": 0, "work_status": ["!=", "Completed"]},
+                                 pluck="name", limit_page_length=0))
+    return {"status": status, "completed_month": completed, "drafts": drafts}
 
 
 @frappe.whitelist()

@@ -74,12 +74,13 @@ BLOCK_HTML = """
     </div>
     <ol class="wom-steps"><li class="wom-empty">Loading…</li></ol>
     <div class="wom-flow-back"><i class="dot r"></i>Not satisfied (requesting department) or Send Back (approver) returns the work to Repair.</div>
+    <div class="wom-drafts"></div>
   </section>
 
 
   <section class="wom-card wom-board">
     <aside class="wom-depts">
-      <div class="wom-cap">Departments</div>
+      <div class="wom-cap">Assigned departments</div>
       <div class="wom-dlist"><div class="wom-empty">Loading…</div></div>
     </aside>
     <div class="wom-detail"><div class="wom-empty">Loading…</div></div>
@@ -176,6 +177,9 @@ BLOCK_CSS = """
 .wom .wom-alert:hover { background:color-mix(in srgb, var(--r) 16%, transparent); }
 .wom-alert.ok { background:color-mix(in srgb, var(--gr) 12%, transparent); color:var(--green-700, #15803d); cursor:default; }
 .wom-flow-back { display:flex; align-items:center; gap:8px; margin:12px 8px 0; font-size:12px; color:var(--text-muted); }
+.wom-drafts:empty { display:none; }
+.wom-drafts { margin:6px 8px 0; font-size:12px; color:var(--text-muted); }
+.wom-drafts button { background:none; border:0; padding:0; color:var(--o); font-weight:600; cursor:pointer; }
 @media (max-width: 1000px) { .wom-steps { grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px 0; }
   .wom-steps > li + li::before { display:none; } }
 
@@ -562,6 +566,17 @@ function render_flow(f, k) {
     : `<span class="wom-alert ok">${esc(__("No urgent work open"))}</span>`;
   const ab = r.querySelector("button");
   if (ab) ab.addEventListener("click", () => go_list({ work_status: ["not in", NOT_PENDING], priority: ["in", ["Urgent", "Emergency"]] }));
+  // slips saved but never submitted are in no step: shown apart, so the steps add up to the open total
+  const dr = $(".wom-drafts");
+  const open_total = steps.slice(0, 4).reduce((t, x) => t + (x.v || 0), 0);
+  dr.innerHTML = f.drafts
+    ? `${esc(__("Open (submitted): {0}", [open_total]))} · <button data-drafts>${esc(__("{0} saved but not submitted", [f.drafts]))}</button> ${esc(__("(not in the steps above)"))}`
+    : "";
+  const db = dr.querySelector("[data-drafts]");
+  if (db) db.addEventListener("click", () => {
+    frappe.route_options = { docstatus: 0, work_status: ["!=", "Completed"] };
+    frappe.set_route("List", SLIP);
+  });
   const box = $(".wom-steps");
   box.innerHTML = steps.map((x, i) => `
     <li><button class="wom-step ${x.cls || ""}${x.v ? "" : " zero"}" data-i="${i}" style="--sc:${x.c}">
@@ -664,9 +679,23 @@ def _ensure_link(ws, card, link):
         ws.set("links", out)
 
 
+OPEN_FILTER = _filters(SUBMITTED, ("work_status", "!=", "Completed"))
+
+
+def fix_shortcut_counts():
+    """'Open Work Orders' shortcut counts only submitted slips (like the command center); it counted Draft and
+    Cancelled slips too, so its number never matched the steps. Only the count filter changes."""
+    for name in frappe.get_all("Workspace Shortcut", filters={"label": "Open Work Orders", "link_to": SLIP},
+                               pluck="name"):
+        if frappe.db.get_value("Workspace Shortcut", name, "stats_filter") != OPEN_FILTER:
+            frappe.db.set_value("Workspace Shortcut", name, "stats_filter", OPEN_FILTER, update_modified=False)
+            print("'Open Work Orders' shortcut: counts submitted slips only")
+
+
 def update_block():
     """Runs on migrate: refresh only the Command Center block's design and code.
-    The workspace layout, shortcuts and links are not touched."""
+    The workspace layout, shortcuts and links are not touched (only the Open Work Orders count filter)."""
+    fix_shortcut_counts()
     if frappe.db.exists("Custom HTML Block", BLOCK):
         doc = frappe.get_doc("Custom HTML Block", BLOCK)
         if (doc.html, doc.style, doc.script) != (BLOCK_HTML, BLOCK_CSS, BLOCK_JS):
