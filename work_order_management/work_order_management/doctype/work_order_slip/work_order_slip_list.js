@@ -20,6 +20,16 @@ var wos_mine = { departments: [], labels: [], pending: {}, awaiting: {}, to_conf
 frappe.listview_settings["Work Order Slip"] = {
 	add_fields: ["work_status", "priority", "assigned_department"],
 
+	// Priority column: Emergency and Urgent both red (Emergency bold), Normal grey
+	formatters: {
+		priority(value) {
+			if (!value) return "";
+			const cls = value === "Emergency" || value === "Urgent" ? "red" : "gray";
+			const bold = value === "Emergency" ? ' style="font-weight:700"' : "";
+			return `<span class="indicator-pill ${cls} filterable ellipsis"${bold}><span class="ellipsis">${__(value)}</span></span>`;
+		},
+	},
+
 	get_indicator(doc) {
 		if (doc.docstatus === 0) return [__("Draft"), "red", "docstatus,=,0"];
 		if (doc.docstatus === 2) return [__("Cancelled"), "red", "docstatus,=,2"];
