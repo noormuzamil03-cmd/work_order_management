@@ -428,3 +428,25 @@ def get_permit_summary() -> dict:
         "waiting_registers": waiting_registers,
         "closed_month": closed_month,
     }
+
+
+DEPT_COUNT_FIELDS = {DOCTYPE: ("assigned_department", "requesting_department"),
+                     COMPLETION: ("assigned_department", "requesting_department")}
+
+
+@frappe.whitelist()
+def department_counts(doctype: str, field: str, filters: str | None = None) -> list:
+    """List view strip: how many records of the current list (its filters, the user's permissions) each
+    department has. The filter on `field` itself is left out, so every department stays visible."""
+    if field not in DEPT_COUNT_FIELDS.get(doctype, ()):
+        frappe.throw(_("Not allowed"))
+    flt = frappe.parse_json(filters) if filters else []
+    if isinstance(flt, dict):
+        flt = [[doctype, k, "=", v] if not isinstance(v, (list, tuple)) else [doctype, k, v[0], v[1]]
+               for k, v in flt.items()]
+    flt = [f for f in (flt or []) if not (isinstance(f, (list, tuple)) and len(f) >= 3
+                                          and (f[1] if len(f) >= 4 else f[0]) == field)]
+    rows = frappe.get_list(doctype, filters=flt, fields=[f"{field} as name", "count(name) as count"],
+                           group_by=field, limit_page_length=0)
+    out = [{"name": r.name or "", "count": r.count} for r in rows]
+    return sorted(out, key=lambda r: (-r["count"], r["name"]))
